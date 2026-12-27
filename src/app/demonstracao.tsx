@@ -22,6 +22,8 @@ export default function Demonstracao() {
   const alterar = useRascunho((s) => s.alterar);
   const comParceiros = useParceiros((x) => x.ligado);
   const [recado, setRecado] = useState<string | null>(null);
+  /** Muda ao recomeçar, para o roteiro consultar os dados de novo. */
+  const [rodada, setRodada] = useState(0);
   const abrir = (destino: '/' | '/gestao' | '/equipe') => {
     router.dismissTo('/');
     if (destino !== '/') router.push(destino);
@@ -48,7 +50,10 @@ export default function Demonstracao() {
           useRascunho.getState().descartar();
           useEquipe.setState({ copia: null, fila: [], recusadas: 0 });
           limparParceiros();
-          void servidor.demo.recomecar().then(() => setRecado('Tudo voltou ao começo.'));
+          void servidor.demo.recomecar().then(() => {
+            setRodada((n) => n + 1);
+            setRecado('Tudo voltou ao começo.');
+          });
         },
       },
     ]);
@@ -63,7 +68,7 @@ export default function Demonstracao() {
         <Linha testID="ver-equipe" icone="spray-bottle" titulo="Equipe" apoio="Agenda do dia e execução" onPress={() => abrir('/equipe')} />
         <LinhaParceiro />
       </Cartao>
-      <OpcaoParceiros avisar={setRecado} />
+      <OpcaoParceiros key={rodada} avisar={setRecado} />
       <Escolha titulo="Internet" itens={redes} marcados={[rede]} aoMudar={(v) => mudar({ rede: v })} />
       {/* A rede de parceiros já trabalha com preços. */}
       {!comParceiros && (
