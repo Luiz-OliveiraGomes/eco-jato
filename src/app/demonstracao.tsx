@@ -7,7 +7,7 @@ import type { EstadoRede } from '@/dados/servidor-demo';
 import { servidor, useDemo } from '@/estado/demo';
 import { useEquipe } from '@/estado/equipe';
 import { useRascunho } from '@/estado/rascunho';
-import { limparParceiros } from '@/parceiros/estado/mundo';
+import { limparParceiros, useParceiros } from '@/parceiros/estado/mundo';
 import { LinhaParceiro, OpcaoParceiros } from '@/parceiros/ui/PainelDeTestes';
 import { Aviso, Botao, Cartao, Divisor, Escolha, Linha, Tela, Texto, useCores } from '@/ui';
 
@@ -19,6 +19,7 @@ export default function Demonstracao() {
   const cores = useCores();
   const { rede, precosDeExemplo, mudar } = useDemo();
   const horario = useRascunho((s) => s.rascunho.horario);
+  const comParceiros = useParceiros((x) => x.ligado);
   const [recado, setRecado] = useState<string | null>(null);
   const abrir = (destino: '/' | '/gestao' | '/equipe') => {
     router.dismissTo('/');
@@ -56,12 +57,15 @@ export default function Demonstracao() {
       </Cartao>
       <OpcaoParceiros avisar={setRecado} />
       <Escolha titulo="Internet simulada" itens={redes} marcados={[rede]} aoMudar={(v) => mudar({ rede: v })} />
-      <Cartao>
-        <Linha
-          icone="tag-outline" titulo="Preços inventados" apoio="Desligado: Sob consulta"
-          direita={<Switch accessibilityLabel="Preços inventados" value={precosDeExemplo} onValueChange={(v) => mudar({ precosDeExemplo: v })} trackColor={{ true: cores.acao, false: cores.borda }} thumbColor={cores.superficie} />}
-        />
-      </Cartao>
+      {/* A rede de parceiros já trabalha com preços inventados. */}
+      {!comParceiros && (
+        <Cartao>
+          <Linha
+            icone="tag-outline" titulo="Preços inventados" apoio="Desligado: Sob consulta"
+            direita={<Switch accessibilityLabel="Preços inventados" value={precosDeExemplo} onValueChange={(v) => mudar({ precosDeExemplo: v })} trackColor={{ true: cores.acao, false: cores.borda }} thumbColor={cores.superficie} />}
+          />
+        </Cartao>
+      )}
       {horario && (
         <View>
           <Botao testID="ocupar" tipo="contorno" titulo="Tomar meu horário escolhido" onPress={ocupar} />

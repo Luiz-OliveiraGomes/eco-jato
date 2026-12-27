@@ -4,9 +4,9 @@ import { Switch, View } from 'react-native';
 import { dataLocal, horaCurta, nomeDoDia } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
-import { encerrado, textoDaSituacao } from '@/dominio/situacao';
+import { encerrado } from '@/dominio/situacao';
 import { somar } from '@/parceiros/dominio/ganhos';
-import { nomeDaSituacao } from '@/parceiros/dominio/nomes';
+import { nomeDaSituacao, textoComParceiro } from '@/parceiros/dominio/nomes';
 import { textoKm } from '@/parceiros/dominio/regras';
 import type { SituacaoCadastro } from '@/parceiros/dominio/tipos';
 import { parceiros } from '@/parceiros/estado/mundo';
@@ -88,7 +88,7 @@ export default function Hoje() {
                 <Texto tipo="secao" cor="acao" style={{ minWidth: 48 }}>{horaCurta(s.pedido.horario.inicio)}</Texto>
                 <View style={{ flex: 1 }}>
                   <Texto tipo="forte">{`${resumirPecas(s.pedido.pecas)}, ${s.pedido.endereco.bairro}`}</Texto>
-                  <Texto tipo="apoio" cor="suave">{`${hoje.length ? '' : `${nomeDoDia(s.pedido.horario.data, new Date())}. `}${s.atribuicao.vez === 'confirmado' ? textoDaSituacao[s.pedido.situacao].titulo : 'Aguardando confirmação'}`}</Texto>
+                  <Texto tipo="apoio" cor="suave">{`${hoje.length ? '' : `${nomeDoDia(s.pedido.horario.data, new Date())}. `}${s.atribuicao.vez === 'confirmado' ? textoComParceiro[s.pedido.situacao].titulo : 'Aguardando confirmação'}`}</Texto>
                 </View>
                 <Icone nome="chevron-right" cor="suave" />
               </Pressionavel>

@@ -3,7 +3,6 @@ import { Alert, View } from 'react-native';
 import { textoDaJanela } from '@/dominio/agenda';
 import { catalogo, descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
 import { projetar } from '@/dominio/equipe';
-import { textoDaSituacao } from '@/dominio/situacao';
 import type { Peca, Pedido, Situacao } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import type { LojaDeVisitas } from '@/estado/equipe';
@@ -11,6 +10,7 @@ import { BarraEquipe } from './BarraEquipe';
 import { Miniaturas } from './Miniaturas';
 import { SeloDemo } from './SeloDemo';
 import { buscarFoto } from './fotos';
+import { useTextoDaSituacao } from '@/parceiros/estado/textos';
 import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Escolha, Linha, Tela, Texto, Vazio, espaco } from '@/ui';
 
 const proximo: Partial<Record<Situacao, { para: Situacao; titulo: string; icone: 'truck-outline' | 'map-marker-check-outline' | 'play' | 'check' }>> = {
@@ -30,6 +30,7 @@ type Props = {
 };
 /** Execução de uma visita: igual para a equipe própria e para o parceiro da demonstração. */
 export function ExecutarVisita({ id, usarLoja, buscar, extra, fim }: Props) {
+  const textos = useTextoDaSituacao();
   const { copia, fila, registrar, guardarCopia, sincronizar } = usarLoja();
   const [diferente, setDiferente] = useState<{ peca: Peca; opcoes: Record<string, string> } | null>(null);
   const [semFoto, setSemFoto] = useState(false);
@@ -64,7 +65,7 @@ export function ExecutarVisita({ id, usarLoja, buscar, extra, fim }: Props) {
     <Tela
       voltar
       direita={<SeloDemo />}
-      titulo={textoDaSituacao[p.situacao].titulo}
+      titulo={textos[p.situacao].titulo}
       atualizar={{ ocupado: carregando, onRefresh: recarregar }}
       rodape={passo && !diferente && (
         <Botao

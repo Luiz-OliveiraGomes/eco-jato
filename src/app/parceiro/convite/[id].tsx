@@ -1,3 +1,4 @@
+import { SeloDemo } from '@/recursos/SeloDemo';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -35,7 +36,7 @@ function Convite() {
   if (!dados.visto) {
     const s = dados.servico;
     return (
-      <Tela voltar>
+      <Tela voltar direita={<SeloDemo curto />}>
         <Vazio
           titulo={s ? 'Você aceitou' : 'Convite encerrado'} apoio={s ? (s.atribuicao.vez === 'confirmado' ? 'A visita está confirmada.' : 'O endereço aparece quando a visita for confirmada.') : 'Respondido, vencido ou retirado.'}
           acao={{ titulo: s ? 'Abrir visita' : 'Voltar', onPress: () => (s ? router.replace(`/parceiro/visita/${id}` as Href) : router.back()) }}>
@@ -118,7 +119,7 @@ function Convite() {
         <View style={{ height: 170, borderRadius: raio.cartao, overflow: 'hidden' }}>
           <Mapa parado foco={{ chave: id, x: (onde.x + dados.pessoa.x) / 2, y: (onde.y + dados.pessoa.y) / 2, km: Math.max(2, k.km * 0.7) }} onde={onde} pontos={[{ id: 'eu', x: dados.pessoa.x, y: dados.pessoa.y, icone: 'account-hard-hat', nome: 'Seu ponto de partida' }]} />
         </View>
-        <Texto>{`${p.endereco.bairro}, cerca de ${textoKm(k.km)} de você`}</Texto>
+        <Texto>{`${p.endereco.bairro}, a ${textoKm(k.km)} de você`}</Texto>
         <Texto tipo="apoio" cor="suave">Rua e nome aparecem depois da confirmação.</Texto>
       </View>
       <Texto tipo="secao">A conta inteira</Texto>

@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
-import { encerrado, passosDoPedido, textoDaSituacao } from '@/dominio/situacao';
+import { encerrado, passosDoPedido } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
@@ -11,9 +11,11 @@ import { Cena } from '@/recursos/Cena';
 import { GradePecas } from '@/recursos/GradePecas';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { continuarPedido } from '@/recursos/pedir';
+import { useTextoDaSituacao } from '@/parceiros/estado/textos';
 import { Cartao, Costura, Entra, Icone, Linha, Marca, Pressionavel, Quadro, Tela, Texto, espaco, margem, raio, sombra, useCores } from '@/ui';
 
 export default function Inicio() {
+  const textos = useTextoDaSituacao();
   const cores = useCores();
   const { width } = useWindowDimensions();
   const pecas = useRascunho((s) => s.rascunho.pecas);
@@ -28,12 +30,12 @@ export default function Inicio() {
         <Entra>
           <Pressionavel
             onPress={() => router.push(`/pedido/${ativo.id}`)}
-            accessibilityLabel={`${textoDaSituacao[ativo.situacao].titulo}. ${quando}. Abrir pedido`}
+            accessibilityLabel={`${textos[ativo.situacao].titulo}. ${quando}. Abrir pedido`}
             style={{ backgroundColor: cores.superficie, borderRadius: raio.cartao, boxShadow: sombra, padding: espaco.m, gap: espaco.m }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
               <Quadro peca={ativo.pecas[0]} lado={56} />
               <View style={{ flex: 1 }}>
-                <Texto tipo="forte">{textoDaSituacao[ativo.situacao].titulo}</Texto>
+                <Texto tipo="forte">{textos[ativo.situacao].titulo}</Texto>
                 <Texto tipo="apoio" cor="suave">{quando}</Texto>
               </View>
               <Icone nome="chevron-right" cor="suave" />

@@ -7,8 +7,9 @@ import { nomeDoGanho } from '@/parceiros/dominio/nomes';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { Segmentos } from '@/parceiros/ui/Segmentos';
 import { SeloDemo } from '@/recursos/SeloDemo';
-import { Aviso, Botao, Divisor, Escolha, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco, useCores, type Cores } from '@/ui';
+import { Aviso, Botao, Divisor, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco, useCores, type Cores } from '@/ui';
 
 const corDo: Record<EstadoGanho, keyof Cores> = { previsto: 'suave', a_receber: 'acao', retido: 'atencao', pago: 'certo' };
 
@@ -87,7 +88,7 @@ export default function Ganhos() {
           <Texto tipo="apoio" cor="suave">{`Cerca de ${curto(Math.round(feito.porHora / 100) * 100)} por hora, com a estrada. Estimativa.`}</Texto>
         </View>
       )}
-      {dados && <Escolha itens={[{ valor: 'todos', nome: 'Todos' }, { valor: 'previsto', nome: 'Previstos' }, { valor: 'feito', nome: 'Realizados' }]} marcados={[filtro]} aoMudar={setFiltro} />}
+      {dados && <Segmentos itens={[{ valor: 'todos', nome: 'Todos' }, { valor: 'previsto', nome: 'Previstos' }, { valor: 'feito', nome: 'Realizados' }]} valor={filtro} aoMudar={setFiltro} />}
       {dados && !lista.length && <Vazio titulo="Nada por aqui" apoio="Os valores aparecem quando a visita é confirmada." />}
       <View>{lista.map((x, i) => <View key={x.id}>{i > 0 && <Divisor />}<Lancamento g={x} aoContestar={() => contestar(x.pedidoId)} /></View>)}</View>
       {lista.length > 0 && <Texto tipo="apoio" cor="atencao">Simulação. Nenhum pagamento acontece de verdade.</Texto>}

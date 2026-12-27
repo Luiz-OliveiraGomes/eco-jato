@@ -5,7 +5,7 @@ import { horaCurta, nomeDoDia } from '@/dominio/agenda';
 import { descreverPeca } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { formatarReais, textoDoValor } from '@/dominio/estimativa';
-import { passosDoPedido, podeMudar, podeRemarcar, textoDaSituacao } from '@/dominio/situacao';
+import { passosDoPedido, podeMudar, podeRemarcar } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
@@ -13,9 +13,13 @@ import { ParceiroNoPedido } from '@/parceiros/ui/NoCliente';
 import { Animacao } from '@/recursos/Animacao';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { SeloDemo } from '@/recursos/SeloDemo';
+import { useParceiros } from '@/parceiros/estado/mundo';
+import { useTextoDaSituacao } from '@/parceiros/estado/textos';
 import { Aviso, Bilhete, Botao, Cartao, Costura, Divisor, Esqueleto, Linha, Quadro, Tela, Texto, espaco, raio, useCores } from '@/ui';
 
 export default function DetalheDoPedido() {
+  const textos = useTextoDaSituacao();
+  const comParceiros = useParceiros((x) => x.ligado);
   const { id } = useLocalSearchParams<{ id: string }>();
   const cores = useCores();
   const { dados: p, erro, carregando, recarregar } = useConsulta(() => servidor.cliente.pedido(id), id);
@@ -47,7 +51,7 @@ export default function DetalheDoPedido() {
       </Tela>
     );
 
-  const texto = textoDaSituacao[p.situacao];
+  const texto = textos[p.situacao];
   const passos = passosDoPedido(p.situacao);
   const atual = passos.findIndex((x) => x.estado === 'atual');
   const parte = p.situacao === 'concluido' ? 1 : Math.max(0, atual) / 4;
@@ -79,7 +83,7 @@ export default function DetalheDoPedido() {
       }>
       {!!(falha ?? erro) && <Aviso tom="erro" texto={mensagemDe(falha ?? erro)} />}
 
-      {d?.estado === 'aguardando_gestao' && <Aviso tom="atencao" texto="A equipe achou uma peça diferente do pedido. Estamos revisando; nada muda sem você." />}
+      {d?.estado === 'aguardando_gestao' && <Aviso tom="atencao" texto={`${comParceiros ? 'Seu profissional' : 'A equipe'} achou uma peça diferente do pedido. Estamos revisando; nada muda sem você.`} />}
       {d?.estado === 'aguardando_cliente' && diferente && d.centavos !== null && (
         <Cartao>
           <View style={{ gap: espaco.m, paddingVertical: espaco.m }}>

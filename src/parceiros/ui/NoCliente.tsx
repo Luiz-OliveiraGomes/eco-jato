@@ -5,10 +5,10 @@ import { horaDe, nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { mensagemDe } from '@/dominio/erro';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
-import { Aviso, Botao, Cartao, Divisor, Entra, Icone, Linha, Pressionavel, Texto, espaco, raio, sombra, useCores } from '@/ui';
+import { Aviso, Botao, Cartao, Divisor, Entra, Esqueleto, Icone, Linha, Pressionavel, Texto, espaco, raio, sombra, useCores } from '@/ui';
 import type { Acompanhamento } from '../dados/servidor-parceiros';
 import { parceiros, useParceiros } from '../estado/mundo';
-import { Mapa } from './Mapa';
+import { MiniMapa } from './MiniMapa';
 import { Monograma } from './Monograma';
 import { Estrelas, Nota } from './Nota';
 import { useOnde } from '../estado/pedido';
@@ -26,7 +26,7 @@ export function PertoDeVoce() {
       <Pressionavel
         testID="perto-de-voce" onPress={() => router.push('/profissionais' as Href)} accessibilityLabel="Profissionais perto de você. Abrir mapa"
         style={{ borderRadius: raio.cartao, overflow: 'hidden', backgroundColor: cores.superficie, boxShadow: sombra }}>
-        <View style={{ height: 116 }}><Mapa parado foco={{ chave: onde.nome, x: onde.x, y: onde.y, km: 2 }} onde={onde} /></View>
+        <MiniMapa onde={onde} altura={132} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, padding: espaco.g }}>
           <View style={{ flex: 1 }}><Texto tipo="secao">Perto de você</Texto><Texto tipo="apoio" cor="suave">Escolha quem vai limpar</Texto></View>
           <Icone nome="arrow-right" cor="acao" />
@@ -85,10 +85,11 @@ const apoios: Partial<Record<Acompanhamento['vez'], string>> = {
 /** Parte do parceiro dentro do pedido. Pedido sem parceiro, ou opção desligada, não mostra nada. */
 export function ParceiroNoPedido({ pedido, aoMudar }: { pedido: Pedido; aoMudar: () => void }) {
   const ligado = useParceiros((s) => s.ligado);
-  const { dados: a, recarregar } = useConsulta(async () => (ligado ? parceiros.procura.acompanhar(pedido.id) : null), `${ligado}${pedido.id}${pedido.situacao}${pedido.horario.data}${pedido.horario.inicio}`);
+  const { dados: a, carregando, recarregar } = useConsulta(async () => (ligado ? parceiros.procura.acompanhar(pedido.id) : null), `${ligado}${pedido.id}${pedido.situacao}${pedido.horario.data}${pedido.horario.inicio}`);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [falha, setFalha] = useState<unknown>(null);
   const [historia, setHistoria] = useState(false);
+  if (ligado && carregando && !a) return <Esqueleto altura={140} />;
   if (!ligado || !a || pedido.situacao === 'cancelado') return null;
   const agir = async (nome: string, acao: () => Promise<unknown>) => {
     if (ocupado) return;

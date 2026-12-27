@@ -4,10 +4,10 @@ import { Alert, View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
-import { encerrado, textoDaSituacao } from '@/dominio/situacao';
+import { encerrado } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { condicoesAtuais, ganhosDe } from '@/parceiros/dominio/ganhos';
-import { nomeDaOcorrencia, nomeDaVez, nomeDoGanho } from '@/parceiros/dominio/nomes';
+import { nomeDaOcorrencia, nomeDaVez, nomeDoGanho, textoComParceiro } from '@/parceiros/dominio/nomes';
 import { acharBairro, bairroPadrao, distanciaKm, textoKm } from '@/parceiros/dominio/regras';
 import type { DecisaoOcorrencia } from '@/parceiros/dominio/tipos';
 import { parceiros } from '@/parceiros/estado/mundo';
@@ -54,7 +54,7 @@ function Servico() {
       { text: 'Manter pedido', style: 'cancel' },
       { text: 'Cancelar pedido', style: 'destructive', onPress: () => void agir('cancelar', () => parceiros.gestao.cancelar(id), 'Pedido cancelado.') },
     ]);
-  const titulo = p.situacao === 'cancelado' || a.vez === 'confirmado' || a.vez === 'encerrado' ? textoDaSituacao[p.situacao].titulo : nomeDaVez[a.vez];
+  const titulo = p.situacao === 'cancelado' || a.vez === 'confirmado' || a.vez === 'encerrado' ? textoComParceiro[p.situacao].titulo : nomeDaVez[a.vez];
   const podePagar = ganhos.some((g) => g.estado === 'a_receber');
   return (
     <Tela

@@ -4,10 +4,10 @@ import { View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
-import { encerrado, textoDaSituacao } from '@/dominio/situacao';
+import { encerrado } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { ganhosDe, somar } from '@/parceiros/dominio/ganhos';
-import { nomeDaSituacao, nomeDaVez } from '@/parceiros/dominio/nomes';
+import { nomeDaSituacao, nomeDaVez, textoComParceiro } from '@/parceiros/dominio/nomes';
 import { coberturaPorBairro, porcento, simularComissao, type Pendencia } from '@/parceiros/dominio/painel';
 import { acharBairro, bairroPadrao, notaDe, recebeConvites, textoDaNota } from '@/parceiros/dominio/regras';
 import type { Parceiro, Rede } from '@/parceiros/dominio/tipos';
@@ -16,9 +16,10 @@ import { parceiros } from '@/parceiros/estado/mundo';
 import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
 import { Mapa } from '@/parceiros/ui/Mapa';
+import { Segmentos } from '@/parceiros/ui/Segmentos';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { SeloDemo } from '@/recursos/SeloDemo';
-import { Aviso, Botao, Divisor, Escolha, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco, raio, useCores } from '@/ui';
+import { Aviso, Botao, Divisor, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco, raio, useCorDaPeca, useCores } from '@/ui';
 
 type Parte = 'resolver' | 'mapa' | 'pessoas' | 'dinheiro';
 type Dados = { rede: Rede; pedidos: Pedido[] };
@@ -54,7 +55,7 @@ function Resolver({ pendentes, dados }: { pendentes: Pendencia[]; dados: Dados }
           <Texto tipo="secao">Em andamento</Texto>
           {andando.map((p, i) => {
             const vez = dados.rede.atribuicoes[p.id].vez;
-            return <View key={p.id}>{i > 0 && <Divisor />}<Item testID={`servico-${p.numero}`} titulo={`${nome(p) ?? 'Sem prestador'}, ${p.endereco.bairro}`} apoio={`${nomeDoDia(p.horario.data, new Date())}, ${textoDaJanela(p.horario)}. ${resumirPecas(p.pecas)}`} detalhe={vez === 'confirmado' ? textoDaSituacao[p.situacao].titulo : nomeDaVez[vez]} cor="acao" onPress={() => abrir(`/gestao/parceiros/servico/${p.id}`)} /></View>;
+            return <View key={p.id}>{i > 0 && <Divisor />}<Item testID={`servico-${p.numero}`} titulo={`${nome(p) ?? 'Sem prestador'}, ${p.endereco.bairro}`} apoio={`${nomeDoDia(p.horario.data, new Date())}, ${textoDaJanela(p.horario)}. ${resumirPecas(p.pecas)}`} detalhe={vez === 'confirmado' ? textoComParceiro[p.situacao].titulo : nomeDaVez[vez]} cor="acao" onPress={() => abrir(`/gestao/parceiros/servico/${p.id}`)} /></View>;
           })}
         </View>
       )}
@@ -78,7 +79,7 @@ function Cobertura({ dados }: { dados: Dados }) {
   return (
     <>
       <View style={{ height: 420, borderRadius: raio.cartao, overflow: 'hidden' }}>
-        <Mapa foco={{ chave: 'cobertura', x: bairroPadrao.x, y: bairroPadrao.y, km: 14 }} areas={ativos.map((p) => ({ id: p.id, x: p.x, y: p.y, km: p.alcanceKm, cor: p.cor }))} areaForte={false} pontos={pontos} aoTocarPonto={(id) => abrir(`/gestao/parceiros/servico/${id}`)} />
+        <Mapa foco={{ chave: 'cobertura', x: bairroPadrao.x, y: bairroPadrao.y, km: 10 }} areas={ativos.map((p) => ({ id: p.id, x: p.x, y: p.y, km: p.alcanceKm }))} areaForte={false} pontos={pontos} aoTocarPonto={(id) => abrir(`/gestao/parceiros/servico/${id}`)} />
       </View>
       <Texto tipo="apoio" cor="suave">{`${ativos.length} pessoas ativas. Quanto mais forte a cor, mais gente atende.`}</Texto>
       <View>
@@ -99,12 +100,23 @@ function Cobertura({ dados }: { dados: Dados }) {
   );
 }
 
+type Ordem = 'nota' | 'aceite' | 'horario' | 'servicos';
+const ordens: Ordem[] = ['nota', 'aceite', 'horario', 'servicos'];
+const medidas: Record<Ordem, string> = { nota: 'Nota', aceite: 'Convites aceitos', horario: 'Pontualidade', servicos: 'Serviços feitos' };
+function Aba({ nome, marcada, onPress }: { nome: string; marcada: boolean; onPress: () => void }) {
+  const cores = useCores();
+  return (
+    <Pressionavel vibrar onPress={onPress} accessibilityRole="tab" accessibilityState={{ selected: marcada }} style={{ minHeight: 48, justifyContent: 'center', borderBottomWidth: 3, borderBottomColor: marcada ? cores.acao : 'transparent' }}>
+      <Texto tipo="apoioForte" cor={marcada ? 'acao' : 'suave'}>{nome}</Texto>
+    </Pressionavel>
+  );
+}
 type Grupo = 'ativos' | 'analise' | 'pausados' | 'fora';
 const grupoDe = (p: Parceiro): Grupo => (p.situacao === 'aprovado' ? (p.pausado ? 'pausados' : 'ativos') : p.situacao === 'suspenso' || p.situacao === 'recusado' ? 'fora' : 'analise');
 
 function Pessoas({ dados }: { dados: Dados }) {
   const [grupo, setGrupo] = useState<Grupo>('ativos');
-  const [ordem, setOrdem] = useState<'nota' | 'aceite' | 'horario' | 'servicos'>('nota');
+  const [ordem, setOrdem] = useState<Ordem>('nota');
   const lista = dados.rede.parceiros.filter((p) => grupoDe(p) === grupo);
   const conta = (g: Grupo) => dados.rede.parceiros.filter((p) => grupoDe(p) === g).length;
   const medida = (p: Parceiro) => {
@@ -117,8 +129,15 @@ function Pessoas({ dados }: { dados: Dados }) {
   };
   return (
     <>
-      <Escolha itens={[{ valor: 'ativos', nome: `Ativos ${conta('ativos')}` }, { valor: 'analise', nome: `Em análise ${conta('analise')}` }, { valor: 'pausados', nome: `Pausados ${conta('pausados')}` }, { valor: 'fora', nome: `Fora ${conta('fora')}` }]} marcados={[grupo]} aoMudar={setGrupo} />
-      {grupo === 'ativos' && <Escolha titulo="Comparar por" itens={[{ valor: 'nota', nome: 'Nota' }, { valor: 'aceite', nome: 'Aceite' }, { valor: 'horario', nome: 'Pontualidade' }, { valor: 'servicos', nome: 'Serviços' }]} marcados={[ordem]} aoMudar={setOrdem} />}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: espaco.g }}>
+        {([['ativos', 'Ativos'], ['analise', 'Em análise'], ['pausados', 'Pausados'], ['fora', 'Fora']] as const).map(([valor, nome]) => <Aba key={valor} nome={`${nome} ${conta(valor)}`} marcada={grupo === valor} onPress={() => setGrupo(valor)} />)}
+      </View>
+      {grupo === 'ativos' && (
+        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+          <Texto tipo="apoio" cor="suave" style={{ flex: 1 }}>Comparando</Texto>
+          <Botao testID="comparar" tipo="texto" icone="swap-vertical" titulo={medidas[ordem]} onPress={() => setOrdem(ordens[(ordens.indexOf(ordem) + 1) % ordens.length])} />
+        </View>
+      )}
       {!lista.length && <Vazio titulo="Ninguém aqui" />}
       <View>
         {lista.sort((a, b) => medida(b) - medida(a)).map((p, i) => (
@@ -138,6 +157,8 @@ function Pessoas({ dados }: { dados: Dados }) {
 
 function Dinheiro({ dados, recarregar }: { dados: Dados; recarregar: () => void }) {
   const cores = useCores();
+  const cor = useCorDaPeca();
+  const tinta = { sobra: cores.acao, custos: cor('colchao').b, eco: cor('tapete').b };
   const atual = dados.rede.comissaoPct;
   const [pct, setPct] = useState(atual);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -161,16 +182,16 @@ function Dinheiro({ dados, recarregar }: { dados: Dados; recarregar: () => void 
   return (
     <>
       {recado && <Aviso tom={recado.tom} texto={recado.texto} />}
-      <Escolha titulo="E se a comissão fosse" itens={[10, 15, 20, 25, 30].map((n) => ({ valor: String(n), nome: `${n}%` }))} marcados={[String(pct)]} aoMudar={(v) => setPct(Number(v))} />
+      <View style={{ gap: espaco.p }}><Texto tipo="secao">E se a comissão fosse</Texto><Segmentos itens={[10, 15, 20, 25, 30].map((n) => ({ valor: String(n), nome: `${n}%` }))} valor={String(pct)} aoMudar={(v) => setPct(Number(v))} /></View>
       <View style={{ gap: espaco.m }}>
         <View accessible={false} style={{ flexDirection: 'row', height: 22, borderRadius: 11, overflow: 'hidden', gap: 2 }}>
           <View style={{ flexGrow: Math.max(s.liquido, 0), flexBasis: 0, backgroundColor: cores.acao }} />
-          <View style={{ flexGrow: s.repasse - s.liquido, flexBasis: 0, backgroundColor: cores.costura }} />
-          <View style={{ flexGrow: s.comissao, flexBasis: 0, backgroundColor: cores.atencao }} />
+          <View style={{ flexGrow: s.repasse - s.liquido, flexBasis: 0, backgroundColor: tinta.custos }} />
+          <View style={{ flexGrow: s.comissao, flexBasis: 0, backgroundColor: tinta.eco }} />
         </View>
-        {([['Sobra para os parceiros', s.liquido, 'acao'], ['Custos deles', s.repasse - s.liquido, 'costura'], ['Eco Jato', s.comissao, 'atencao']] as const).map(([nome, valor, cor]) => (
+        {([['Sobra para os parceiros', s.liquido, 'sobra'], ['Custos deles', s.repasse - s.liquido, 'custos'], ['Eco Jato', s.comissao, 'eco']] as const).map(([nome, valor, chave]) => (
           <View key={nome} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
-            <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: cores[cor] }} />
+            <View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: tinta[chave] }} />
             <Texto style={{ flex: 1 }}>{nome}</Texto><Texto tipo="secao">{curto(valor)}</Texto>
           </View>
         ))}
@@ -211,7 +232,7 @@ function GestaoDeParceiros() {
   const { dados, erro, carregando, recarregar, pendentes } = usePainel();
   return (
     <Tela voltar titulo="Parceiros" direita={<SeloDemo curto />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
-      <Escolha itens={[{ valor: 'resolver', nome: dados ? `Resolver ${pendentes.length}` : 'Resolver' }, { valor: 'mapa', nome: 'Mapa' }, { valor: 'pessoas', nome: 'Pessoas' }, { valor: 'dinheiro', nome: 'Dinheiro' }]} marcados={[parte]} aoMudar={setParte} />
+      <Segmentos itens={[{ valor: 'resolver', nome: 'Resolver', conta: pendentes.length }, { valor: 'mapa', nome: 'Mapa' }, { valor: 'pessoas', nome: 'Pessoas' }, { valor: 'dinheiro', nome: 'Dinheiro' }]} valor={parte} aoMudar={setParte} />
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {!dados && !erro && <><Esqueleto altura={88} /><Esqueleto altura={88} /><Esqueleto altura={88} /></>}
       {dados && parte === 'resolver' && <Resolver pendentes={pendentes} dados={dados} />}

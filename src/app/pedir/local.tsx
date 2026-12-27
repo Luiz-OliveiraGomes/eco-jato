@@ -8,6 +8,7 @@ import { useRascunho } from '@/estado/rascunho';
 import { EnderecoDoCep } from '@/recursos/EnderecoDoCep';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, passos } from '@/recursos/pedir';
+import { useParceiros } from '@/parceiros/estado/mundo';
 import { Botao, Bilhete, Tela, Texto, Campo, Entra, Aviso } from '@/ui';
 
 export default function Local() {
@@ -16,6 +17,8 @@ export default function Local() {
   const { rascunho, alterar } = useRascunho();
   const area = consultarCep(rascunho.endereco.cep);
   const valor = estimar(rascunho.pecas, tabela);
+  // Com parceiros, o preço aparece junto de cada pessoa, no passo seguinte.
+  const comParceiros = useParceiros((s) => s.ligado);
   const podeSeguir = area.estado === 'atende' || area.estado === 'confirmar';
 
   const seguir = () => {
@@ -43,7 +46,7 @@ export default function Local() {
       />
       {podeSeguir && <EnderecoDoCep cep={rascunho.endereco.cep} />}
       {area.estado === 'confirmar' && <Aviso tom="atencao" texto="Pode seguir. Vamos conferir se atendemos esse endereço." />}
-      {podeSeguir && (
+      {podeSeguir && !comParceiros && (
         <Entra>
           <Bilhete canhoto={<Texto tipo="apoio" cor={valor.tipo === 'definido' ? 'atencao' : 'suave'}>{valor.tipo === 'definido' ? 'Valor inventado para teste.' : 'Você vê o valor e só depois confirma a visita.'}</Texto>}>
             <Texto tipo="titulo" testID="valor">{textoDoValor(valor)}</Texto>

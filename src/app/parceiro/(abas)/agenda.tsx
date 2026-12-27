@@ -4,12 +4,13 @@ import { ScrollView, View } from 'react-native';
 import { dataLocal, diaCurto, horaCurta, nomeDoDia, somarDias } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
-import { textoDaSituacao } from '@/dominio/situacao';
 import type { Servico } from '@/parceiros/dados/servidor-parceiros';
+import { textoComParceiro } from '@/parceiros/dominio/nomes';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
+import { Segmentos } from '@/parceiros/ui/Segmentos';
 import { SeloDemo } from '@/recursos/SeloDemo';
-import { Aviso, Botao, Divisor, Escolha, Esqueleto, Icone, Preenche, Pressionavel, Tela, Texto, espaco, margem, raio, useCores } from '@/ui';
+import { Aviso, Botao, Divisor, Esqueleto, Icone, Preenche, Pressionavel, Tela, Texto, espaco, margem, raio, useCores } from '@/ui';
 
 const HORA = 52;
 const PRIMEIRA = 7;
@@ -45,10 +46,10 @@ function LinhaDoDia({ servicos, inicio, fim, fechado }: { servicos: Servico[]; i
             <View style={[faixa(de - 30, ate + 30), { borderRadius: raio.campo, borderWidth: 1.5, borderStyle: 'dashed', borderColor: cores.costura, opacity: 0.6 }]} />
             <Pressionavel
               testID={`bloco-${p.numero}`} onPress={() => router.push(`/parceiro/visita/${p.id}` as Href)}
-              accessibilityLabel={`${horaCurta(de)}. ${resumirPecas(p.pecas)}, ${p.endereco.bairro}. ${certo ? textoDaSituacao[p.situacao].titulo : 'Aguardando confirmação'}`}
+              accessibilityLabel={`${horaCurta(de)}. ${resumirPecas(p.pecas)}, ${p.endereco.bairro}. ${certo ? textoComParceiro[p.situacao].titulo : 'Aguardando confirmação'}`}
               style={[faixa(de, ate), { backgroundColor: certo ? cores.acao : cores.superficie, borderWidth: 1.5, borderColor: cores.acao, borderRadius: raio.campo, padding: espaco.m, overflow: 'hidden' }]}>
               <Texto tipo="forte" cor={certo ? 'sobreAcao' : 'acao'} numberOfLines={1}>{resumirPecas(p.pecas)}</Texto>
-              <Texto tipo="apoio" cor={certo ? 'sobreAcao' : 'acao'} numberOfLines={2}>{`${p.endereco.bairro}. ${certo ? textoDaSituacao[p.situacao].titulo : 'Aguardando confirmação'}`}</Texto>
+              <Texto tipo="apoio" cor={certo ? 'sobreAcao' : 'acao'} numberOfLines={2}>{`${p.endereco.bairro}. ${certo ? textoComParceiro[p.situacao].titulo : 'Aguardando confirmação'}`}</Texto>
             </Pressionavel>
           </View>
         );
@@ -83,7 +84,7 @@ export default function Agenda() {
   };
   return (
     <Tela aba titulo="Agenda" direita={<SeloDemo curto />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
-      <Escolha itens={[{ valor: 'dia', nome: 'Dia' }, { valor: 'semana', nome: 'Semana' }]} marcados={[modo]} aoMudar={setModo} />
+      <Segmentos itens={[{ valor: 'dia', nome: 'Dia' }, { valor: 'semana', nome: 'Semana' }]} valor={modo} aoMudar={setModo} />
       {!!(falha ?? erro) && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(falha ?? erro)} acao={{ titulo: 'Tentar de novo', onPress: () => { setFalha(null); recarregar(); } }} />}
       {!dados && !erro && <Esqueleto altura={360} />}
       {eu && modo === 'dia' && (

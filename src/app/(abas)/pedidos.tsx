@@ -3,18 +3,20 @@ import { View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
-import { encerrado, passosDoPedido, textoDaSituacao } from '@/dominio/situacao';
+import { encerrado, passosDoPedido } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { continuarPedido } from '@/recursos/pedir';
+import { useTextoDaSituacao } from '@/parceiros/estado/textos';
 import { Aviso, Bilhete, Cartao, Costura, DesenhoPeca, Entra, Esqueleto, Icone, Linha, Pressionavel, Quadro, Tela, Texto, Vazio, espaco } from '@/ui';
 
 function Item({ pedido }: { pedido: Pedido }) {
+  const textos = useTextoDaSituacao();
   const quando = `${nomeDoDia(pedido.horario.data, new Date())}, ${textoDaJanela(pedido.horario)}`;
-  const s = textoDaSituacao[pedido.situacao];
+  const s = textos[pedido.situacao];
   const aberto = !encerrado(pedido.situacao);
   const parte = Math.max(0, passosDoPedido(pedido.situacao).findIndex((p) => p.estado === 'atual')) / 4;
   return (

@@ -15,7 +15,8 @@ export function acharBairro(nome: string, cidade = ''): Bairro | null {
 }
 
 /** Linha reta com folga de 30% para as ruas. Sempre mostrada como estimativa. */
-export const distanciaKm = (a: Ponto, b: Ponto) => Math.round((Math.hypot(a.x - b.x, a.y - b.y) / mundo.porKm) * 1.3 * 10) / 10;
+/** Bairro a bairro. Dentro do mesmo bairro também há deslocamento, por isso o mínimo. */
+export const distanciaKm = (a: Ponto, b: Ponto) => Math.max(1.2, Math.round((Math.hypot(a.x - b.x, a.y - b.y) / mundo.porKm) * 1.3 * 10) / 10);
 export const cobre = (p: Pick<Parceiro, 'x' | 'y' | 'alcanceKm'>, onde: Ponto) => Math.hypot(p.x - onde.x, p.y - onde.y) / mundo.porKm <= p.alcanceKm;
 export const textoKm = (km: number) => `${km < 1 ? 'menos de 1' : String(Math.round(km))} km`;
 

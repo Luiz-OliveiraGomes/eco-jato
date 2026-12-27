@@ -9,7 +9,7 @@ import { escolhaServe, useOnde } from '@/parceiros/estado/pedido';
 import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { EscolherBairro } from '@/parceiros/ui/EscolherBairro';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
-import { Mapa } from '@/parceiros/ui/Mapa';
+import { MiniMapa } from '@/parceiros/ui/MiniMapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { passos } from '@/recursos/pedir';
@@ -39,7 +39,7 @@ function Quem() {
       {!conhecido && <Aviso tom="atencao" icone="map-marker-question-outline" texto="Seu bairro ainda não está no mapa de teste." acao={{ titulo: 'Escolher bairro', onPress: () => setBairro(true) }} />}
       {pessoa && !serve && <Aviso tom="atencao" texto={`${pessoa.nome} não faz todas as peças deste pedido.`} />}
       <Pressionavel testID="escolher-no-mapa" onPress={irAoMapa} accessibilityState={{ selected: !!pessoa && serve }} accessibilityLabel={pessoa ? `${pessoa.nome}, por ${curto(precoDasPecas(rascunho.pecas, pessoa.fator))}. Trocar no mapa` : 'Eu escolho no mapa'} style={cartao(!!pessoa && serve)}>
-        <View style={{ height: 148 }}><Mapa parado foco={{ chave: onde.nome, x: onde.x, y: onde.y, km: 2.2 }} onde={onde} /></View>
+        <MiniMapa onde={onde} altura={164} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, padding: espaco.g }}>
           {pessoa && <Monograma nome={pessoa.nome} cor={pessoa.cor} lado={46} />}
           <View style={{ flex: 1 }}>

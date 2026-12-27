@@ -29,7 +29,8 @@ test('bairro é achado sem acento e a cidade desempata', () => {
 
 test('distância cresce com o mapa e a cobertura respeita o alcance', () => {
   const lia = gente.find((p) => p.id === 'lia')!;
-  expect(distanciaKm(lia, lia)).toBe(0);
+  // Mesmo bairro ainda tem trânsito e combustível.
+  expect(distanciaKm(lia, lia)).toBe(1.2);
   expect(distanciaKm(lia, acharBairro('Ponta Negra')!)).toBeCloseTo(5.1, 0);
   expect(cobre(lia, acharBairro('Ponta Negra')!)).toBe(true);
   expect(cobre(lia, acharBairro('Redinha')!)).toBe(false);
