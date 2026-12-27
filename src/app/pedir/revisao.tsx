@@ -12,7 +12,7 @@ import { servidor, useTabela } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { passos } from '@/recursos/pedir';
-import { Aviso, Botao, Cartao, DesenhoPeca, Divisor, Etiqueta, Icone, Linha, Tela, Texto, espaco } from '@/ui';
+import { Aviso, Bilhete, Botao, Cartao, Divisor, Icone, Linha, Quadro, Tela, Texto, espaco } from '@/ui';
 
 export default function Revisao() {
   const { rascunho: atual, alterar, concluir } = useRascunho();
@@ -25,6 +25,7 @@ export default function Revisao() {
   const [perdeu, setPerdeu] = useState(false);
   const ocupado = useRef(false);
   const falta = proximaEtapa(rascunho);
+  const valor = estimar(rascunho.pecas, tabela);
   const semFoto = rascunho.pecas.some(faltaFoto);
 
   const soltarHorario = useCallback(() => {
@@ -62,6 +63,8 @@ export default function Revisao() {
     try {
       const pedido = await servidor.cliente.enviar(rascunho, tabela);
       setEnviado(rascunho);
+      // O visto aparece no botão antes de a tela trocar.
+      await new Promise((r) => setTimeout(r, 450));
       router.dismissTo('/');
       router.push({ pathname: '/pedir/enviado', params: { id: pedido.id, numero: pedido.numero } });
       concluir();
@@ -87,27 +90,31 @@ export default function Revisao() {
       rodape={
         <>
           {!!erro && !jaChegou && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} />}
-          <Botao testID="enviar" titulo={erro ? 'Tentar de novo' : 'Enviar pedido'} ocupado={enviando} desligado={falta !== 'revisao'} onPress={() => void enviar()} />
+          <Botao testID="enviar" titulo={erro ? 'Tentar de novo' : 'Enviar pedido'} ocupado={enviando} feito={!!enviado} desligado={falta !== 'revisao'} porque="Falta completar uma parte" onPress={() => void enviar()} />
           <Texto tipo="apoio" cor="suave" style={{ textAlign: 'center' }}>Enviar ainda não confirma a visita.</Texto>
         </>
       }>
       {jaChegou && (
         <Aviso tom="atencao" texto={mensagemDe(erro)} acao={{ titulo: 'Ver pedidos', onPress: () => { concluir(); router.dismissTo('/pedidos'); } }} />
       )}
-      <Etiqueta style={{ gap: espaco.p }}>
+      <Bilhete
+        canhoto={
+          <View>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espaco.p }}>
+              <Texto tipo="secao" style={{ flexShrink: 1 }}>{textoDoValor(valor)}</Texto>
+              <Botao testID="alterar-pecas" tipo="texto" icone="pencil-outline" titulo="Alterar" onPress={() => alterarParte('/pedir/pecas')} />
+            </View>
+            {valor.tipo === 'definido' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
+          </View>
+        }>
         {rascunho.pecas.map((p) => (
           <View key={p.id} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
-            <DesenhoPeca peca={p} largura={60} />
-            <Texto style={{ flex: 1 }}>{descreverPeca(p)}</Texto>
+            <Quadro peca={p} lado={56} />
+            <Texto tipo="forte" style={{ flex: 1 }}>{descreverPeca(p)}</Texto>
             <Texto tipo="forte" accessibilityLabel={`Quantidade ${p.quantidade}`}>{`${p.quantidade}×`}</Texto>
           </View>
         ))}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espaco.p }}>
-          <Texto tipo="secao" style={{ flexShrink: 1 }}>{textoDoValor(estimar(rascunho.pecas, tabela))}</Texto>
-          <Botao testID="alterar-pecas" tipo="texto" icone="pencil-outline" titulo="Alterar" onPress={() => alterarParte('/pedir/pecas')} />
-        </View>
-        {estimar(rascunho.pecas, tabela).tipo === 'definido' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
-      </Etiqueta>
+      </Bilhete>
       {perdeu && !rascunho.horario && (
         <Aviso tom="atencao" icone="calendar-alert" texto="Esse horário acabou de ser ocupado. O resto continua guardado." acao={{ titulo: 'Escolher outro', onPress: () => alterarParte('/pedir/horario') }} />
       )}

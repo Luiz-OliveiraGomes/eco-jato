@@ -3,7 +3,7 @@
 Aplicativo de limpeza de estofados em domicílio, para Android e iOS.
 Feito com Expo 58, React Native e TypeScript.
 
-**Situação: demonstração.** Tudo é fictício e fica no aparelho. Não há servidor, login, mensagem nem cobrança.
+**Situação: demonstração.** Tudo é fictício e fica no aparelho. Não há servidor, login, mensagem nem cobrança. A única consulta externa é a do CEP (ViaCEP, público e gratuito), que recebe só os oito números para achar rua e bairro.
 
 ## Abrir
 

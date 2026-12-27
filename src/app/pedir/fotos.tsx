@@ -80,6 +80,7 @@ export default function Fotos() {
       direita={<SeloDemo curto />}
       passo={{ atual: passos.fotos, total: passos.total }}
       titulo="Quer mostrar?"
+      apoio="Foto é opcional. Só a Eco Jato vê."
       rodape={
         <Botao
           testID="continuar-fotos"
@@ -90,7 +91,6 @@ export default function Fotos() {
           }}
         />
       }>
-      <Texto cor="suave">Foto é opcional. Só a Eco Jato vê.</Texto>
       {rascunho.pecas.map((p) => <FotosDaPeca key={p.id} peca={p} cobrar={cobrar} mudar={(n) => alterar((r) => guardarPeca(r, n))} />)}
     </Tela>
   );

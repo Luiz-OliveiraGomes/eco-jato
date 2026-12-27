@@ -38,7 +38,8 @@ export default function QuemRecebe() {
           titulo: 'Preencher exemplo',
           onPress: () => {
             c({ nome: 'Cliente Exemplo', celular: '84900000000' });
-            e({ rua: 'Rua de Exemplo', numero: '100', bairro: 'Bairro Exemplo' });
+            // Rua e bairro achados pelo CEP ficam.
+            e({ rua: endereco.rua || 'Rua de Exemplo', numero: endereco.numero || '100', bairro: endereco.bairro || 'Bairro Exemplo' });
           },
         }}
       />

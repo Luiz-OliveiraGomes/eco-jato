@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
-import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
+import { horaCurta, nomeDoDia } from '@/dominio/agenda';
 import { descreverPeca } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { formatarReais, textoDoValor } from '@/dominio/estimativa';
@@ -12,10 +12,11 @@ import { servidor } from '@/estado/demo';
 import { Animacao } from '@/recursos/Animacao';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { SeloDemo } from '@/recursos/SeloDemo';
-import { Aviso, Botao, Cartao, Costura, DesenhoPeca, Divisor, Esqueleto, Etiqueta, Linha, Tela, Texto, espaco } from '@/ui';
+import { Aviso, Bilhete, Botao, Cartao, Costura, Divisor, Esqueleto, Linha, Quadro, Tela, Texto, espaco, raio, useCores } from '@/ui';
 
 export default function DetalheDoPedido() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const cores = useCores();
   const { dados: p, erro, carregando, recarregar } = useConsulta(() => servidor.cliente.pedido(id), id);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [falha, setFalha] = useState<unknown>(null);
@@ -57,6 +58,16 @@ export default function DetalheDoPedido() {
     <Tela
       voltar
       direita={<SeloDemo />}
+      titulo={texto.titulo}
+      apoio={texto.apoio}
+      palco={
+        <View style={{ gap: espaco.g, paddingTop: espaco.m }}>
+          {!parado && <Costura noPalco parte={parte} nos={5} rotulo={`Etapa ${p.situacao === 'concluido' ? 5 : Math.max(0, atual) + 1} de 5: ${p.situacao === 'concluido' ? 'Pronto' : passos[Math.max(0, atual)].nome}`} />}
+          {p.situacao === 'em_andamento' && (
+            <View style={{ backgroundColor: cores.superficie, borderRadius: raio.folha, paddingVertical: espaco.p }}><Animacao nome="limpando" largura={250} descricao="Limpeza em andamento" /></View>
+          )}
+        </View>
+      }
       atualizar={{ ocupado: carregando && !ocupado, onRefresh: recarregar }}
       rodape={
         p.situacao === 'orcamento_enviado' ? (
@@ -65,13 +76,6 @@ export default function DetalheDoPedido() {
           <Botao testID="relatorio" icone="file-document-outline" titulo="Ver relatório" onPress={() => router.push(`/pedido/${id}/relatorio`)} />
         ) : undefined
       }>
-      <View style={{ gap: espaco.mini }}>
-        <Texto tipo="titulo" accessibilityLiveRegion="polite">{texto.titulo}</Texto>
-        <Texto cor="suave">{texto.apoio}</Texto>
-        <Texto tipo="apoio" cor="suave">{p.numero}</Texto>
-      </View>
-      {!parado && <Costura parte={parte} nos={5} rotulo={`Etapa ${Math.max(0, atual) + 1} de 5: ${passos[Math.max(0, atual)].nome}`} />}
-      {p.situacao === 'em_andamento' && <Animacao nome="limpando" largura={260} descricao="Limpeza em andamento" />}
       {!!(falha ?? erro) && <Aviso tom="erro" texto={mensagemDe(falha ?? erro)} />}
 
       {d?.estado === 'aguardando_gestao' && <Aviso tom="atencao" texto="A equipe achou uma peça diferente do pedido. Estamos revisando; nada muda sem você." />}
@@ -87,26 +91,35 @@ export default function DetalheDoPedido() {
         </Cartao>
       )}
 
-      <Cartao>
-        <Linha icone="calendar-blank-outline" titulo={nomeDoDia(p.horario.data, new Date())} apoio={`Chegada ${textoDaJanela(p.horario)}`} />
-        <Divisor />
-        <Linha icone="map-marker-outline" titulo={`${p.endereco.rua}, ${p.endereco.numero}`} apoio={[p.endereco.bairro, p.endereco.cidade].filter(Boolean).join(', ')} />
-      </Cartao>
-
-      <Etiqueta style={{ gap: espaco.p }}>
+      <Bilhete
+        faixa={nomeDoDia(p.horario.data, new Date())} faixaDireita={p.numero}
+        canhoto={
+          <View>
+            <Texto tipo="secao">{textoDoValor(p.valor)}</Texto>
+            {p.valor.tipo === 'definido' && p.valor.origem === 'exemplo' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
+          </View>
+        }>
+        <View style={{ flexDirection: 'row', gap: espaco.g, flexWrap: 'wrap' }}>
+          <View style={{ flexGrow: 1 }}>
+            <Texto tipo="apoio" cor="suave">Chegada entre</Texto>
+            <Texto tipo="titulo">{`${horaCurta(p.horario.inicio)} e ${horaCurta(p.horario.fim)}`}</Texto>
+          </View>
+          <View style={{ flexShrink: 1 }}>
+            <Texto tipo="apoio" cor="suave">{[p.endereco.bairro, p.endereco.cidade].filter(Boolean).join(', ')}</Texto>
+            <Texto tipo="forte">{`${p.endereco.rua}, ${p.endereco.numero}`}</Texto>
+          </View>
+        </View>
         {p.pecas.map((x) => (
           <View key={x.id} style={{ gap: espaco.p }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
-              <DesenhoPeca peca={x} largura={60} />
+              <Quadro peca={x} lado={56} />
               <Texto style={{ flex: 1 }}>{descreverPeca(x)}</Texto>
               <Texto tipo="forte">{`${x.quantidade}×`}</Texto>
             </View>
             {x.fotos.length > 0 && <Miniaturas fotos={x.fotos} nome={descreverPeca(x)} tamanho={64} />}
           </View>
         ))}
-        <Texto tipo="secao">{textoDoValor(p.valor)}</Texto>
-        {p.valor.tipo === 'definido' && p.valor.origem === 'exemplo' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
-      </Etiqueta>
+      </Bilhete>
 
       <Cartao>
         {podeRemarcar(p.situacao) && (

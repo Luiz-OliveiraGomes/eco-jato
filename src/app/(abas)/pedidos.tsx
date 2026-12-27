@@ -3,32 +3,40 @@ import { View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
-import { encerrado, textoDaSituacao } from '@/dominio/situacao';
+import { encerrado, passosDoPedido, textoDaSituacao } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { continuarPedido } from '@/recursos/pedir';
-import { Aviso, Cartao, DesenhoPeca, Divisor, Esqueleto, Icone, Linha, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
+import { Aviso, Bilhete, Cartao, Costura, DesenhoPeca, Entra, Esqueleto, Icone, Linha, Pressionavel, Quadro, Tela, Texto, Vazio, espaco } from '@/ui';
 
 function Item({ pedido }: { pedido: Pedido }) {
   const quando = `${nomeDoDia(pedido.horario.data, new Date())}, ${textoDaJanela(pedido.horario)}`;
   const s = textoDaSituacao[pedido.situacao];
+  const aberto = !encerrado(pedido.situacao);
+  const parte = Math.max(0, passosDoPedido(pedido.situacao).findIndex((p) => p.estado === 'atual')) / 4;
   return (
     <Pressionavel
       testID={`pedido-${pedido.numero}`}
       onPress={() => router.push(`/pedido/${pedido.id}`)}
       accessibilityLabel={`${s.titulo}. ${resumirPecas(pedido.pecas)}. ${quando}. Pedido ${pedido.numero}`}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingVertical: espaco.m }}>
-      <DesenhoPeca peca={pedido.pecas[0]} largura={64} />
-      <View style={{ flex: 1 }}>
-        <Texto tipo="forte" cor={encerrado(pedido.situacao) ? 'suave' : 'acao'}>{s.titulo}</Texto>
-        <Texto>{resumirPecas(pedido.pecas)}</Texto>
-        <Texto tipo="apoio" cor="suave">{quando}</Texto>
-        <Texto tipo="apoio" cor="suave">{pedido.numero}</Texto>
-      </View>
-      <Icone nome="chevron-right" cor="suave" />
+      >
+      <Bilhete
+        faixa={aberto ? s.titulo : undefined} faixaDireita={pedido.numero}
+        canhoto={aberto ? <Costura parte={parte} nos={5} rotulo="Andamento do pedido" /> : undefined}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
+          <Quadro peca={pedido.pecas[0]} lado={64} />
+          <View style={{ flex: 1 }}>
+            <Texto tipo="forte">{resumirPecas(pedido.pecas)}</Texto>
+            <Texto tipo="apoio" cor="suave">{nomeDoDia(pedido.horario.data, new Date())}</Texto>
+            {aberto && <Texto tipo="apoio" cor="suave">{textoDaJanela(pedido.horario)}</Texto>}
+            {!aberto && <Texto tipo="apoio" cor="suave">{`${s.titulo}. ${pedido.numero}`}</Texto>}
+          </View>
+          <Icone nome="chevron-right" cor="suave" />
+        </View>
+      </Bilhete>
     </Pressionavel>
   );
 }
@@ -55,11 +63,9 @@ export default function Pedidos() {
         </Vazio>
       )}
       {grupos?.filter((g) => g.itens.length).map((g) => (
-        <View key={g.nome} style={{ gap: espaco.p }}>
+        <View key={g.nome} style={{ gap: espaco.m }}>
           <Texto tipo="secao">{g.nome}</Texto>
-          <Cartao>
-            {g.itens.map((p, i) => <View key={p.id}>{i > 0 && <Divisor />}<Item pedido={p} /></View>)}
-          </Cartao>
+          {g.itens.map((p, i) => <Entra key={p.id} ordem={i}><Item pedido={p} /></Entra>)}
         </View>
       ))}
     </Tela>

@@ -1,6 +1,6 @@
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
 import type { Peca } from '@/dominio/tipos';
-import { useCores } from './tema';
+import { useCorDaPeca, useCores } from './tema';
 
 type Props = { peca: Pick<Peca, 'tipo' | 'opcoes'> & { sinais?: Peca['sinais'] }; largura: number };
 
@@ -8,9 +8,8 @@ type Props = { peca: Pick<Peca, 'tipo' | 'opcoes'> & { sinais?: Peca['sinais'] }
 export function DesenhoPeca({ peca, largura }: Props) {
   const c = useCores();
   const t = { stroke: c.traco, strokeWidth: 3, strokeLinejoin: 'round', strokeLinecap: 'round' } as const;
-  const a = c.estofado;
-  const b = c.estofadoSombra;
   const { tipo, opcoes: o, sinais = [] } = peca;
+  const { a, b } = useCorDaPeca()(tipo);
 
   const pes = (x1: number, x2: number, y = 88) => (
     <>
@@ -114,7 +113,7 @@ export function DesenhoPeca({ peca, largura }: Props) {
   };
 
   return (
-    <Svg width={largura} height={largura * 0.625} viewBox="0 0 160 100" accessible={false}>
+    <Svg width={largura} height={largura * 0.625} viewBox="0 0 160 100">
       {desenhos[tipo]()}
       {sinais.includes('mancha') && (
         <Path d="M70 58q5-8 13-4 9-3 8 5 3 7-6 7-9 4-13-1-7-2-2-7z" fill={c.mancha} opacity={0.85} />

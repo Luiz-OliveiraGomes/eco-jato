@@ -7,9 +7,10 @@ import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 import { apagarArquivos, servidor } from '@/estado/demo';
+import { Abertura } from '@/recursos/Abertura';
 import { useCores } from '@/ui';
 
 void SplashScreen.preventAutoHideAsync();
@@ -19,13 +20,14 @@ export default function Raiz() {
   const reduzido = useReducedMotion();
   const [prontas, falha] = useFonts({ BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, Figtree_400Regular, Figtree_600SemiBold });
   const pronto = prontas || !!falha;
+  const [abrindo, setAbrindo] = useState(true);
 
   useEffect(() => {
     if (pronto) void SplashScreen.hideAsync();
   }, [pronto]);
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(cores.fundo);
-  }, [cores.fundo]);
+    void SystemUI.setBackgroundColorAsync(cores.palco);
+  }, [cores.palco]);
   useEffect(() => {
     servidor.demo.limparFotos().then(apagarArquivos, () => undefined);
   }, []);
@@ -33,7 +35,7 @@ export default function Raiz() {
   if (!pronto) return null;
   return (
     <>
-      <StatusBar style="auto" />
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
@@ -44,6 +46,7 @@ export default function Raiz() {
         <Stack.Screen name="(abas)" />
         <Stack.Screen name="pedir/enviado" options={{ gestureEnabled: false, animation: 'fade' }} />
       </Stack>
+      {abrindo && <Abertura aoFim={() => setAbrindo(false)} />}
     </>
   );
 }

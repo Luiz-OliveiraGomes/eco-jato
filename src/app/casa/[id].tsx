@@ -8,10 +8,11 @@ import { textoDaSituacao } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { montarPeca } from '@/recursos/pedir';
-import { Aviso, Botao, BotaoIcone, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Etiqueta, Linha, Tela, Texto, espaco } from '@/ui';
+import { Aviso, Botao, BotaoIcone, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, espaco, raio, useCorDaPeca } from '@/ui';
 
 export default function MovelDaCasa() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const cor = useCorDaPeca();
   const { dados, erro, recarregar } = useConsulta(async () => {
     const [moveis, pedidos] = [await servidor.cliente.moveis(), await servidor.cliente.pedidos()];
     return { movel: moveis.find((m) => m.id === id), historico: pedidos.filter((p) => p.pecas.some((x) => x.movelId === id)) };
@@ -36,15 +37,17 @@ export default function MovelDaCasa() {
     }
   };
   return (
-    <Tela voltar rodape={<Botao testID="limpar-movel" titulo="Pedir limpeza" onPress={() => montarPeca(movel.tipo, { opcoes: movel.opcoes, movelId: movel.id })} />}>
-      <Etiqueta style={{ alignItems: 'center' }}>
-        <DesenhoPeca peca={movel} largura={190} />
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Texto tipo="titulo" style={{ flexShrink: 1 }}>{movel.apelido}</Texto>
-          <BotaoIcone icone="pencil-outline" cor="acao" nome="Mudar o nome" onPress={() => setNome(movel.apelido)} />
+    <Tela
+      voltar
+      direita={<BotaoIcone icone="pencil-outline" cor="sobrePalco" nome="Mudar o nome" onPress={() => setNome(movel.apelido)} />}
+      titulo={movel.apelido}
+      apoio={descreverPeca(movel)}
+      palco={
+        <View style={{ marginTop: espaco.m, width: '100%', maxWidth: 420, alignSelf: 'center', height: 176, borderRadius: raio.folha, backgroundColor: cor(movel.tipo).fundo, alignItems: 'center', justifyContent: 'center' }}>
+          <DesenhoPeca peca={movel} largura={220} />
         </View>
-        <Texto cor="suave">{descreverPeca(movel)}</Texto>
-      </Etiqueta>
+      }
+      rodape={<Botao testID="limpar-movel" titulo="Pedir limpeza" onPress={() => montarPeca(movel.tipo, { opcoes: movel.opcoes, movelId: movel.id })} />}>
       {!!falha && <Aviso tom="erro" texto={mensagemDe(falha)} />}
       {nome !== null && (
         <View>

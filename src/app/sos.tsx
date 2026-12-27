@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { View } from 'react-native';
-import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated';
 import { catalogo, tiposDePeca } from '@/dominio/catalogo';
 import { orientar, type Causa, type TecidoSos, type Tempo } from '@/dominio/sos';
 import type { TipoPeca } from '@/dominio/tipos';
 import { Animacao } from '@/recursos/Animacao';
 import { montarPeca } from '@/recursos/pedir';
-import { Aviso, Botao, Cartao, Escolha, Icone, Tela, Texto, espaco, type NomeIcone } from '@/ui';
+import { Botao, Cartao, Icone, Entra, Tela, Texto, Escolha, Aviso, espaco, type NomeIcone } from '@/ui';
 
 const tempos: { valor: Tempo; nome: string }[] = [{ valor: 'agora', nome: 'Agora' }, { valor: 'hoje', nome: 'Hoje' }, { valor: 'antiga', nome: 'Faz dias' }];
 const causas: { valor: Causa; nome: string }[] = [
@@ -30,7 +29,6 @@ function Lista({ titulo, itens, icone, cor }: { titulo: string; itens: string[];
 }
 
 export default function Sos() {
-  const reduzido = useReducedMotion();
   const [tipo, setTipo] = useState<TipoPeca | null>(null);
   const [tempo, setTempo] = useState<Tempo | null>(null);
   const [causa, setCausa] = useState<Causa | null>(null);
@@ -42,12 +40,12 @@ export default function Sos() {
     montarPeca(tipo, { sinais: ['mancha'], opcoes: temTecido ? { tecido } : {}, descricao: tipo === 'outro' ? '' : `Mancha de ${causas.find((c) => c.valor === causa)?.nome.toLowerCase()}` });
   };
   return (
-    <Tela voltar titulo="SOS Mancha" rodape={o && <Botao testID="sos-pedir" titulo="Pedir avaliação" desligado={!tipo} onPress={pedir} />}>
+    <Tela voltar titulo="SOS Mancha" rodape={o && <Botao testID="sos-pedir" titulo="Pedir avaliação" desligado={!tipo} porque="Escolha em qual peça foi" onPress={pedir} />}>
       <Escolha titulo="Quando foi?" itens={tempos} marcados={tempo ? [tempo] : []} aoMudar={setTempo} />
       <Escolha titulo="O que caiu?" itens={causas} marcados={causa ? [causa] : []} aoMudar={setCausa} />
       <Escolha titulo="Em qual material?" itens={tecidos} marcados={tecido ? [tecido] : []} aoMudar={setTecido} />
       {o && (
-        <Animated.View entering={reduzido ? undefined : FadeInDown.duration(240).withInitialValues({ transform: [{ translateY: 16 }] })} style={{ gap: espaco.g }}>
+        <Entra style={{ gap: espaco.g }}>
           <Aviso tom="atencao" texto="Dicas provisórias, ainda sem aprovação da Eco Jato." />
           {o.caminho === 'agora' && <Animacao nome="pressionar" largura={240} descricao="Pano seco desce e pressiona a mancha, sem esfregar" />}
           <Cartao>
@@ -55,7 +53,7 @@ export default function Sos() {
             <Lista titulo="Evite" itens={o.evite} icone="close" cor="erro" />
           </Cartao>
           <Escolha titulo="Em qual peça foi?" itens={tiposDePeca.map((t) => ({ valor: t, nome: catalogo[t].nome }))} marcados={tipo ? [tipo] : []} aoMudar={setTipo} />
-        </Animated.View>
+        </Entra>
       )}
     </Tela>
   );

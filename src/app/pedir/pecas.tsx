@@ -7,10 +7,11 @@ import { apagarArquivos } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, corrigirPeca, montarPeca, passos } from '@/recursos/pedir';
-import { Botao, BotaoIcone, Contador, DesenhoPeca, Etiqueta, Pressionavel, Tela, Texto, Vazio, espaco, margem, raio, useCores } from '@/ui';
+import { Botao, BotaoIcone, Contador, DesenhoPeca, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, margem, raio, sombra, useCorDaPeca, useCores } from '@/ui';
 
 export default function Pecas() {
   const cores = useCores();
+  const cor = useCorDaPeca();
   const reduzido = useReducedMotion();
   const daRevisao = useLocalSearchParams<{ de?: string }>().de === 'revisao';
   const { rascunho, alterar } = useRascunho();
@@ -31,9 +32,9 @@ export default function Pecas() {
       {pecas.length === 0 && <Vazio titulo="Nenhuma peça aqui" apoio="Escolha abaixo o que vamos limpar." />}
       {pecas.map((p) => (
         <Animated.View key={p.id} layout={reduzido ? undefined : LinearTransition.duration(200)} exiting={reduzido ? undefined : FadeOut.duration(140)}>
-          <Etiqueta style={{ gap: espaco.p }}>
+          <View style={{ gap: espaco.m, padding: espaco.m, borderRadius: raio.cartao, backgroundColor: cores.superficie, boxShadow: sombra }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
-              <DesenhoPeca peca={p} largura={92} />
+              <Quadro peca={p} lado={84} />
               <View style={{ flex: 1 }}>
                 <Texto tipo="forte">{descreverPeca(p)}</Texto>
                 {p.sinais.length > 0 && (
@@ -53,7 +54,7 @@ export default function Pecas() {
               />
               <BotaoIcone icone="pencil-outline" cor="acao" nome={`Editar ${descreverPeca(p)}`} onPress={() => corrigirPeca(p)} />
             </View>
-          </Etiqueta>
+          </View>
         </Animated.View>
       ))}
       <Texto tipo="forte" style={{ marginTop: espaco.p }}>Mais alguma?</Texto>
@@ -65,7 +66,7 @@ export default function Pecas() {
             vibrar
             onPress={() => montarPeca(t)}
             accessibilityLabel={`Adicionar ${catalogo[t].nome.toLowerCase()}`}
-            style={{ width: 112, minHeight: 104, borderRadius: raio.campo, borderWidth: 1, borderColor: cores.linha, backgroundColor: cores.superficie, alignItems: 'center', justifyContent: 'center', padding: espaco.p, gap: espaco.mini }}>
+            style={{ width: 112, minHeight: 104, borderRadius: raio.cartao, backgroundColor: cor(t).fundo, alignItems: 'center', justifyContent: 'center', padding: espaco.p, gap: espaco.mini }}>
             <DesenhoPeca peca={{ tipo: t, opcoes: {} }} largura={72} />
             <Texto tipo="apoioForte" style={{ textAlign: 'center' }}>{catalogo[t].nome}</Texto>
           </Pressionavel>

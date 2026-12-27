@@ -13,8 +13,9 @@ function Pontos({ largura, cor }: { largura: number; cor: string }) {
 }
 
 /** Linha de costura: a marca do andamento em todo o app. `parte` vai de 0 a 1. */
-export function Costura({ parte, rotulo, nos = 0 }: { parte: number; rotulo: string; nos?: number }) {
+export function Costura({ parte, rotulo, nos = 0, noPalco }: { parte: number; rotulo: string; nos?: number; noPalco?: boolean }) {
   const cores = useCores();
+  const linha = noPalco ? cores.bolha : cores.costura;
   const reduzido = useReducedMotion();
   const [largura, setLargura] = useState(0);
   const avanco = useSharedValue(0);
@@ -33,9 +34,9 @@ export function Costura({ parte, rotulo, nos = 0 }: { parte: number; rotulo: str
       style={estilos.faixa}>
       {largura > 0 && (
         <>
-          <Pontos largura={largura} cor={cores.linha} />
+          <Pontos largura={largura} cor={noPalco ? 'rgba(255,255,255,0.28)' : cores.linha} />
           <Animated.View style={[StyleSheet.absoluteFill, estilos.meio, { overflow: 'hidden' }, janela]}>
-            <Animated.View style={conteudo}><Pontos largura={largura} cor={cores.costura} /></Animated.View>
+            <Animated.View style={conteudo}><Pontos largura={largura} cor={linha} /></Animated.View>
           </Animated.View>
           {Array.from({ length: nos }, (_, i) => {
             const passou = i / (nos - 1) <= parte + 0.001;
@@ -44,7 +45,7 @@ export function Costura({ parte, rotulo, nos = 0 }: { parte: number; rotulo: str
                 key={i}
                 style={[
                   estilos.no,
-                  { left: (largura - 14) * (i / (nos - 1)), backgroundColor: passou ? cores.costura : cores.fundo, borderColor: passou ? cores.costura : cores.borda },
+                  { left: (largura - 14) * (i / (nos - 1)), backgroundColor: passou ? linha : noPalco ? cores.palco : cores.superficie, borderColor: passou ? linha : noPalco ? cores.palcoSuave : cores.borda },
                 ]}
               />
             );

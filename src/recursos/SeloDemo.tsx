@@ -4,7 +4,7 @@ import { BotaoIcone, Icone, Pressionavel, Texto, espaco, useCores } from '@/ui';
 /** Sempre visível nas telas principais: ninguém confunde teste com serviço real. */
 export function SeloDemo({ curto }: { curto?: boolean }) {
   const cores = useCores();
-  if (curto) return <BotaoIcone testID="selo-demo" icone="flask-outline" cor="atencao" nome="Abrir painel de testes da demonstração" onPress={() => router.push('/demonstracao')} />;
+  if (curto) return <BotaoIcone testID="selo-demo" icone="flask-outline" cor="palcoSuave" nome="Abrir painel de testes da demonstração" onPress={() => router.push('/demonstracao')} />;
   return (
     <Pressionavel
       testID="selo-demo"

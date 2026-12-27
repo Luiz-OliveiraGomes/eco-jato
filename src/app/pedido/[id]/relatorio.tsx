@@ -9,7 +9,7 @@ import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { repetirPecas } from '@/recursos/pedir';
-import { Aviso, Botao, Cartao, DesenhoPeca, Divisor, Esqueleto, Etiqueta, Icone, Linha, Tela, Texto, espaco } from '@/ui';
+import { Aviso, Botao, Cartao, Divisor, Esqueleto, Icone, Linha, Quadro, Tela, Texto, espaco } from '@/ui';
 
 export default function Relatorio() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -21,16 +21,16 @@ export default function Relatorio() {
     p.execucao.fotos.filter((f) => f.pecaId === pecaId && f.momento === momento).map((f) => f.foto);
   return (
     <Tela
-      voltar titulo="Relatório"
+      voltar titulo="Relatório" apoio={`${nomeDoDia(p.horario.data, new Date())}. ${p.numero}`}
       rodape={<Botao tipo="contorno" titulo="Limpar de novo" onPress={() => repetirPecas(p.pecas)} />}>
-      <Texto cor="suave">{`${nomeDoDia(p.horario.data, new Date())}. ${p.numero}`}</Texto>
       {p.pecas.map((x) => {
         const antes = fotos(x.id, 'antes');
         const depois = fotos(x.id, 'depois');
         return (
-          <Etiqueta key={x.id} style={{ gap: espaco.m }}>
+          <Cartao key={x.id}>
+            <View style={{ gap: espaco.m, paddingVertical: espaco.p }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
-              <DesenhoPeca peca={{ ...x, sinais: [] }} largura={84} />
+              <Quadro peca={{ ...x, sinais: [] }} lado={76} />
               <View style={{ flex: 1 }}>
                 <Texto tipo="forte">{descreverPeca(x)}</Texto>
                 {nomeDoTecido(x) && <Texto tipo="apoio" cor="suave">{nomeDoTecido(x)}</Texto>}
@@ -44,7 +44,8 @@ export default function Relatorio() {
               </View>
             ))}
             {!antes.length && !depois.length && <Texto tipo="apoio" cor="suave">Sem fotos guardadas.</Texto>}
-          </Etiqueta>
+            </View>
+          </Cartao>
         );
       })}
       <Cartao>

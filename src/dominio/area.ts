@@ -1,3 +1,5 @@
+import type { Endereco } from './tipos';
+
 export const soNumeros = (t: string, max = 99) => t.replace(/\D/g, '').slice(0, max);
 export const formatarCep = (t: string) => {
   const n = soNumeros(t, 8);
@@ -27,4 +29,12 @@ export function consultarCep(cep: string): RespostaCep {
   if (prefixo >= 59000 && prefixo <= 59139) return { estado: 'atende', cidade: 'Natal' };
   if (prefixo >= 59140 && prefixo <= 59999) return { estado: 'confirmar' };
   return { estado: 'fora' };
+}
+
+/** CEP novo é endereço novo: rua e número do CEP anterior não podem ficar para trás. */
+export function trocarCep(e: Endereco, texto: string): Endereco {
+  const cep = soNumeros(texto, 8);
+  if (cep === e.cep) return e;
+  const area = consultarCep(cep);
+  return { cep, rua: '', numero: '', complemento: '', bairro: '', cidade: area.estado === 'atende' ? area.cidade : '' };
 }

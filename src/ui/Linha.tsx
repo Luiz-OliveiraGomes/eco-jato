@@ -3,15 +3,20 @@ import { View } from 'react-native';
 import { Icone, type NomeIcone } from './Icone';
 import { Pressionavel } from './Pressionavel';
 import { Texto } from './Texto';
-import { espaco, raio, useCores } from './tema';
+import { espaco, raio, sombra, useCores } from './tema';
 
 /** Linha de lista tocável, com ícone, texto e destino. */
 export function Linha({ icone, titulo, apoio, onPress, direita, testID }: {
   icone?: NomeIcone; titulo: string; apoio?: string; onPress?: () => void; direita?: ReactNode; testID?: string;
 }) {
+  const cores = useCores();
   const conteudo = (
     <>
-      {icone && <Icone nome={icone} cor="acao" />}
+      {icone && (
+        <View style={{ width: 40, height: 40, borderRadius: 13, alignItems: 'center', justifyContent: 'center', backgroundColor: cores.escolha }}>
+          <Icone nome={icone} cor="acao" tamanho={22} />
+        </View>
+      )}
       <View style={{ flex: 1 }}>
         <Texto tipo="forte">{titulo}</Texto>
         {apoio && <Texto tipo="apoio" cor="suave">{apoio}</Texto>}
@@ -19,7 +24,7 @@ export function Linha({ icone, titulo, apoio, onPress, direita, testID }: {
       {direita ?? (onPress && <Icone nome="chevron-right" cor="suave" />)}
     </>
   );
-  const estilo = { flexDirection: 'row', alignItems: 'center', gap: espaco.m, minHeight: 56, paddingVertical: espaco.p } as const;
+  const estilo = { flexDirection: 'row', alignItems: 'center', gap: espaco.m, minHeight: 60, paddingVertical: espaco.p + 2 } as const;
   return onPress ? (
     <Pressionavel testID={testID} onPress={onPress} accessibilityLabel={apoio ? `${titulo}. ${apoio}` : titulo} style={estilo}>{conteudo}</Pressionavel>
   ) : (
@@ -30,7 +35,7 @@ export function Linha({ icone, titulo, apoio, onPress, direita, testID }: {
 export function Cartao({ children }: { children: ReactNode }) {
   const cores = useCores();
   return (
-    <View style={{ backgroundColor: cores.superficie, borderRadius: raio.cartao, borderWidth: 1, borderColor: cores.linha, paddingHorizontal: espaco.g, paddingVertical: espaco.mini }}>
+    <View style={{ backgroundColor: cores.superficie, borderRadius: raio.cartao, boxShadow: sombra, paddingHorizontal: espaco.g, paddingVertical: espaco.mini }}>
       {children}
     </View>
   );

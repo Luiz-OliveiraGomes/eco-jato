@@ -1,59 +1,68 @@
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { encerrado, passosDoPedido, textoDaSituacao } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
+import { Cena } from '@/recursos/Cena';
 import { GradePecas } from '@/recursos/GradePecas';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { continuarPedido } from '@/recursos/pedir';
-import { Cartao, Costura, Icone, Linha, Marca, Pressionavel, Tela, Texto, espaco, raio, useCores } from '@/ui';
+import { Cartao, Costura, Entra, Icone, Linha, Marca, Pressionavel, Quadro, Tela, Texto, espaco, margem, raio, sombra, useCores } from '@/ui';
 
 export default function Inicio() {
   const cores = useCores();
+  const { width } = useWindowDimensions();
   const pecas = useRascunho((s) => s.rascunho.pecas);
   const { dados } = useConsulta(servidor.cliente.pedidos);
   const ativo = dados?.find((p) => !encerrado(p.situacao));
   const parte = ativo ? passosDoPedido(ativo.situacao).findIndex((p) => p.estado === 'atual') / 4 : 0;
+  const quando = ativo && `${nomeDoDia(ativo.horario.data, new Date())}, ${textoDaJanela(ativo.horario)}`;
 
   return (
-    <Tela aba topo={<Marca />} direita={<SeloDemo />}>
+    <Tela aba topo={<Marca />} direita={<SeloDemo />} titulo="O que vamos limpar?" palco={<View style={{ paddingTop: espaco.m }}><Cena largura={Math.min(width, 460) - margem * 2} /></View>}>
       {ativo && (
-        <Pressionavel
-          onPress={() => router.push(`/pedido/${ativo.id}`)}
-          accessibilityLabel={`${textoDaSituacao[ativo.situacao].titulo}. ${nomeDoDia(ativo.horario.data, new Date())}, ${textoDaJanela(ativo.horario)}. Abrir pedido`}
-          style={{ backgroundColor: cores.superficie, borderRadius: raio.cartao, borderWidth: 1, borderColor: cores.linha, padding: espaco.g, gap: espaco.p }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: espaco.p }}>
-            <View style={{ flex: 1 }}>
-              <Texto tipo="forte">{textoDaSituacao[ativo.situacao].titulo}</Texto>
-              <Texto tipo="apoio" cor="suave">{`${nomeDoDia(ativo.horario.data, new Date())}, ${textoDaJanela(ativo.horario)}`}</Texto>
+        <Entra>
+          <Pressionavel
+            onPress={() => router.push(`/pedido/${ativo.id}`)}
+            accessibilityLabel={`${textoDaSituacao[ativo.situacao].titulo}. ${quando}. Abrir pedido`}
+            style={{ backgroundColor: cores.superficie, borderRadius: raio.cartao, boxShadow: sombra, padding: espaco.m, gap: espaco.m }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
+              <Quadro peca={ativo.pecas[0]} lado={56} />
+              <View style={{ flex: 1 }}>
+                <Texto tipo="forte">{textoDaSituacao[ativo.situacao].titulo}</Texto>
+                <Texto tipo="apoio" cor="suave">{quando}</Texto>
+              </View>
+              <Icone nome="chevron-right" cor="suave" />
             </View>
-            <Icone nome="chevron-right" cor="suave" />
-          </View>
-          <Costura parte={parte} nos={5} rotulo="Andamento do pedido" />
-        </Pressionavel>
+            <Costura parte={parte} nos={5} rotulo="Andamento do pedido" />
+          </Pressionavel>
+        </Entra>
       )}
       {pecas.length > 0 && (
         <Cartao>
           <Linha testID="continuar" icone="pencil-outline" titulo="Continuar pedido" apoio={resumirPecas(pecas)} onPress={continuarPedido} />
         </Cartao>
       )}
-      <Texto tipo="titulo">O que vamos limpar?</Texto>
       <GradePecas />
-      <Pressionavel
-        testID="sos"
-        onPress={() => router.push('/sos')}
-        accessibilityLabel="SOS Mancha. Derramou agora? Veja o que fazer"
-        style={{ backgroundColor: cores.traco === '#09292B' ? '#09292B' : cores.superficie, borderRadius: raio.cartao, padding: espaco.g, flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
-        <Icone nome="water-alert-outline" cor="destaque" tamanho={28} />
-        <View style={{ flex: 1 }}>
-          <Texto tipo="forte" style={{ color: '#F1F6F5' }}>Derramou agora?</Texto>
-          <Texto tipo="apoio" style={{ color: '#A9C4C4' }}>SOS Mancha</Texto>
-        </View>
-        <Icone nome="chevron-right" cor="destaque" />
-      </Pressionavel>
+      <Entra ordem={4}>
+        <Pressionavel
+          testID="sos"
+          onPress={() => router.push('/sos')}
+          accessibilityLabel="SOS Mancha. Derramou agora? Veja o que fazer"
+          style={{ backgroundColor: cores.fundoErro, borderRadius: raio.cartao, padding: espaco.g, flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
+          <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: cores.erro, alignItems: 'center', justifyContent: 'center' }}>
+            <Icone nome="water-alert" cor="fundoErro" tamanho={26} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Texto tipo="secao" cor="erro">Derramou agora?</Texto>
+            <Texto tipo="apoio">SOS Mancha</Texto>
+          </View>
+          <Icone nome="arrow-right" cor="erro" />
+        </Pressionavel>
+      </Entra>
     </Tela>
   );
 }

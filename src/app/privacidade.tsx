@@ -6,11 +6,11 @@ export default function Privacidade() {
     <Tela voltar titulo="Privacidade">
       <Aviso tom="atencao" texto="Texto provisório. A empresa ainda precisa aprovar a política." />
       <Cartao>
-        <Linha icone="cellphone" titulo="Tudo fica neste aparelho" apoio="Nesta demonstração nada é enviado para fora." />
+        <Linha icone="cellphone" titulo="O pedido fica neste aparelho" apoio="Nesta demonstração ele não é enviado." />
         <Divisor />
         <Linha icone="image-off-outline" titulo={`Fotos somem em ${diasDeFoto} dias`} apoio="Contados da data da visita." />
         <Divisor />
-        <Linha icone="map-marker-off-outline" titulo="Sem localização" apoio="Usamos só o CEP que você escreve." />
+        <Linha icone="map-marker-off-outline" titulo="Sem localização" apoio="Só os números do CEP são consultados, no serviço ViaCEP, para achar rua e bairro." />
       </Cartao>
     </Tela>
   );

@@ -1,10 +1,24 @@
-import { View } from 'react-native';
+import { useEffect } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Icone } from './Icone';
 import { Pressionavel } from './Pressionavel';
 import { Texto } from './Texto';
-import { espaco, raio, toque, useCores } from './tema';
+import { espaco, toque, useCores } from './tema';
 
 type Item<T extends string> = { valor: T; nome: string };
+
+/** Cor que preenche a opção marcada, com uma mola curta. */
+export function Preenche({ marcado, raio: r }: { marcado: boolean; raio: number }) {
+  const cores = useCores();
+  const reduzido = useReducedMotion();
+  const p = useSharedValue(marcado ? 1 : 0);
+  useEffect(() => {
+    p.set(reduzido || !marcado ? withTiming(marcado ? 1 : 0, { duration: 140 }) : withSpring(1, { duration: 320, dampingRatio: 0.72 }));
+  }, [marcado, reduzido, p]);
+  const estilo = useAnimatedStyle(() => ({ opacity: Math.min(1, p.get() * 1.6), transform: [{ scale: reduzido ? 1 : 0.82 + p.get() * 0.18 }] }));
+  return <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, { margin: -1.5, borderRadius: r, backgroundColor: cores.acao }, estilo]} />;
+}
 
 /** Opções lado a lado. `varios` permite marcar mais de uma. */
 export function Escolha<T extends string>({ titulo, itens, marcados, aoMudar, varios, erro }: {
@@ -31,13 +45,14 @@ export function Escolha<T extends string>({ titulo, itens, marcados, aoMudar, va
               accessibilityState={{ checked: marcado }}
               accessibilityLabel={titulo ? `${titulo}: ${i.nome}` : i.nome}
               style={{
-                minHeight: toque, minWidth: 56, paddingHorizontal: espaco.g - 2, borderRadius: raio.campo, borderWidth: 1.5,
-                borderColor: marcado ? cores.acao : erro ? cores.erro : cores.borda,
-                backgroundColor: marcado ? cores.escolha : cores.superficie,
+                minHeight: toque, minWidth: 60, paddingHorizontal: espaco.g + 2, borderRadius: toque / 2, borderWidth: 1.5,
+                borderColor: marcado ? 'transparent' : erro ? cores.erro : cores.borda,
+                backgroundColor: cores.superficie,
                 flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
               }}>
-              {varios && <Icone nome={marcado ? 'checkbox-marked' : 'checkbox-blank-outline'} cor={marcado ? 'acao' : 'suave'} tamanho={20} />}
-              <Texto tipo={marcado ? 'forte' : 'corpo'}>{i.nome}</Texto>
+              <Preenche marcado={marcado} raio={toque / 2} />
+              {varios && <Icone nome={marcado ? 'check' : 'plus'} cor={marcado ? 'sobreAcao' : 'suave'} tamanho={20} />}
+              <Texto tipo={marcado ? 'forte' : 'corpo'} cor={marcado ? 'sobreAcao' : 'texto'}>{i.nome}</Texto>
             </Pressionavel>
           );
         })}
@@ -59,7 +74,7 @@ export function Contador({ valor, aoMudar, nome, aoRemover }: {
     </Pressionavel>
   );
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderRadius: raio.campo, borderWidth: 1.5, borderColor: cores.borda, backgroundColor: cores.superficie }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', borderRadius: 28, backgroundColor: cores.escolha, padding: 3 }}>
       {tirar
         ? lado('trash-can-outline', `Tirar ${nome}`, aoRemover)
         : lado('minus', `Diminuir ${nome}`, () => aoMudar(valor - 1), valor <= 1)}

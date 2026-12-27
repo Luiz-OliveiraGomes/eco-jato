@@ -5,7 +5,7 @@ import { mensagemDe } from '@/dominio/erro';
 import type { Horario } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
-import { Aviso, Esqueleto, Pressionavel, Texto, Vazio, espaco, margem, raio, useCores } from '@/ui';
+import { Aviso, Esqueleto, Preenche, Pressionavel, Texto, Vazio, espaco, margem, raio, useCores } from '@/ui';
 
 export function EscolherHorario({ duracaoMin, escolhido, aoEscolher, remarcando }: { duracaoMin: number; remarcando?: string; escolhido: Horario | null; aoEscolher: (h: Horario) => void }) {
   const cores = useCores();
@@ -28,7 +28,8 @@ export function EscolherHorario({ duracaoMin, escolhido, aoEscolher, remarcando 
               key={d.data} vibrar disabled={cheio} onPress={() => setTocado(d.data)} accessibilityRole="radio"
               accessibilityState={{ checked: marcado, disabled: cheio }}
               accessibilityLabel={`${nomeDoDia(d.data, new Date())}${cheio ? ', sem horário' : `, ${d.janelas.length} horários`}`}
-              style={{ minWidth: 60, minHeight: 80, paddingHorizontal: espaco.p, borderRadius: raio.campo, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', borderColor: marcado ? cores.acao : cheio ? cores.linha : cores.borda, backgroundColor: marcado ? cores.acao : cheio ? 'transparent' : cores.superficie }}>
+              style={{ minWidth: 64, minHeight: 88, paddingHorizontal: espaco.p, borderRadius: raio.cartao, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center', borderColor: marcado ? 'transparent' : cheio ? cores.linha : cores.borda, backgroundColor: cheio ? 'transparent' : cores.superficie }}>
+              <Preenche marcado={marcado} raio={raio.cartao} />
               <Texto tipo="apoio" cor={marcado ? 'sobreAcao' : 'suave'}>{semana}</Texto>
               <Texto tipo="secao" cor={marcado ? 'sobreAcao' : cheio ? 'suave' : 'texto'} style={cheio && { textDecorationLine: 'line-through' }}>{dia}</Texto>
             </Pressionavel>
@@ -36,16 +37,18 @@ export function EscolherHorario({ duracaoMin, escolhido, aoEscolher, remarcando 
         })}
       </ScrollView>
       <Texto tipo="secao">{nomeDoDia(aberto.data, new Date())}</Texto>
-      <View accessibilityRole="radiogroup" accessibilityLabel="Horário de chegada" style={{ gap: espaco.p }}>
+      <View accessibilityRole="radiogroup" accessibilityLabel="Horário de chegada" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: espaco.m }}>
         {aberto.janelas.map((j) => {
           const marcado = escolhido?.data === j.data && escolhido.inicio === j.inicio;
           return (
             <Pressionavel
               key={j.inicio} testID={`janela-${j.inicio}`} vibrar onPress={() => aoEscolher(j)} accessibilityRole="radio" accessibilityState={{ checked: marcado }}
               accessibilityLabel={`Chegada entre ${horaCurta(j.inicio)} e ${horaCurta(j.fim)}`}
-              style={{ minHeight: 56, borderRadius: raio.campo, borderWidth: 1.5, paddingHorizontal: espaco.g, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderColor: marcado ? cores.acao : cores.borda, backgroundColor: marcado ? cores.escolha : cores.superficie }}>
-              <Texto tipo={marcado ? 'forte' : 'corpo'}>{`${horaCurta(j.inicio)} às ${horaCurta(j.fim)}`}</Texto>
-              <Texto tipo="apoio" cor="suave">{j.inicio < 720 ? 'Manhã' : 'Tarde'}</Texto>
+              style={{ flexGrow: 1, flexBasis: '45%', minHeight: 96, borderRadius: raio.cartao, borderWidth: 1.5, padding: espaco.g, justifyContent: 'center', borderColor: marcado ? 'transparent' : cores.borda, backgroundColor: cores.superficie }}>
+              <Preenche marcado={marcado} raio={raio.cartao} />
+              <Texto tipo="apoio" cor={marcado ? 'sobreAcao' : 'suave'}>{j.inicio < 720 ? 'Manhã' : 'Tarde'}</Texto>
+              <Texto tipo="titulo" accessibilityRole="text" cor={marcado ? 'sobreAcao' : 'texto'}>{horaCurta(j.inicio)}</Texto>
+              <Texto tipo="apoio" cor={marcado ? 'sobreAcao' : 'suave'}>{`até ${horaCurta(j.fim)}`}</Texto>
             </Pressionavel>
           );
         })}
