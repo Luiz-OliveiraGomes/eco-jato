@@ -6,16 +6,18 @@ import { formatarCelular } from '@/dominio/area';
 import { descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { formatarReais, lerReais, textoDoValor } from '@/dominio/estimativa';
-import { podeMudar, textoDaSituacao } from '@/dominio/situacao';
+import { podeMudar } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { Miniaturas } from '@/recursos/Miniaturas';
+import { useTextoDaSituacao } from '@/parceiros/estado/textos';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { nomeDoAssunto } from '@/recursos/assuntos';
 import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function PedidoNaGestao() {
+  const textos = useTextoDaSituacao();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dados: p, erro, recarregar } = useConsulta(async () => (await servidor.gestao.pedidos()).find((x) => x.id === id) ?? null, id);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -53,7 +55,7 @@ export default function PedidoNaGestao() {
     <Tela
       voltar
       direita={<SeloDemo />}
-      titulo={textoDaSituacao[p.situacao].titulo}
+      titulo={textos[p.situacao].titulo}
       rodape={
         revisar ? (
           <>
@@ -79,7 +81,7 @@ export default function PedidoNaGestao() {
         <Cartao key={a.id}>
           <View style={{ gap: espaco.p, paddingVertical: espaco.p }}>
             <Texto tipo="forte">{`Ajuda: ${nomeDoAssunto(a.assunto)}`}</Texto>
-            <Texto tipo="apoio" cor="suave">{`Pedida em: ${textoDaSituacao[a.etapa].titulo}`}</Texto>
+            <Texto tipo="apoio" cor="suave">{`Pedida em: ${textos[a.etapa].titulo}`}</Texto>
             {!!a.texto && <Texto>{a.texto}</Texto>}
             <Botao tipo="contorno" titulo="Marcar como respondida" ocupado={ocupado === a.id} onPress={() => void agir(a.id, () => servidor.gestao.responderAjuda(id, a.id))} />
           </View>

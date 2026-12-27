@@ -4,6 +4,7 @@ import { Alert, View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
+import { projetar } from '@/dominio/equipe';
 import { encerrado } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { parceiros, useParceiros, useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
@@ -17,10 +18,11 @@ function Visita() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const eu = useParceiros((s) => s.eu);
   const copia = useVisitas((s) => s.copia);
+  const fila = useVisitas((s) => s.fila);
   const [conta, setConta] = useState(false);
   const { dados: s, erro, recarregar } = useConsulta(async () => {
     const servico = await parceiros.parceiro.servico(eu, id);
-    if (servico.atribuicao.vez === 'confirmado' || servico.atribuicao.vez === 'encerrado') useVisitas.getState().guardarCopia('todas', await visitasConfirmadas());
+    if (!useVisitas.getState().fila.length && (servico.atribuicao.vez === 'confirmado' || servico.atribuicao.vez === 'encerrado')) useVisitas.getState().guardarCopia('todas', await visitasConfirmadas());
     return servico;
   }, `${eu}${id}`);
   const naCopia = copia?.pedidos.find((p) => p.id === id);
@@ -58,12 +60,14 @@ function Visita() {
       </Tela>
     );
   }
+  // Inclui o que ainda não foi enviado: quem já saiu não vê mais "Não posso ir".
+  const antesDeSair = projetar([p], fila)[0].situacao === 'confirmado';
   if (!naCopia) return <Tela voltar><Esqueleto altura={180} /></Tela>;
   return (
     <ExecutarVisita
       id={id} usarLoja={useVisitas} buscar={visitasConfirmadas}
-      extra={<>{parteDaConta}{p.situacao === 'confirmado' && <Texto cor="suave">{`${nomeDoDia(p.horario.data, new Date())}, chegada ${textoDaJanela(p.horario)}.`}</Texto>}</>}
-      fim={p.situacao === 'confirmado' && <Botao testID="desistir" tipo="perigo" titulo="Não posso ir" onPress={desistir} />}
+      extra={<>{parteDaConta}{antesDeSair && <Texto cor="suave">{`${nomeDoDia(p.horario.data, new Date())}, chegada ${textoDaJanela(p.horario)}.`}</Texto>}</>}
+      fim={antesDeSair && <Botao testID="desistir" tipo="perigo" titulo="Não posso ir" onPress={desistir} />}
     />
   );
 }

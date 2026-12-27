@@ -5,6 +5,7 @@ import type { Pedido, TipoPeca } from '@/dominio/tipos';
 import { definirOutroMundo, novoId, useDemo } from '@/estado/demo';
 import { criarLojaDeVisitas, useEquipe } from '@/estado/equipe';
 import { criarMundoParceiros } from '../dados/servidor-parceiros';
+import { useGuardado } from './guardado';
 import { semFiltros, type Filtros } from '../dominio/busca';
 
 /** Guarda o suficiente para mostrar quem foi escolhido sem consultar de novo. */
@@ -58,6 +59,7 @@ export async function ligarParceiros(ligado: boolean): Promise<boolean> {
   if (!(await semPendencia(useEquipe)) || !(await semPendencia(useVisitas))) return false;
   useEquipe.setState({ copia: null, recusadas: 0 });
   useVisitas.setState({ copia: null, recusadas: 0 });
+  useGuardado.setState({ dados: null });
   useParceiros.setState({ ligado });
   return true;
 }
@@ -65,11 +67,13 @@ export async function verComo(eu: string): Promise<boolean> {
   if (eu === useParceiros.getState().eu) return true;
   if (!(await semPendencia(useVisitas))) return false;
   useVisitas.setState({ copia: null, recusadas: 0 });
+  useGuardado.setState({ dados: null });
   useParceiros.setState({ eu });
   return true;
 }
 export function limparParceiros() {
   useVisitas.setState({ copia: null, fila: [], recusadas: 0 });
+  useGuardado.setState({ dados: null });
   useParceiros.setState({ eu: 'lia', escolha: null });
   useBusca.setState({ filtros: semFiltros, bairro: null });
 }

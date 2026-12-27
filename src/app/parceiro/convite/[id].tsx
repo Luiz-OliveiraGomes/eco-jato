@@ -39,7 +39,7 @@ function Convite() {
       <Tela voltar direita={<SeloDemo curto />}>
         <Vazio
           titulo={s ? 'Você aceitou' : 'Convite encerrado'} apoio={s ? (s.atribuicao.vez === 'confirmado' ? 'A visita está confirmada.' : 'O endereço aparece quando a visita for confirmada.') : 'Respondido, vencido ou retirado.'}
-          acao={{ titulo: s ? 'Abrir visita' : 'Voltar', onPress: () => (s ? router.replace(`/parceiro/visita/${id}` as Href) : router.back()) }}>
+          acao={{ titulo: s ? 'Abrir visita' : 'Voltar', onPress: () => (s ? router.replace(`/parceiro/visita/${id}` as Href) : router.dismissTo('/parceiro' as Href)) }}>
           <Icone nome={s ? 'check-circle-outline' : 'email-off-outline'} cor="acao" tamanho={52} />
         </Vazio>
       </Tela>
@@ -64,7 +64,7 @@ function Convite() {
         recarregar();
       } else {
         await parceiros.parceiro.recusar(eu, id, c.id, motivo);
-        router.back();
+        router.dismissTo('/parceiro' as Href);
       }
     } catch (e) {
       setFalha(e);

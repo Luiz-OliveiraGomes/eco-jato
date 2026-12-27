@@ -102,9 +102,9 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
         <>
           <View style={{ height: 380, marginHorizontal: -4, borderRadius: raio.cartao, overflow: 'hidden' }}>
             <Mapa
-              foco={{ chave: 'cadastro', x: d.x, y: d.y, km: 8 }} aoTocar={tocarNoMapa}
+              foco={{ chave: 'cadastro', x: d.x, y: d.y, km: 5.5 }} aoTocar={tocarNoMapa}
               areas={d.bairro ? [{ id: d.bairro, x: d.x, y: d.y, km: d.alcanceKm, cor: d.cor }] : []}
-              onde={d.bairro ? { x: d.x, y: d.y, nome: d.bairro } : undefined}
+              pontos={d.bairro ? [{ id: 'centro', x: d.x, y: d.y, icone: 'account-hard-hat', nome: `Centro da área: ${d.bairro}` }] : []}
             />
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -121,7 +121,7 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
           <Escolha varios titulo="Dias" itens={diasDaSemana.map((nome, n) => ({ valor: String(n), nome })).slice(1)} marcados={agenda.dias.map(String)} aoMudar={(v) => mudar({ disponibilidade: { ...agenda, dias: alternar(agenda.dias, Number(v)).sort() } })} />
           <Escolha titulo="Começa" itens={horas.map((h) => ({ valor: String(h), nome: horaCurta(h) }))} marcados={[String(agenda.inicio)]} aoMudar={(v) => mudar({ disponibilidade: { ...agenda, inicio: Number(v), fim: Math.max(agenda.fim, Number(v) + 60) } })} />
           <Escolha titulo="Última chegada até" itens={[660, 840, 960, 1080].filter((h) => h > agenda.inicio).map((h) => ({ valor: String(h), nome: horaCurta(h) }))} marcados={[String(agenda.fim)]} aoMudar={(v) => mudar({ disponibilidade: { ...agenda, fim: Number(v) } })} />
-          <Texto tipo="apoio" cor="suave">Dá para fechar um dia só na Agenda.</Texto>
+          <Texto tipo="apoio" cor="suave">Na Agenda você fecha um dia avulso.</Texto>
         </>
       )}
       {etapa === 'revisao' && (

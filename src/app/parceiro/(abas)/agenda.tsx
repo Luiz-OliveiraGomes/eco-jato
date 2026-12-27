@@ -13,13 +13,14 @@ import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Divisor, Esqueleto, Icone, Preenche, Pressionavel, Tela, Texto, espaco, margem, raio, useCores } from '@/ui';
 
 const HORA = 52;
-const PRIMEIRA = 7;
-const ULTIMA = 19;
-const topo = (min: number) => ((min - PRIMEIRA * 60) / 60) * HORA;
 
 /** O dia em escala: visita cheia, estrada em volta e o que está fechado. */
 function LinhaDoDia({ servicos, inicio, fim, fechado }: { servicos: Servico[]; inicio: number; fim: number; fechado: boolean }) {
   const cores = useCores();
+  // Mostra só o pedaço do dia que importa, com uma hora de folga.
+  const PRIMEIRA = Math.floor(Math.min(inicio, ...servicos.map((s) => s.pedido.horario.inicio)) / 60) - 1;
+  const ULTIMA = Math.ceil(Math.max(fim, ...servicos.map((s) => s.pedido.horario.fim + s.pedido.duracaoMin)) / 60) + 1;
+  const topo = (min: number) => ((min - PRIMEIRA * 60) / 60) * HORA;
   const faixa = (de: number, ate: number) => ({ position: 'absolute', left: 48, right: 0, top: topo(de), height: topo(ate) - topo(de) }) as const;
   return (
     <View style={{ height: topo(ULTIMA * 60) + 12 }}>
@@ -96,7 +97,7 @@ export default function Agenda() {
               const n = doDia(d).length;
               return (
                 <Pressionavel
-                  key={d} vibrar onPress={() => setDia(d)} accessibilityRole="radio" accessibilityState={{ checked: marcado }} accessibilityLabel={`${nomeDoDia(d, new Date())}, ${fechadoEm(d) ? 'fechado' : `${n} visitas`}`}
+                  key={d} vibrar onPress={() => setDia(d)} accessibilityRole="radio" accessibilityState={{ checked: marcado }} accessibilityLabel={`${nomeDoDia(d, new Date())}, ${fechadoEm(d) ? 'fechado' : `${n} ${n === 1 ? 'visita' : 'visitas'}`}`}
                   style={{ width: 56, minHeight: 78, borderRadius: raio.cartao, alignItems: 'center', justifyContent: 'center', backgroundColor: fechadoEm(d) ? 'transparent' : cores.superficie }}>
                   <Preenche marcado={marcado} raio={raio.cartao} />
                   <Texto tipo="apoio" cor={marcado ? 'sobreAcao' : 'suave'}>{x.semana}</Texto>
