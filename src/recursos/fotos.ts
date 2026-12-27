@@ -1,11 +1,28 @@
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
+import { reduzirFoto } from '@/dominio/fotos';
 import type { Foto } from '@/dominio/tipos';
-import { novoId } from '@/estado/demo';
+import { apagarArquivos, novoId } from '@/estado/demo';
 
 export type RespostaFoto = { fotos: Foto[] } | { motivo: 'cancelou' | 'sem_permissao' | 'falhou' };
 
-/** Sem metadados: a posição onde a foto foi tirada não entra no pedido. */
-const opcoes: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.6, exif: false };
+const opcoes: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 1 };
+
+/**
+ * Regrava a foto só com os pontos da imagem. O expo-image-picker copia os metadados
+ * para o arquivo, inclusive a localização, mesmo com `exif: false`.
+ */
+async function semMetadados(a: ImagePicker.ImagePickerAsset): Promise<string> {
+  try {
+    const imagem = ImageManipulator.manipulate(a.uri);
+    const medida = reduzirFoto(a.width, a.height);
+    if (medida) imagem.resize(medida);
+    const pronta = await (await imagem.renderAsync()).saveAsync({ format: SaveFormat.JPEG, compress: 0.7 });
+    return pronta.uri;
+  } finally {
+    apagarArquivos([a.uri]);
+  }
+}
 
 export async function buscarFoto(origem: 'camera' | 'galeria', limite = 3): Promise<RespostaFoto> {
   try {
@@ -17,7 +34,11 @@ export async function buscarFoto(origem: 'camera' | 'galeria', limite = 3): Prom
       ? await ImagePicker.launchCameraAsync(opcoes)
       : await ImagePicker.launchImageLibraryAsync({ ...opcoes, allowsMultipleSelection: true, selectionLimit: limite });
     if (r.canceled) return { motivo: 'cancelou' };
-    return { fotos: r.assets.slice(0, limite).map((a) => ({ id: novoId(), uri: a.uri, em: new Date().toISOString() })) };
+    const fotos: Foto[] = [];
+    for (const a of r.assets.slice(0, limite)) {
+      fotos.push({ id: novoId(), uri: await semMetadados(a), em: new Date().toISOString() });
+    }
+    return { fotos };
   } catch {
     return { motivo: 'falhou' };
   }

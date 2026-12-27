@@ -7,6 +7,7 @@ import { descreverPeca } from '@/dominio/catalogo';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { duracaoMinutos, estimar, textoDoValor } from '@/dominio/estimativa';
 import { faltaFoto, perderHorario, proximaEtapa } from '@/dominio/rascunho';
+import type { Rascunho } from '@/dominio/tipos';
 import { servidor, useTabela } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
 import { SeloDemo } from '@/recursos/SeloDemo';
@@ -14,7 +15,10 @@ import { passos } from '@/recursos/pedir';
 import { Aviso, Botao, Cartao, DesenhoPeca, Divisor, Etiqueta, Icone, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function Revisao() {
-  const { rascunho, alterar, concluir } = useRascunho();
+  const { rascunho: atual, alterar, concluir } = useRascunho();
+  // Depois do envio o rascunho é limpo; a tela segue mostrando o que foi enviado até sair.
+  const [enviado, setEnviado] = useState<Rascunho | null>(null);
+  const rascunho = enviado ?? atual;
   const tabela = useTabela();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
@@ -57,6 +61,7 @@ export default function Revisao() {
     setErro(null);
     try {
       const pedido = await servidor.cliente.enviar(rascunho, tabela);
+      setEnviado(rascunho);
       router.dismissTo('/');
       router.push({ pathname: '/pedir/enviado', params: { id: pedido.id, numero: pedido.numero } });
       concluir();
@@ -101,6 +106,7 @@ export default function Revisao() {
           <Texto tipo="secao" style={{ flexShrink: 1 }}>{textoDoValor(estimar(rascunho.pecas, tabela))}</Texto>
           <Botao testID="alterar-pecas" tipo="texto" icone="pencil-outline" titulo="Alterar" onPress={() => alterarParte('/pedir/pecas')} />
         </View>
+        {estimar(rascunho.pecas, tabela).tipo === 'definido' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
       </Etiqueta>
       {perdeu && !rascunho.horario && (
         <Aviso tom="atencao" icone="calendar-alert" texto="Esse horário acabou de ser ocupado. O resto continua guardado." acao={{ titulo: 'Escolher outro', onPress: () => alterarParte('/pedir/horario') }} />

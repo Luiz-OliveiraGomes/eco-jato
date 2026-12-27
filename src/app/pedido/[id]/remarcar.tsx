@@ -34,7 +34,7 @@ export default function Remarcar() {
       {p ? (
         <>
           <Texto cor="suave">{`O horário atual só sai quando o novo estiver garantido: ${nomeDoDia(p.horario.data, new Date()).toLowerCase()}, ${textoDaJanela(p.horario)}.`}</Texto>
-          <EscolherHorario key={vez} duracaoMin={p.duracaoMin} escolhido={novo} aoEscolher={setNovo} />
+          <EscolherHorario key={vez} remarcando={id} duracaoMin={p.duracaoMin} escolhido={novo} aoEscolher={setNovo} />
         </>
       ) : erro ? (
         <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />

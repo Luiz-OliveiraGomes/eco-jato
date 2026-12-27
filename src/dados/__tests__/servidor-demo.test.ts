@@ -133,3 +133,12 @@ test('os dados continuam depois de fechar o app', async () => {
   await s.cliente.enviar(rascunhoPronto());
   expect(JSON.parse(memoria.get('b')!).pedidos).toHaveLength(1);
 });
+
+test('ao remarcar, a própria visita não bloqueia os horários vizinhos', async () => {
+  const { s } = preparar();
+  const p = await s.cliente.enviar(rascunhoPronto({ horario: { data: '2026-12-29', inicio: 780, fim: 840 } }));
+  const inicios = async (id?: string) =>
+    (await s.cliente.dias(p.duracaoMin, id)).find((d) => d.data === '2026-12-29')!.janelas.map((j) => j.inicio);
+  expect(await inicios()).toEqual([480, 600]);
+  expect(await inicios(p.id)).toEqual([480, 600, 780, 900]);
+});

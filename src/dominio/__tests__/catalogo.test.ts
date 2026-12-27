@@ -26,3 +26,7 @@ test('peça do tipo outro exige descrição', () => {
 test('resume a lista contando as quantidades', () => {
   expect(resumirPecas([sofa(), poltrona({ quantidade: 2 })])).toBe('1 sofá, 2 poltronas');
 });
+
+test('um conjunto de bancos fica no singular', () => {
+  expect(resumirPecas([novaPeca('banco', 'x')])).toBe('1 conjunto de bancos');
+});

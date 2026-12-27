@@ -1,6 +1,6 @@
 import { router, type Href } from 'expo-router';
 import { novaPeca } from '@/dominio/catalogo';
-import { proximaEtapa, type Etapa } from '@/dominio/rascunho';
+import { guardarPeca, proximaEtapa, type Etapa } from '@/dominio/rascunho';
 import type { Peca, TipoPeca } from '@/dominio/tipos';
 import { novoId } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
@@ -30,3 +30,12 @@ export const continuarPedido = () => {
   // Retoma pela lista quando ainda há peças a completar; senão, na etapa que falta.
   router.push(telas[proximaEtapa(r)]);
 };
+
+/** Repete as peças de um pedido antigo, sem fotos nem manchas daquela vez. */
+export function repetirPecas(pecas: Peca[]) {
+  const novas = pecas.map(({ tipo, opcoes, quantidade, movelId, descricao }) => ({
+    ...novaPeca(tipo, novoId()), opcoes, quantidade, movelId, descricao: tipo === 'outro' ? descricao : '',
+  }));
+  useRascunho.getState().alterar((r) => novas.reduce(guardarPeca, r));
+  router.push('/pedir/pecas');
+}

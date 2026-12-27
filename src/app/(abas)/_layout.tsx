@@ -1,4 +1,5 @@
 import { Tabs } from 'expo-router/js-tabs';
+import { Text } from 'react-native';
 import { Icone, fontes, useCores, type NomeIcone } from '@/ui';
 
 const abas: { nome: string; titulo: string; icone: NomeIcone; ativo: NomeIcone }[] = [
@@ -17,7 +18,10 @@ export default function Abas() {
         tabBarActiveTintColor: cores.acao,
         tabBarInactiveTintColor: cores.suave,
         tabBarStyle: { backgroundColor: cores.superficie, borderTopColor: cores.linha },
-        tabBarLabelStyle: { fontFamily: fontes.corpoMedio, fontSize: 12 },
+        // Quatro abas em 360 px: a letra cresce até onde "Minha Casa" cabe inteira.
+        tabBarLabel: ({ color, children }) => (
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ color, fontFamily: fontes.corpoMedio, fontSize: 12 }}>{children}</Text>
+        ),
         tabBarLabelPosition: 'below-icon',
         sceneStyle: { backgroundColor: cores.fundo },
       }}>

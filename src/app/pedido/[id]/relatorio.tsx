@@ -8,7 +8,7 @@ import type { FotoExecucao } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { Miniaturas } from '@/recursos/Miniaturas';
-import { montarPeca } from '@/recursos/pedir';
+import { repetirPecas } from '@/recursos/pedir';
 import { Aviso, Botao, Cartao, DesenhoPeca, Divisor, Esqueleto, Etiqueta, Icone, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function Relatorio() {
@@ -22,7 +22,7 @@ export default function Relatorio() {
   return (
     <Tela
       voltar titulo="Relatório"
-      rodape={<Botao tipo="contorno" titulo="Limpar de novo" onPress={() => montarPeca(p.pecas[0].tipo, { opcoes: p.pecas[0].opcoes, movelId: p.pecas[0].movelId })} />}>
+      rodape={<Botao tipo="contorno" titulo="Limpar de novo" onPress={() => repetirPecas(p.pecas)} />}>
       <Texto cor="suave">{`${nomeDoDia(p.horario.data, new Date())}. ${p.numero}`}</Texto>
       {p.pecas.map((x) => {
         const antes = fotos(x.id, 'antes');
@@ -53,7 +53,7 @@ export default function Relatorio() {
         <Divisor />
         <Linha icone="shield-outline" titulo="Garantia" apoio="Prazo ainda não definido pela empresa" />
       </Cartao>
-      <Texto tipo="apoio" cor="suave">Só você vê este relatório.</Texto>
+      <Texto tipo="apoio" cor="suave">Fica entre você e a Eco Jato.</Texto>
     </Tela>
   );
 }

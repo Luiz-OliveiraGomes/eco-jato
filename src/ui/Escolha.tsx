@@ -36,7 +36,7 @@ export function Escolha<T extends string>({ titulo, itens, marcados, aoMudar, va
                 backgroundColor: marcado ? cores.escolha : cores.superficie,
                 flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
               }}>
-              {varios && marcado && <Icone nome="check" cor="acao" tamanho={18} />}
+              {varios && <Icone nome={marcado ? 'checkbox-marked' : 'checkbox-blank-outline'} cor={marcado ? 'acao' : 'suave'} tamanho={20} />}
               <Texto tipo={marcado ? 'forte' : 'corpo'}>{i.nome}</Texto>
             </Pressionavel>
           );

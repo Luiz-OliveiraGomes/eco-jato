@@ -2,7 +2,7 @@ import type { Peca, TipoPeca } from './tipos';
 
 export type Opcao = { valor: string; nome: string };
 export type Grupo = { chave: string; nome: string; opcoes: Opcao[] };
-type ItemCatalogo = { nome: string; plural: string; minutos: number; grupos: Grupo[] };
+type ItemCatalogo = { nome: string; singular?: string; plural: string; minutos: number; grupos: Grupo[] };
 
 const tecido: Grupo = {
   chave: 'tecido',
@@ -73,7 +73,7 @@ export const catalogo: Record<TipoPeca, ItemCatalogo> = {
     ],
   },
   banco: {
-    nome: 'Bancos de veículo', plural: 'conjuntos de bancos', minutos: 90,
+    nome: 'Bancos de veículo', singular: 'conjunto de bancos', plural: 'conjuntos de bancos', minutos: 90,
     grupos: [
       {
         chave: 'parte', nome: 'Quais bancos',
@@ -137,6 +137,6 @@ export function resumirPecas(pecas: Pick<Peca, 'tipo' | 'quantidade'>[]): string
   const total = new Map<TipoPeca, number>();
   for (const p of pecas) total.set(p.tipo, (total.get(p.tipo) ?? 0) + p.quantidade);
   return [...total]
-    .map(([tipo, n]) => `${n} ${n === 1 ? catalogo[tipo].nome.toLowerCase() : catalogo[tipo].plural}`)
+    .map(([tipo, n]) => `${n} ${n === 1 ? (catalogo[tipo].singular ?? catalogo[tipo].nome.toLowerCase()) : catalogo[tipo].plural}`)
     .join(', ');
 }

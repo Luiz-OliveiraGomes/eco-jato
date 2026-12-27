@@ -9,6 +9,7 @@ import { passosDoPedido, podeMudar, podeRemarcar, textoDaSituacao } from '@/domi
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
+import { Animacao } from '@/recursos/Animacao';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Cartao, Costura, DesenhoPeca, Divisor, Esqueleto, Etiqueta, Linha, Tela, Texto, espaco } from '@/ui';
@@ -70,6 +71,7 @@ export default function DetalheDoPedido() {
         <Texto tipo="apoio" cor="suave">{p.numero}</Texto>
       </View>
       {!parado && <Costura parte={parte} nos={5} rotulo={`Etapa ${Math.max(0, atual) + 1} de 5: ${passos[Math.max(0, atual)].nome}`} />}
+      {p.situacao === 'em_andamento' && <Animacao nome="limpando" largura={260} descricao="Limpeza em andamento" />}
       {!!(falha ?? erro) && <Aviso tom="erro" texto={mensagemDe(falha ?? erro)} />}
 
       {d?.estado === 'aguardando_gestao' && <Aviso tom="atencao" texto="A equipe achou uma peça diferente do pedido. Estamos revisando; nada muda sem você." />}

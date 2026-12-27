@@ -4,6 +4,7 @@ import Animated, { FadeInDown, useReducedMotion } from 'react-native-reanimated'
 import { catalogo, tiposDePeca } from '@/dominio/catalogo';
 import { orientar, type Causa, type TecidoSos, type Tempo } from '@/dominio/sos';
 import type { TipoPeca } from '@/dominio/tipos';
+import { Animacao } from '@/recursos/Animacao';
 import { montarPeca } from '@/recursos/pedir';
 import { Aviso, Botao, Cartao, Escolha, Icone, Tela, Texto, espaco, type NomeIcone } from '@/ui';
 
@@ -48,6 +49,7 @@ export default function Sos() {
       {o && (
         <Animated.View entering={reduzido ? undefined : FadeInDown.duration(240).withInitialValues({ transform: [{ translateY: 16 }] })} style={{ gap: espaco.g }}>
           <Aviso tom="atencao" texto="Dicas provisórias, ainda sem aprovação da Eco Jato." />
+          {o.caminho === 'agora' && <Animacao nome="pressionar" largura={240} descricao="Pano seco desce e pressiona a mancha, sem esfregar" />}
           <Cartao>
             <Lista titulo={o.caminho === 'agora' ? 'Faça agora' : 'Melhor avaliar'} itens={o.faca} icone="check" cor="certo" />
             <Lista titulo="Evite" itens={o.evite} icone="close" cor="erro" />

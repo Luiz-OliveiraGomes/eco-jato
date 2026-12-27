@@ -63,7 +63,7 @@ export default function Visita() {
       rodape={passo && !diferente && (
         <Botao
           testID="avancar-visita" grande icone={passo.icone} desligado={travado}
-          titulo={limpando && faltam > 0 ? `Faltam ${faltam} ${faltam === 1 ? 'peça' : 'peças'}` : esperando && p.situacao === 'no_local' ? 'Aguardando revisão' : passo.titulo}
+          titulo={limpando && faltam > 0 ? (faltam === 1 ? 'Falta 1 peça' : `Faltam ${faltam} peças`) : esperando && p.situacao === 'no_local' ? 'Aguardando revisão' : passo.titulo}
           onPress={() => registrar({ tipo: 'situacao', pedidoId: id, para: passo.para })}
         />
       )}>

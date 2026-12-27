@@ -13,7 +13,8 @@ import { semente } from './semente';
 export type EstadoRede = 'normal' | 'sem_rede' | 'resposta_perdida';
 
 export type ServidorCliente = {
-  dias(duracaoMin: number): Promise<Dia[]>;
+  /** `remarcando`: pedido cuja visita atual não conta como ocupada. */
+  dias(duracaoMin: number, remarcando?: string): Promise<Dia[]>;
   horarioLivre(h: Horario, duracaoMin: number): Promise<boolean>;
   enviar(r: Rascunho, tabela?: TabelaPrecos | null): Promise<Pedido>;
   pedidos(): Promise<Pedido[]>;
@@ -107,7 +108,7 @@ export function criarServidorDemo(dep: Dependencias) {
     operar((b) => trocar(b, mudarSituacao(antes(achar(b, id, papel === 'cliente')), para, papel, em())));
 
   const cliente: ServidorCliente = {
-    dias: (duracao) => operar((b) => diasDisponiveis(ocupadas(b), duracao, dep.agora(), 14)),
+    dias: (duracao, remarcando) => operar((b) => diasDisponiveis(ocupadas(b, remarcando), duracao, dep.agora(), 14)),
     horarioLivre: (h, duracao) => operar((b) => janelaLivre(h, ocupadas(b), duracao, dep.agora())),
     enviar: (r, tabela = null) =>
       operar((b) => {

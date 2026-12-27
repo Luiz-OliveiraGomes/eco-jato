@@ -13,7 +13,7 @@ export function SeloDemo({ curto }: { curto?: boolean }) {
       hitSlop={8}
       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 36, paddingHorizontal: espaco.m, borderRadius: 18, backgroundColor: cores.fundoAtencao }}>
       <Icone nome="flask-outline" cor="atencao" tamanho={18} />
-      <Texto tipo="apoioForte" cor="atencao" maxFontSizeMultiplier={1.4}>Demonstração</Texto>
+      <Texto tipo="apoioForte" cor="atencao" maxFontSizeMultiplier={1.1} numberOfLines={1}>Demonstração</Texto>
     </Pressionavel>
   );
 }

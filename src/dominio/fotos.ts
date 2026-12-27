@@ -13,3 +13,11 @@ export function descartarFotosVencidas(pedidos: Pedido[], hoje: string) {
   });
   return { pedidos: restantes, apagar };
 }
+
+const LADO_MAIOR = 1600;
+
+/** Medida para reduzir a foto, ou null se ela já é pequena. Informar um lado só mantém a proporção. */
+export function reduzirFoto(largura: number, altura: number): { width: number } | { height: number } | null {
+  if (Math.max(largura, altura) <= LADO_MAIOR) return null;
+  return largura >= altura ? { width: LADO_MAIOR } : { height: LADO_MAIOR };
+}

@@ -25,14 +25,14 @@ function Bloco({ tipo, forma }: { tipo: TipoPeca; forma: 'largo' | 'alto' | 'fin
         backgroundColor: largo ? cores.etiqueta : cores.superficie,
         borderWidth: largo ? 0 : 1,
         borderColor: cores.linha,
-        padding: espaco.m,
+        padding: forma === 'fino' ? espaco.p : espaco.m,
         flexDirection: forma === 'alto' || (forma === 'fino' && letraGrande) ? 'column' : 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: espaco.p,
       }}>
-      {!largo && <DesenhoPeca peca={{ tipo, opcoes: {} }} largura={forma === 'alto' ? (alta ? 124 : 100) : 52} />}
-      <Texto tipo={largo ? 'secao' : 'forte'} style={[{ flexShrink: 1 }, forma === 'fino' && !letraGrande && { flex: 1, fontSize: 15, lineHeight: 19 }, largo && { marginLeft: espaco.p }]}>
+      {!largo && <DesenhoPeca peca={{ tipo, opcoes: {} }} largura={forma === 'alto' ? (alta ? 124 : 100) : 46} />}
+      <Texto tipo={largo ? 'secao' : 'forte'} style={[{ flexShrink: 1 }, forma === 'fino' && !letraGrande && { flex: 1, fontSize: 15, lineHeight: 19, letterSpacing: -0.1 }, letraGrande && !largo && { textAlign: 'center' }, largo && { marginLeft: espaco.p }]}>
         {catalogo[tipo].nome}
       </Texto>
       {largo && <DesenhoPeca peca={{ tipo, opcoes: {} }} largura={Math.min(alta ? 220 : 180, util * (alta ? 0.62 : 0.54))} />}

@@ -7,9 +7,9 @@ import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { Aviso, Esqueleto, Pressionavel, Texto, Vazio, espaco, margem, raio, useCores } from '@/ui';
 
-export function EscolherHorario({ duracaoMin, escolhido, aoEscolher }: { duracaoMin: number; escolhido: Horario | null; aoEscolher: (h: Horario) => void }) {
+export function EscolherHorario({ duracaoMin, escolhido, aoEscolher, remarcando }: { duracaoMin: number; remarcando?: string; escolhido: Horario | null; aoEscolher: (h: Horario) => void }) {
   const cores = useCores();
-  const { dados: dias, erro, recarregar } = useConsulta(() => servidor.cliente.dias(duracaoMin), String(duracaoMin));
+  const { dados: dias, erro, recarregar } = useConsulta(() => servidor.cliente.dias(duracaoMin, remarcando), String(duracaoMin));
   const [tocado, setTocado] = useState<string | null>(escolhido?.data ?? null);
   if (erro) return <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />;
   if (!dias) return <View style={{ gap: espaco.g }}><Esqueleto altura={84} /><Esqueleto altura={56} /><Esqueleto altura={56} /></View>;
