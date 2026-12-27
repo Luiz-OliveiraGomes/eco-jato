@@ -30,7 +30,7 @@ export default function Local() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={{ atual: passos.local, total: passos.total }}
       titulo="Onde fica?"
       rodape={<Botao testID="continuar-local" titulo={daRevisao ? 'Pronto' : 'Continuar'} desligado={!podeSeguir} porque="Complete o CEP" onPress={seguir} />}>
@@ -48,7 +48,7 @@ export default function Local() {
       {area.estado === 'confirmar' && <Aviso tom="atencao" texto="Pode seguir. Vamos conferir se atendemos esse endereço." />}
       {podeSeguir && !comParceiros && (
         <Entra>
-          <Bilhete canhoto={<Texto tipo="apoio" cor={valor.tipo === 'definido' ? 'atencao' : 'suave'}>{valor.tipo === 'definido' ? 'Valor inventado para teste.' : 'Você vê o valor e só depois confirma a visita.'}</Texto>}>
+          <Bilhete canhoto={<Texto tipo="apoio" cor="suave">Você vê o valor e só depois confirma a visita.</Texto>}>
             <Texto tipo="titulo" testID="valor">{textoDoValor(valor)}</Texto>
             <Texto>{resumirPecas(rascunho.pecas)}</Texto>
           </Bilhete>

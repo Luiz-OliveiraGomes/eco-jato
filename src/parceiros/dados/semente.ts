@@ -76,12 +76,12 @@ export function sementeParceiros(agora: Date): Mundo {
   const colchao = (id: string) => pecaDemo(id, 'colchao', { tamanho: 'queen', lados: '1' });
   const poltrona = (id: string) => pecaDemo(id, 'poltrona', { modelo: 'fixa', tecido: 'tecido' });
 
-  const criar = (n: number, letra: string, bairro: string, pecas: Peca[], data: string, inicio: number, situacao: Situacao, quem: string | null, vez: Vez, mais: Partial<Atribuicao> = {}): Pedido => {
+  const criar = (n: number, cliente: string, bairro: string, pecas: Peca[], data: string, inicio: number, situacao: Situacao, quem: string | null, vez: Vez, mais: Partial<Atribuicao> = {}): Pedido => {
     const q = parceiros.find((x) => x.id === quem);
     const local = acharBairro(bairro)!;
     const horario: Horario = { data, inicio, fim: inicio + 60 };
     const valor = precoDasPecas(pecas, q?.fator ?? 1);
-    const p = pedidoDemo(agora, n, `outro-p${n}`, `Pessoa Exemplo ${letra}`, pecas, horario, situacao, { tipo: 'definido', centavos: valor, origem: 'exemplo' });
+    const p = pedidoDemo(agora, n, `outro-p${n}`, cliente, pecas, horario, situacao, { tipo: 'definido', centavos: valor, origem: 'exemplo' });
     p.endereco = { ...p.endereco, bairro: local.nome, cidade: local.cidade };
     if (situacao === 'concluido') p.execucao = { ...p.execucao, pecasFeitas: pecas.map((x) => x.id) };
     const condicoes = q ? calcularCondicoes(valor, pct, distanciaKm(q, local), pecas, p.duracaoMin) : null;
@@ -99,15 +99,15 @@ export function sementeParceiros(agora: Date): Mundo {
   };
 
   const pedidos = [
-    criar(1010, 'E', 'Ponta Negra', [sofa('l1')], util(-20), 480, 'concluido', 'lia', 'encerrado', { pago: true }),
-    criar(1011, 'F', 'Neópolis', [sofa('l2', '4'), poltrona('l3')], util(-13), 780, 'concluido', 'lia', 'encerrado', { pago: true }),
-    criar(1012, 'G', 'Candelária', [colchao('l4')], util(-6), 600, 'concluido', 'lia', 'encerrado'),
-    criar(1013, 'H', 'Capim Macio', [sofa('l5')], util(-4), 480, 'concluido', 'lia', 'encerrado'),
-    criar(1014, 'I', 'Tirol', [poltrona('l6'), poltrona('l7')], util(-3), 900, 'concluido', 'teo', 'encerrado'),
-    criar(1015, 'J', 'Lagoa Nova', [colchao('l8')], util(2), 480, 'confirmado', 'lia', 'confirmado'),
-    criar(1016, 'K', 'Potengi', [sofa('l9')], util(1), 600, 'confirmado', 'raul', 'confirmado'),
-    criar(1017, 'L', 'Ponta Negra', [sofa('l10', '2')], util(4), 780, 'enviado', 'lia', 'parceiro'),
-    criar(1018, 'M', 'Regomoleiro', [pecaDemo('l11', 'tapete', { tamanho: 'grande' })], util(3), 780, 'enviado', null, 'gestao_distribuir', { modo: 'eco' }),
+    criar(1010, 'Bianca', 'Ponta Negra', [sofa('l1')], util(-20), 480, 'concluido', 'lia', 'encerrado', { pago: true }),
+    criar(1011, 'Heitor', 'Neópolis', [sofa('l2', '4'), poltrona('l3')], util(-13), 780, 'concluido', 'lia', 'encerrado', { pago: true }),
+    criar(1012, 'Lívia', 'Candelária', [colchao('l4')], util(-6), 600, 'concluido', 'lia', 'encerrado'),
+    criar(1013, 'Murilo', 'Capim Macio', [sofa('l5')], util(-4), 480, 'concluido', 'lia', 'encerrado'),
+    criar(1014, 'Alice', 'Tirol', [poltrona('l6'), poltrona('l7')], util(-3), 900, 'concluido', 'teo', 'encerrado'),
+    criar(1015, 'Samuel', 'Lagoa Nova', [colchao('l8')], util(2), 480, 'confirmado', 'lia', 'confirmado'),
+    criar(1016, 'Noemi', 'Potengi', [sofa('l9')], util(1), 600, 'confirmado', 'raul', 'confirmado'),
+    criar(1017, 'Vicente', 'Ponta Negra', [sofa('l10', '2')], util(4), 780, 'enviado', 'lia', 'parceiro'),
+    criar(1018, 'Clara', 'Regomoleiro', [pecaDemo('l11', 'tapete', { tamanho: 'grande' })], util(3), 780, 'enviado', null, 'gestao_distribuir', { modo: 'eco' }),
   ];
   return {
     ...base,

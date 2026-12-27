@@ -64,7 +64,7 @@ export default function Ganhos() {
   };
   return (
     <Tela
-      aba titulo="Ganhos" direita={<SeloDemo curto />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}
+      aba titulo="Ganhos" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}
       palco={dados && (
         <View style={{ paddingTop: espaco.p, gap: espaco.m }}>
           <View><Texto cor="palcoSuave">A receber</Texto><Texto testID="a-receber" tipo="titulo" cor="sobrePalco" style={{ fontSize: 44, lineHeight: 50 }}>{curto(receber.repasse)}</Texto></View>

@@ -139,7 +139,7 @@ function Profissionais() {
           <View style={{ paddingHorizontal: margem }}>
             {problema || semGente || (!dados && <View style={{ gap: espaco.m }}><Esqueleto altura={76} /><Esqueleto altura={76} /><Esqueleto altura={76} /></View>)}
             {lista.map((p, i) => <View key={p.id}>{i > 0 && <Divisor />}<LinhaProfissional p={p} aoTocar={() => abrir(p)} /></View>)}
-            {lista.length > 0 && <Texto tipo="apoio" cor="suave" style={{ paddingTop: espaco.g }}>Pessoas e valores inventados. Distância estimada até o centro do bairro. Primeiro os mais perto; no empate, quem fez menos serviços.</Texto>}
+            {lista.length > 0 && <Texto tipo="apoio" cor="suave" style={{ paddingTop: espaco.g }}>Distância estimada até o centro do bairro. Primeiro os mais perto; no empate, quem fez menos serviços.</Texto>}
           </View>
         }
       />

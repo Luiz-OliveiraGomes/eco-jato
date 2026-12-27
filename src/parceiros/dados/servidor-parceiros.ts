@@ -162,7 +162,7 @@ export function criarMundoParceiros(dep: Dependencias) {
         const a = atribuicaoDe(b, pedidoId);
         if (p.situacao !== 'concluido' || a.avaliacao || !a.parceiroId || v.nota < 1 || v.nota > 5) throw new ErroApp('MUDANCA_NAO_PERMITIDA');
         const q = acharParceiro(b, a.parceiroId);
-        a.avaliacao = { ...v, id: dep.novoId(), em: p.horario.data, autor: 'Cliente da demonstração', pecas: p.pecas.map((x) => x.tipo).join(',') };
+        a.avaliacao = { ...v, id: dep.novoId(), em: p.horario.data, autor: 'Cliente Eco Jato', pecas: p.pecas.map((x) => x.tipo).join(',') };
         q.avaliacoes.unshift(a.avaliacao);
         q.resumo = { soma: q.resumo.soma + v.nota, total: q.resumo.total + 1 };
       }),

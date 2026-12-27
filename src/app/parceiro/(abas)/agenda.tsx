@@ -84,7 +84,7 @@ export default function Agenda() {
     recarregar();
   };
   return (
-    <Tela aba titulo="Agenda" direita={<SeloDemo curto />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+    <Tela aba titulo="Agenda" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
       <Segmentos itens={[{ valor: 'dia', nome: 'Dia' }, { valor: 'semana', nome: 'Semana' }]} valor={modo} aoMudar={setModo} />
       {!!(falha ?? erro) && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(falha ?? erro)} acao={{ titulo: 'Tentar de novo', onPress: () => { setFalha(null); recarregar(); } }} />}
       {!dados && !erro && <Esqueleto altura={360} />}

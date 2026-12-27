@@ -73,7 +73,7 @@ function Perfil() {
 
   return (
     <Tela
-      voltar direita={<SeloDemo curto />}
+      voltar direita={<SeloDemo />}
       palco={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g, paddingBottom: espaco.p }}>
           <Monograma nome={p.nome} cor={p.cor} lado={84} />
@@ -119,7 +119,6 @@ function Perfil() {
           </View>
         ))}
       </ScrollView>
-      <Texto tipo="apoio" cor="atencao">Preços iniciais inventados para teste.</Texto>
 
       {p.portfolio.length > 0 && (
         <View style={{ gap: espaco.m }}>
@@ -127,7 +126,6 @@ function Perfil() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.m }}>
             {p.portfolio.map((t) => <AntesDepois key={t.id} tipo={t.tipo} titulo={t.titulo} largura={Math.min(width - margem * 3, 300)} />)}
           </ScrollView>
-          <Texto tipo="apoio" cor="suave">Desenhos de exemplo. Fotos reais só com autorização do cliente.</Texto>
         </View>
       )}
 
@@ -141,7 +139,7 @@ function Perfil() {
 
       <View style={{ gap: espaco.p }}>
         <Texto tipo="secao">Avaliações</Texto>
-        {!p.avaliacoes.length && <Texto cor="suave">Ainda sem avaliações. A Eco Jato conferiu o cadastro de exemplo.</Texto>}
+        {!p.avaliacoes.length && <Texto cor="suave">Ainda sem avaliações. A Eco Jato conferiu o cadastro.</Texto>}
         {p.avaliacoes.slice(0, 5).map((a, i) => (
           <View key={a.id}>
             {i > 0 && <Divisor />}

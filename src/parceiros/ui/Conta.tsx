@@ -50,7 +50,6 @@ export function Combinados({ visita }: { visita: number }) {
   return (
     <View style={{ gap: espaco.mini }}>
       <Texto tipo="secao">Combinados</Texto>
-      <Texto tipo="apoio" cor="atencao">Regras de exemplo, a definir.</Texto>
       {regras(curto(visita)).map(([titulo, texto], i) => (
         <Pressionavel key={titulo} onPress={() => setAberta(aberta === i ? null : i)} accessibilityState={{ expanded: aberta === i }} style={{ paddingVertical: espaco.m }}>
           <View style={{ flexDirection: 'row' }}><Texto tipo="forte" style={{ flex: 1 }}>{titulo}</Texto><Texto cor="acao" tipo="forte">{aberta === i ? '−' : '+'}</Texto></View>

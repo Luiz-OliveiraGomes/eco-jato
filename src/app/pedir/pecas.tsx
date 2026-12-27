@@ -20,7 +20,7 @@ export default function Pecas() {
   return (
     <Tela
       voltar={daRevisao ? true : () => router.dismissTo('/')}
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={{ atual: passos.pecas, total: passos.total }}
       titulo="Suas peças"
       rodape={pecas.length > 0 && (

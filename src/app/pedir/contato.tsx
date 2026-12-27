@@ -7,7 +7,7 @@ import type { Contato, Endereco } from '@/dominio/tipos';
 import { useRascunho } from '@/estado/rascunho';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, passos } from '@/recursos/pedir';
-import { Aviso, Botao, Campo, Tela, espaco } from '@/ui';
+import { Botao, Campo, Tela, espaco } from '@/ui';
 
 export default function QuemRecebe() {
   const de = useLocalSearchParams<{ de?: string }>().de;
@@ -28,21 +28,10 @@ export default function QuemRecebe() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={de === 'conta' ? undefined : { atual: passos.contato, total: passos.total }}
       titulo="Quem recebe?"
       rodape={<Botao testID="continuar-contato" titulo={de === 'conta' ? 'Salvar' : de === 'revisao' ? 'Voltar à revisão' : 'Continuar'} onPress={seguir} />}>
-      <Aviso
-        tom="atencao" icone="flask-outline" texto="Use dados inventados. Nenhum código será enviado."
-        acao={{
-          titulo: 'Preencher exemplo',
-          onPress: () => {
-            c({ nome: 'Cliente Exemplo', celular: '84900000000' });
-            // Rua e bairro achados pelo CEP ficam.
-            e({ rua: endereco.rua || 'Rua de Exemplo', numero: endereco.numero || '100', bairro: endereco.bairro || 'Bairro Exemplo' });
-          },
-        }}
-      />
       <View style={{ gap: espaco.mini }}>
         <Campo testID="nome" rotulo="Nome" value={contato.nome} onChangeText={(nome) => c({ nome })} erro={erros.nome} autoComplete="name" autoCapitalize="words" returnKeyType="next" submitBehavior="submit" onSubmitEditing={() => celular.current?.focus()} maxLength={80} />
         <Campo testID="celular" ref={celular} rotulo="Celular" value={formatarCelular(contato.celular)} onChangeText={(t) => c({ celular: soNumeros(t, 11) })} erro={erros.celular} keyboardType="phone-pad" autoComplete="tel" maxLength={16} />

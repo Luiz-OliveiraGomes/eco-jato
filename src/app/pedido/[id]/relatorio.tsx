@@ -50,7 +50,7 @@ export default function Relatorio() {
       })}
       <Cartao>
         {!!p.execucao.observacao && <><Linha icone="message-text-outline" titulo="Da equipe" apoio={p.execucao.observacao} /><Divisor /></>}
-        <Linha icone="cash" titulo={textoDoValor(p.valor)} apoio={p.valor.tipo === 'definido' && p.valor.origem === 'exemplo' ? 'Valor inventado para teste' : 'Total combinado'} />
+        <Linha icone="cash" titulo={textoDoValor(p.valor)} apoio="Total combinado" />
         <Divisor />
         <Linha icone="shield-outline" titulo="Garantia" apoio="Prazo ainda não definido pela empresa" />
       </Cartao>

@@ -198,7 +198,7 @@ function Dinheiro({ dados, recarregar }: { dados: Dados; recarregar: () => void 
         <Texto cor="suave">{`${s.servicos} serviços, ${curto(s.bruto)}. O parceiro fica com cerca de ${curto(Math.round(s.porHora / 100) * 100)} por hora${diferenca ? `, ${curto(Math.abs(Math.round(diferenca / 100) * 100))} ${diferenca > 0 ? 'a mais' : 'a menos'} que hoje` : ''}.`}</Texto>
       </View>
       {pct !== atual && <Botao testID="usar-comissao" tipo="contorno" titulo={`Usar ${pct}% nos próximos convites`} ocupado={ocupado === 'pct'} onPress={() => void agir('pct', () => parceiros.gestaoParceiros.mudarComissao(pct), 'Vale só para convites novos. O combinado antes não muda.')} />}
-      <Texto tipo="apoio" cor="atencao">Valores e porcentagens inventados, para os sócios compararem.</Texto>
+      <Texto tipo="apoio" cor="suave">Só para comparar. Os pedidos não mudam.</Texto>
       <View>
         <Texto tipo="secao">Repasses a liberar</Texto>
         {!repasses.length && <Texto cor="suave">Nenhum repasse pendente.</Texto>}
@@ -231,7 +231,7 @@ function GestaoDeParceiros() {
   const [parte, setParte] = useState<Parte>('resolver');
   const { dados, erro, carregando, recarregar, pendentes } = usePainel();
   return (
-    <Tela voltar titulo="Parceiros" direita={<SeloDemo curto />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+    <Tela voltar titulo="Parceiros" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
       <Segmentos itens={[{ valor: 'resolver', nome: 'Resolver', conta: pendentes.length }, { valor: 'mapa', nome: 'Mapa' }, { valor: 'pessoas', nome: 'Pessoas' }, { valor: 'dinheiro', nome: 'Dinheiro' }]} valor={parte} aoMudar={setParte} />
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {!dados && !erro && <><Esqueleto altura={88} /><Esqueleto altura={88} /><Esqueleto altura={88} /></>}

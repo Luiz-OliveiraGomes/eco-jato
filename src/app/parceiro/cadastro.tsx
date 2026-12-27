@@ -63,7 +63,7 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
 
   return (
     <Tela
-      voltar={soUma || i === 0 ? true : () => setEtapa(ordem[i - 1])} direita={<SeloDemo curto />} passo={soUma ? undefined : { atual: i + 1, total: ordem.length }} titulo={titulos[etapa]}
+      voltar={soUma || i === 0 ? true : () => setEtapa(ordem[i - 1])} direita={<SeloDemo />} passo={soUma ? undefined : { atual: i + 1, total: ordem.length }} titulo={titulos[etapa]}
       rodape={
         <>
           {!!falha && <Aviso tom="erro" texto={mensagemDe(falha)} />}
@@ -74,9 +74,8 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
       {etapa === 'perfil' && (
         <>
           <View style={{ alignItems: 'center' }}><Monograma nome={d.nome} cor={d.cor} lado={96} /></View>
-          <Campo rotulo="Nome na vitrine" placeholder="Pessoa de Exemplo" value={d.nome} onChangeText={(nome) => mudar({ nome })} maxLength={30} />
+          <Campo rotulo="Nome na vitrine" placeholder="Como o cliente vai ver" value={d.nome} onChangeText={(nome) => mudar({ nome })} maxLength={30} />
           <Campo rotulo="Em uma frase" placeholder="Sofás claros e tecidos delicados" value={d.sobre} onChangeText={(sobre) => mudar({ sobre })} maxLength={70} />
-          <Texto tipo="apoio" cor="atencao">Use um nome inventado. Documentos não são pedidos neste teste.</Texto>
         </>
       )}
       {etapa === 'especialidades' && (
@@ -95,7 +94,7 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
             })}
           </View>
           <Escolha titulo="Seu preço" itens={[{ valor: '0.9', nome: 'Menor' }, { valor: '1', nome: 'Da tabela' }, { valor: '1.1', nome: 'Maior' }]} marcados={[String(d.fator)]} aoMudar={(v) => mudar({ fator: Number(v) })} />
-          {d.especialidades.length > 0 && <Texto cor="suave">{`${catalogo[d.especialidades[0]].nome} a partir de ${curto(precoInicial(d.especialidades[0], d.fator))}. Tabela inventada.`}</Texto>}
+          {d.especialidades.length > 0 && <Texto cor="suave">{`${catalogo[d.especialidades[0]].nome} a partir de ${curto(precoInicial(d.especialidades[0], d.fator))}`}</Texto>}
         </>
       )}
       {etapa === 'area' && (

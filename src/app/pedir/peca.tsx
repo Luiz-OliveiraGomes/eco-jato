@@ -57,7 +57,7 @@ export default function MontarPeca() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={{ atual: passos.pecas, total: passos.total }}
       palco={<PecaNoPalco peca={peca} />}
       rodape={

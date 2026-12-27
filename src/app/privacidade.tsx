@@ -6,7 +6,7 @@ export default function Privacidade() {
     <Tela voltar titulo="Privacidade">
       <Aviso tom="atencao" texto="Texto provisório. A empresa ainda precisa aprovar a política." />
       <Cartao>
-        <Linha icone="cellphone" titulo="O pedido fica neste aparelho" apoio="Nesta demonstração ele não é enviado." />
+        <Linha icone="cellphone" titulo="O pedido fica neste aparelho" apoio="Ele ainda não é enviado pela internet." />
         <Divisor />
         <Linha icone="image-off-outline" titulo={`Fotos somem em ${diasDeFoto} dias`} apoio="Contados da data da visita." />
         <Divisor />

@@ -58,7 +58,7 @@ function Servico() {
   const podePagar = ganhos.some((g) => g.estado === 'a_receber');
   return (
     <Tela
-      voltar titulo={titulo} apoio={`${nomeDoDia(p.horario.data, new Date())}, ${textoDaJanela(p.horario)}. ${p.numero}`} direita={<SeloDemo curto />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
+      voltar titulo={titulo} apoio={`${nomeDoDia(p.horario.data, new Date())}, ${textoDaJanela(p.horario)}. ${p.numero}`} direita={<SeloDemo />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
       rodape={
         a.vez === 'gestao_confirmar' ? <Botao testID="confirmar-visita" titulo="Confirmar visita" ocupado={ocupado === 'confirmar'} onPress={() => void agir('confirmar', () => parceiros.gestaoParceiros.confirmar(id), 'Confirmada. Cliente e parceiro já veem.')} />
           : p.divergencia?.estado === 'aguardando_gestao' ? <Botao titulo="Rever peça diferente" onPress={() => router.push(`/gestao/${id}`)} />

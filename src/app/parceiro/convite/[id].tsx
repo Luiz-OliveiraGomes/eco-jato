@@ -2,7 +2,8 @@ import { SeloDemo } from '@/recursos/SeloDemo';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { horaDe, nomeDoDia, textoDaJanela } from '@/dominio/agenda';
+import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
+import { textoDoPrazo } from '@/parceiros/dominio/nomes';
 import { descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
@@ -36,7 +37,7 @@ function Convite() {
   if (!dados.visto) {
     const s = dados.servico;
     return (
-      <Tela voltar direita={<SeloDemo curto />}>
+      <Tela voltar direita={<SeloDemo />}>
         <Vazio
           titulo={s ? 'Você aceitou' : 'Convite encerrado'} apoio={s ? (s.atribuicao.vez === 'confirmado' ? 'A visita está confirmada.' : 'O endereço aparece quando a visita for confirmada.') : 'Respondido, vencido ou retirado.'}
           acao={{ titulo: s ? 'Abrir visita' : 'Voltar', onPress: () => (s ? router.replace(`/parceiro/visita/${id}` as Href) : router.dismissTo('/parceiro' as Href)) }}>
@@ -76,7 +77,7 @@ function Convite() {
   return (
     <Tela
       voltar
-      direita={<Texto tipo="apoioForte" cor="palcoSuave" accessibilityLiveRegion="polite">{min > 90 ? `Até ${horaDe(c.venceEm)}` : min > 0 ? `Responda em ${min} min` : 'Prazo encerrado'}</Texto>}
+      direita={<Texto tipo="apoioForte" cor="palcoSuave" accessibilityLiveRegion="polite">{textoDoPrazo(c.venceEm, new Date(agora))}</Texto>}
       palco={
         <View style={{ gap: espaco.mini }}>
           <Texto cor="palcoSuave">{mudanca ? 'Novo horário. Você continua com' : 'Você fica com'}</Texto>
@@ -124,7 +125,7 @@ function Convite() {
       </View>
       <Texto tipo="secao">A conta inteira</Texto>
       <Conta c={k} pct={k.comissaoPct} />
-      <Texto tipo="apoio" cor="atencao">Valores e custos inventados para teste.</Texto>
+      <Texto tipo="apoio" cor="suave">Deslocamento e produto são estimativas.</Texto>
       <Combinados visita={custos.visitaPerdida} />
       <Folha aberta={recusando} titulo="Por que não?" aoFechar={() => setRecusando(false)}>
         <Texto cor="suave">Recusar não tira você da busca. Só a gestão vê o motivo.</Texto>

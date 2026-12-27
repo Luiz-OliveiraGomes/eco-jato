@@ -77,7 +77,7 @@ export default function Fotos() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={{ atual: passos.fotos, total: passos.total }}
       titulo="Quer mostrar?"
       apoio="Foto é opcional. Só a Eco Jato vê."

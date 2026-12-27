@@ -86,7 +86,7 @@ export default function Revisao() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={{ atual: passos.revisao, total: passos.total }}
       titulo="Tudo certo?"
       rodape={
@@ -106,7 +106,6 @@ export default function Revisao() {
               <Texto tipo="secao" style={{ flexShrink: 1 }}>{textoDoValor(valor)}</Texto>
               <Botao testID="alterar-pecas" tipo="texto" icone="pencil-outline" titulo="Alterar" onPress={() => alterarParte('/pedir/pecas')} />
             </View>
-            {valor.tipo === 'definido' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
           </View>
         }>
         {rascunho.pecas.map((p) => (

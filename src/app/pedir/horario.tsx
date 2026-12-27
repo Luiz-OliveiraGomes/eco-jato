@@ -16,7 +16,7 @@ export default function Quando() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo curto />}
+      direita={<SeloDemo />}
       passo={{ atual: passos.horario, total: passos.total }}
       titulo="Quando chegamos?"
       apoio={pessoa ? `${pessoa} chega dentro do intervalo.` : 'A equipe chega dentro do intervalo.'}

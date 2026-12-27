@@ -44,7 +44,7 @@ export function PertoDeVoce() {
 }
 export function LinhaQueroSerParceiro() {
   if (!useParceiros((s) => s.ligado)) return null;
-  return <Cartao><Linha testID="quero-prestar" icone="hand-coin-outline" titulo="Quero prestar serviços" apoio="Cadastro de exemplo" onPress={() => router.push('/parceiro/cadastro' as Href)} /></Cartao>;
+  return <Cartao><Linha testID="quero-prestar" icone="hand-coin-outline" titulo="Quero prestar serviços" apoio="Faça seu cadastro" onPress={() => router.push('/parceiro/cadastro' as Href)} /></Cartao>;
 }
 /** Quem foi escolhido, na revisão do pedido. */
 export function LinhaDoEscolhido({ aoTocar }: { aoTocar: () => void }) {

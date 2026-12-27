@@ -1,6 +1,7 @@
 import { sofa, poltrona } from '@/dominio/__tests__/exemplos';
 import { bairros } from '../dados/bairros';
 import { parceirosDeExemplo } from '../dados/semente';
+import { textoDoPrazo } from '../dominio/nomes';
 import { buscar, quantosFiltros, semFiltros, type Profissional } from '../dominio/busca';
 import { acharBairro, calcularCondicoes, cobre, diasDoParceiro, distanciaKm, naoServePor, precoDasPecas, proximaDoCadastro, textoDaNota } from '../dominio/regras';
 
@@ -85,4 +86,12 @@ test('cadastro aponta a próxima parte que falta', () => {
   expect(proximaDoCadastro({ nome: 'Ana Teste', especialidades: ['sofa'], bairro: '', disponibilidade: d })).toBe('area');
   expect(proximaDoCadastro({ nome: 'Ana Teste', especialidades: ['sofa'], bairro: 'Tirol', disponibilidade: { ...d, dias: [] } })).toBe('agenda');
   expect(proximaDoCadastro({ nome: 'Ana Teste', especialidades: ['sofa'], bairro: 'Tirol', disponibilidade: d })).toBe('revisao');
+});
+
+test('prazo do convite diz o dia quando não é hoje', () => {
+  const em = (h: number) => new Date(agora.getTime() + h * 3600000).toISOString();
+  expect(textoDoPrazo(em(0.5), agora)).toBe('Responda em 30 min');
+  expect(textoDoPrazo(em(5), agora)).toBe('Até hoje, 14h00');
+  expect(textoDoPrazo(em(24), agora)).toBe('Até amanhã, 9h00');
+  expect(textoDoPrazo(em(-1), agora)).toBe('Prazo encerrado');
 });

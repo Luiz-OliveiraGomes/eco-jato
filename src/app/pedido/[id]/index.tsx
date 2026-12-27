@@ -102,7 +102,6 @@ export default function DetalheDoPedido() {
         canhoto={
           <View>
             <Texto tipo="secao">{textoDoValor(p.valor)}</Texto>
-            {p.valor.tipo === 'definido' && p.valor.origem === 'exemplo' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
           </View>
         }>
         <View style={{ flexDirection: 'row', gap: espaco.g, flexWrap: 'wrap' }}>

@@ -20,7 +20,7 @@ export default function PerfilDoParceiro() {
   const numero = (valor: string, nome: string) => <View accessible accessibilityLabel={`${nome}: ${valor}`} style={{ flex: 1 }}><Texto tipo="secao">{valor}</Texto><Texto tipo="apoio" cor="suave">{nome}</Texto></View>;
   return (
     <Tela
-      aba direita={<SeloDemo curto />}
+      aba direita={<SeloDemo />}
       palco={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g }}>
           <Monograma nome={eu.nome} cor={eu.cor} lado={76} />

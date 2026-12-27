@@ -19,6 +19,7 @@ export default function Demonstracao() {
   const cores = useCores();
   const { rede, precosDeExemplo, mudar } = useDemo();
   const horario = useRascunho((s) => s.rascunho.horario);
+  const alterar = useRascunho((s) => s.alterar);
   const comParceiros = useParceiros((x) => x.ligado);
   const [recado, setRecado] = useState<string | null>(null);
   const abrir = (destino: '/' | '/gestao' | '/equipe') => {
@@ -29,8 +30,16 @@ export default function Demonstracao() {
     if (!horario) return;
     servidor.demo.ocupar(horario).then(() => setRecado('Pronto. Outra pessoa ficou com esse horário.'), (e: unknown) => setRecado(mensagemDe(e)));
   };
+  const preencher = () => {
+    // Rua e bairro achados pelo CEP ficam.
+    alterar((r) => ({
+      ...r, contato: { nome: 'Marina', celular: '84900000000' },
+      endereco: { ...r.endereco, rua: r.endereco.rua || 'Rua das Acácias', numero: r.endereco.numero || '100', bairro: r.endereco.bairro || 'Tirol', cidade: r.endereco.cidade || 'Natal' },
+    }));
+    setRecado('Contato preenchido.');
+  };
   const recomecar = () =>
-    Alert.alert('Apagar os dados de teste?', 'Pedidos e rascunho desta demonstração voltam ao começo.', [
+    Alert.alert('Apagar os pedidos?', 'Pedidos e rascunho deste aparelho voltam ao começo.', [
       { text: 'Voltar', style: 'cancel' },
       {
         text: 'Apagar', style: 'destructive',
@@ -39,13 +48,12 @@ export default function Demonstracao() {
           useRascunho.getState().descartar();
           useEquipe.setState({ copia: null, fila: [], recusadas: 0 });
           limparParceiros();
-          void servidor.demo.recomecar().then(() => setRecado('Demonstração reiniciada.'));
+          void servidor.demo.recomecar().then(() => setRecado('Tudo voltou ao começo.'));
         },
       },
     ]);
   return (
-    <Tela voltar titulo="Demonstração">
-      <Aviso tom="atencao" texto="Tudo é fictício e fica neste aparelho. As telas de acesso servem para testar, não protegem dados." />
+    <Tela voltar titulo="Perfis">
       {recado && <Aviso tom="certo" texto={recado} />}
       <Cartao>
         <Linha testID="ver-cliente" icone="account-outline" titulo="Cliente" apoio="Pede e acompanha" onPress={() => abrir('/')} />
@@ -56,23 +64,24 @@ export default function Demonstracao() {
         <LinhaParceiro />
       </Cartao>
       <OpcaoParceiros avisar={setRecado} />
-      <Escolha titulo="Internet simulada" itens={redes} marcados={[rede]} aoMudar={(v) => mudar({ rede: v })} />
-      {/* A rede de parceiros já trabalha com preços inventados. */}
+      <Escolha titulo="Internet" itens={redes} marcados={[rede]} aoMudar={(v) => mudar({ rede: v })} />
+      {/* A rede de parceiros já trabalha com preços. */}
       {!comParceiros && (
         <Cartao>
           <Linha
-            icone="tag-outline" titulo="Preços inventados" apoio="Desligado: Sob consulta"
-            direita={<Switch accessibilityLabel="Preços inventados" value={precosDeExemplo} onValueChange={(v) => mudar({ precosDeExemplo: v })} trackColor={{ true: cores.acao, false: cores.borda }} thumbColor={cores.superficie} />}
+            icone="tag-outline" titulo="Mostrar preços" apoio={precosDeExemplo ? 'Ligado' : 'Desligado: Sob consulta'}
+            direita={<Switch accessibilityLabel="Mostrar preços" value={precosDeExemplo} onValueChange={(v) => mudar({ precosDeExemplo: v })} trackColor={{ true: cores.acao, false: cores.borda }} thumbColor={cores.superficie} />}
           />
         </Cartao>
       )}
+      <Botao testID="preencher-contato" tipo="contorno" titulo="Preencher contato" onPress={preencher} />
       {horario && (
         <View>
           <Botao testID="ocupar" tipo="contorno" titulo="Tomar meu horário escolhido" onPress={ocupar} />
           <Texto tipo="apoio" cor="suave" style={{ textAlign: 'center', marginTop: 4 }}>{`${nomeDoDia(horario.data, new Date())}, ${textoDaJanela(horario)}`}</Texto>
         </View>
       )}
-      <Botao tipo="perigo" titulo="Recomeçar demonstração" onPress={recomecar} />
+      <Botao tipo="perigo" titulo="Recomeçar do zero" onPress={recomecar} />
     </Tela>
   );
 }

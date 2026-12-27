@@ -4,7 +4,7 @@ import { Switch, View } from 'react-native';
 import { CLIENTE_DEMO } from '@/dados/servidor-demo';
 import { mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
-import { Aviso, Botao, Cartao, Costura, Divisor, Linha, Texto, espaco, useCores } from '@/ui';
+import { Botao, Cartao, Costura, Divisor, Linha, Texto, espaco, useCores } from '@/ui';
 import { proximoPasso, totalDoRoteiro } from '../dominio/roteiro';
 import { ligarParceiros, parceiros, useParceiros, verComo } from '../estado/mundo';
 
@@ -14,7 +14,7 @@ function Roteiro({ avisar }: { avisar: (t: string) => void }) {
   const passo = proximoPasso(dados.rede, dados.pedidos, CLIENTE_DEMO);
   const temConvite = dados.pedidos.some((p) => dados.rede.atribuicoes[p.id].convites.some((c) => c.estado === 'aberto'));
   const abrir = async () => {
-    if (passo.verComo && !(await verComo(passo.verComo))) return avisar('Há registros da visita ainda não enviados. Volte a internet simulada para Normal.');
+    if (passo.verComo && !(await verComo(passo.verComo))) return avisar('Há registros da visita ainda não enviados. Volte a internet para Normal.');
     router.dismissTo('/');
     if (passo.rota !== '/') router.push(passo.rota as Href);
   };
@@ -47,18 +47,17 @@ export function OpcaoParceiros({ avisar }: { avisar: (t: string) => void }) {
   const [mudando, setMudando] = useState(false);
   const mudar = async (v: boolean) => {
     setMudando(true);
-    if (!(await ligarParceiros(v))) avisar('Há registros da visita ainda não enviados. Volte a internet simulada para Normal.');
+    if (!(await ligarParceiros(v))) avisar('Há registros da visita ainda não enviados. Volte a internet para Normal.');
     setMudando(false);
   };
   return (
     <>
       <Cartao>
         <Linha
-          icone="map-marker-account-outline" titulo="Simular área de parceiros" apoio={ligado ? 'Ligada, com dados separados' : 'Desligada'}
-          direita={<Switch testID="ligar-parceiros" accessibilityLabel="Simular área de parceiros" disabled={mudando} value={ligado} onValueChange={(v) => void mudar(v)} trackColor={{ true: cores.acao, false: cores.borda }} thumbColor={cores.superficie} />}
+          icone="map-marker-account-outline" titulo="Área de parceiros" apoio={ligado ? 'Ligada' : 'Desligada'}
+          direita={<Switch testID="ligar-parceiros" accessibilityLabel="Área de parceiros" disabled={mudando} value={ligado} onValueChange={(v) => void mudar(v)} trackColor={{ true: cores.acao, false: cores.borda }} thumbColor={cores.superficie} />}
         />
       </Cartao>
-      {ligado && <Aviso texto="Ideia em teste. Pessoas, preços, comissão e regras são inventados." />}
       {ligado && <Roteiro avisar={avisar} />}
     </>
   );

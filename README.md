@@ -3,7 +3,7 @@
 Aplicativo de limpeza de estofados em domicílio, para Android e iOS.
 Feito com Expo 58, React Native e TypeScript.
 
-**Situação: demonstração.** Tudo é fictício e fica no aparelho. Não há servidor, login, mensagem nem cobrança. A única consulta externa é a do CEP (ViaCEP, público e gratuito), que recebe só os oito números para achar rua e bairro.
+**Situação: em desenvolvimento.** Os dados são de exemplo e ficam no aparelho. Não há servidor, login, mensagem nem cobrança. A única consulta externa é a do CEP (ViaCEP, público e gratuito), que recebe só os oito números para achar rua e bairro.
 
 ## Abrir
 
@@ -23,9 +23,17 @@ npm run tipos
 npm run lint
 ```
 
-## Painel de testes
+## Trocar de perfil
 
-O selo **Demonstração** troca entre cliente, gestão e equipe, simula queda da internet, ocupa o horário escolhido, liga preços inventados e recomeça os dados.
+O ícone do topo leva a cliente, gestão, equipe e parceiro. A mesma tela testa queda da internet, ocupa o horário escolhido, liga preços de exemplo, preenche o contato e recomeça os dados.
+
+## Área de parceiros
+
+Começa desligada. Vive em `src/parceiros`, com banco próprio no aparelho (`ecojato.parceiros.v1`). Desligada, o app segue o caminho de sempre.
+
+Pessoas, preços, comissão e regras são de exemplo: trocar antes de atender clientes.
+
+Mapa feito com dados © colaboradores do OpenStreetMap, licença ODbL. O crédito precisa continuar no mapa.
 
 ## Pastas
 
@@ -35,6 +43,7 @@ O selo **Demonstração** troca entre cliente, gestão e equipe, simula queda da
 | `src/dados` | Servidor simulado. Será trocado pelo servidor real, com as mesmas funções. |
 | `src/estado` | Rascunho, fila da equipe sem internet e consultas. |
 | `src/ui` | Cores, letras, desenhos e componentes. |
+| `src/parceiros` | Área de parceiros: regras, dados, estado e partes de tela. |
 | `src/recursos` | Partes usadas por mais de uma tela. |
 | `src/app` | Telas. |
 | `assets/animacoes` | Animações prontas, geradas em `../animacoes`. |

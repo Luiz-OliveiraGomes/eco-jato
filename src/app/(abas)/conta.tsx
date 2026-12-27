@@ -22,7 +22,7 @@ export default function Conta() {
       <Cartao>
         <Linha icone="shield-check-outline" titulo="Privacidade" apoio="O que guardamos e por quanto tempo" onPress={() => router.push('/privacidade')} />
         <Divisor />
-        <Linha icone="flask-outline" titulo="Painel de demonstração" apoio="Trocar de acesso e simular falhas" onPress={() => router.push('/demonstracao')} />
+        <Linha icone="account-switch-outline" titulo="Trocar de perfil" apoio="Cliente, gestão e equipe" onPress={() => router.push('/demonstracao')} />
       </Cartao>
     </Tela>
   );

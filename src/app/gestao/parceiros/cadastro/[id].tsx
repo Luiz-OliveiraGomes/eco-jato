@@ -53,7 +53,7 @@ function RevisarCadastro() {
   return (
     <>
       <Tela
-        voltar direita={<SeloDemo curto />}
+        voltar direita={<SeloDemo />}
         palco={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g }}>
             <Monograma nome={p.nome} cor={p.cor} lado={72} />

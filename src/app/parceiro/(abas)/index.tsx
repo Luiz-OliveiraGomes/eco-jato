@@ -25,7 +25,7 @@ export default function Hoje() {
   const cores = useCores();
   const { dados, erro, carregando, recarregar, id } = useMeuTrabalho();
   const [pausando, setPausando] = useState(false);
-  if (!dados) return <Tela aba topo={<TrocarPessoa nome="" cor={0} />} direita={<SeloDemo curto />}>{erro ? <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <><Esqueleto altura={150} /><Esqueleto altura={96} /></>}</Tela>;
+  if (!dados) return <Tela aba topo={<TrocarPessoa nome="" cor={0} />} direita={<SeloDemo />}>{erro ? <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <><Esqueleto altura={150} /><Esqueleto altura={96} /></>}</Tela>;
   const { eu, convites, servicos, ganhos } = dados;
   const abertos = servicos.filter((s) => !encerrado(s.pedido.situacao));
   const hoje = abertos.filter((s) => s.pedido.horario.data === dataLocal(new Date()));
@@ -39,7 +39,7 @@ export default function Hoje() {
   };
   return (
     <Tela
-      aba topo={<TrocarPessoa nome={eu.nome} cor={eu.cor} />} direita={<SeloDemo curto />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
+      aba topo={<TrocarPessoa nome={eu.nome} cor={eu.cor} />} direita={<SeloDemo />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
       palco={eu.situacao === 'aprovado' && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingTop: espaco.p }}>
           <View style={{ flex: 1 }}>
