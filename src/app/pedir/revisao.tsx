@@ -5,11 +5,13 @@ import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { formatarCelular, formatarCep } from '@/dominio/area';
 import { descreverPeca } from '@/dominio/catalogo';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
-import { duracaoMinutos, estimar, textoDoValor } from '@/dominio/estimativa';
+import { textoDoValor } from '@/dominio/estimativa';
 import { faltaFoto, perderHorario, proximaEtapa } from '@/dominio/rascunho';
 import type { Rascunho } from '@/dominio/tipos';
-import { servidor, useTabela } from '@/estado/demo';
+import { useTabela } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
+import { enviarPedido, horarioAindaLivre, useValorDoPedido } from '@/parceiros/estado/pedido';
+import { LinhaDoEscolhido } from '@/parceiros/ui/NoCliente';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { passos } from '@/recursos/pedir';
 import { Aviso, Bilhete, Botao, Cartao, Divisor, Icone, Linha, Quadro, Tela, Texto, espaco } from '@/ui';
@@ -25,7 +27,7 @@ export default function Revisao() {
   const [perdeu, setPerdeu] = useState(false);
   const ocupado = useRef(false);
   const falta = proximaEtapa(rascunho);
-  const valor = estimar(rascunho.pecas, tabela);
+  const valor = useValorDoPedido(rascunho);
   const semFoto = rascunho.pecas.some(faltaFoto);
 
   const soltarHorario = useCallback(() => {
@@ -42,7 +44,7 @@ export default function Revisao() {
       // Um envio sem resposta pode ter guardado este mesmo horário para nós.
       if (r.envio === 'incerto') return;
       let vivo = true;
-      servidor.cliente.horarioLivre(r.horario, duracaoMinutos(r.pecas)).then(
+      horarioAindaLivre(r).then(
         (livre) => vivo && !livre && soltarHorario(),
         () => undefined,
       );
@@ -52,7 +54,7 @@ export default function Revisao() {
     }, [soltarHorario]),
   );
 
-  const alterarParte = (pathname: '/pedir/pecas' | '/pedir/local' | '/pedir/fotos' | '/pedir/horario' | '/pedir/contato') =>
+  const alterarParte = (pathname: '/pedir/pecas' | '/pedir/local' | '/pedir/fotos' | '/pedir/horario' | '/pedir/contato' | '/pedir/quem') =>
     router.push({ pathname, params: { de: 'revisao' } } as Href);
 
   const enviar = async () => {
@@ -61,7 +63,7 @@ export default function Revisao() {
     setEnviando(true);
     setErro(null);
     try {
-      const pedido = await servidor.cliente.enviar(rascunho, tabela);
+      const pedido = await enviarPedido(rascunho, tabela);
       setEnviado(rascunho);
       // O visto aparece no botão antes de a tela trocar.
       await new Promise((r) => setTimeout(r, 450));
@@ -120,6 +122,7 @@ export default function Revisao() {
       )}
       {semFoto && <Aviso tom="atencao" texto="Uma peça marcada precisa de foto ou descrição." acao={{ titulo: 'Resolver', onPress: () => alterarParte('/pedir/fotos') }} />}
       <Cartao>
+        <LinhaDoEscolhido aoTocar={() => alterarParte('/pedir/quem')} />
         <Linha
           testID="alterar-horario" icone="calendar-blank-outline"
           titulo={rascunho.horario ? nomeDoDia(rascunho.horario.data, new Date()) : 'Escolha o horário'}

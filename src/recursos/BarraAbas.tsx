@@ -5,7 +5,8 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icone, Pressionavel, alturaBarra, espaco, fontes, useCores, type NomeIcone } from '@/ui';
 
-export const abas: { nome: string; titulo: string; icone: NomeIcone; ativo: NomeIcone }[] = [
+export type Aba = { nome: string; titulo: string; icone: NomeIcone; ativo: NomeIcone; aviso?: number };
+export const abas: Aba[] = [
   { nome: 'index', titulo: 'Início', icone: 'home-outline', ativo: 'home' },
   { nome: 'casa', titulo: 'Minha Casa', icone: 'sofa-outline', ativo: 'sofa' },
   { nome: 'pedidos', titulo: 'Pedidos', icone: 'clipboard-text-outline', ativo: 'clipboard-text' },
@@ -13,7 +14,7 @@ export const abas: { nome: string; titulo: string; icone: NomeIcone; ativo: Nome
 ];
 
 /** Barra solta sobre o conteúdo. A marca desliza até a aba tocada. */
-export function BarraAbas({ state, emitter, navigateToTab }: BottomTabBarProps) {
+export function BarraAbas({ state, emitter, navigateToTab, itens = abas }: BottomTabBarProps & { itens?: Aba[] }) {
   const cores = useCores();
   const area = useSafeAreaInsets();
   const reduzido = useReducedMotion();
@@ -22,7 +23,7 @@ export function BarraAbas({ state, emitter, navigateToTab }: BottomTabBarProps) 
   useEffect(() => {
     posicao.set(reduzido ? state.index : withSpring(state.index, { duration: 380, dampingRatio: 0.8 }));
   }, [state.index, reduzido, posicao]);
-  const passo = largura / abas.length;
+  const passo = largura / itens.length;
   const marca = useAnimatedStyle(() => ({ transform: [{ translateX: posicao.get() * passo }] }));
   return (
     <View
@@ -35,7 +36,7 @@ export function BarraAbas({ state, emitter, navigateToTab }: BottomTabBarProps) 
         <View style={{ flex: 1, flexDirection: 'row' }} onLayout={(e) => setLargura(e.nativeEvent.layout.width)}>
           {largura > 0 && <Animated.View style={[{ position: 'absolute', width: passo, top: 0, bottom: 0, borderRadius: alturaBarra / 2, backgroundColor: cores.palco }, marca]} />}
           {state.routes.map((rota, i) => {
-            const aba = abas.find((a) => a.nome === rota.name);
+            const aba = itens.find((a) => a.nome === rota.name);
             if (!aba) return null;
             const ativa = state.index === i;
             return (
@@ -44,13 +45,18 @@ export function BarraAbas({ state, emitter, navigateToTab }: BottomTabBarProps) 
                 vibrar
                 accessibilityRole="tab"
                 accessibilityState={{ selected: ativa }}
-                accessibilityLabel={aba.titulo}
+                accessibilityLabel={aba.aviso ? `${aba.titulo}, ${aba.aviso} para ver` : aba.titulo}
                 onPress={() => {
                   const evento = emitter.emit({ type: 'tabPress', target: rota.key, canPreventDefault: true });
                   if (!ativa && !evento.defaultPrevented) navigateToTab(rota.key);
                 }}
                 style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                 <Icone nome={ativa ? aba.ativo : aba.icone} cor={ativa ? 'sobrePalco' : 'suave'} tamanho={23} />
+                {!!aba.aviso && (
+                  <View style={{ position: 'absolute', top: 5, left: '58%', minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: cores.erro, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text maxFontSizeMultiplier={1} style={{ fontFamily: fontes.corpoMedio, fontSize: 11, lineHeight: 14, color: cores.superficie }}>{aba.aviso}</Text>
+                  </View>
+                )}
                 <Text numberOfLines={1} maxFontSizeMultiplier={1.15} style={{ fontFamily: fontes.corpoMedio, fontSize: 11.5, color: ativa ? cores.sobrePalco : cores.suave }}>{aba.titulo}</Text>
               </Pressionavel>
             );

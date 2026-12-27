@@ -7,6 +7,8 @@ import type { EstadoRede } from '@/dados/servidor-demo';
 import { servidor, useDemo } from '@/estado/demo';
 import { useEquipe } from '@/estado/equipe';
 import { useRascunho } from '@/estado/rascunho';
+import { limparParceiros } from '@/parceiros/estado/mundo';
+import { LinhaParceiro, OpcaoParceiros } from '@/parceiros/ui/PainelDeTestes';
 import { Aviso, Botao, Cartao, Divisor, Escolha, Linha, Tela, Texto, useCores } from '@/ui';
 
 const redes: { valor: EstadoRede; nome: string }[] = [
@@ -35,6 +37,7 @@ export default function Demonstracao() {
           mudar({ rede: 'normal' });
           useRascunho.getState().descartar();
           useEquipe.setState({ copia: null, fila: [], recusadas: 0 });
+          limparParceiros();
           void servidor.demo.recomecar().then(() => setRecado('Demonstração reiniciada.'));
         },
       },
@@ -49,7 +52,9 @@ export default function Demonstracao() {
         <Linha testID="ver-gestao" icone="clipboard-check-outline" titulo="Gestão" apoio="Analisa e define valor" onPress={() => abrir('/gestao')} />
         <Divisor />
         <Linha testID="ver-equipe" icone="spray-bottle" titulo="Equipe" apoio="Agenda do dia e execução" onPress={() => abrir('/equipe')} />
+        <LinhaParceiro />
       </Cartao>
+      <OpcaoParceiros avisar={setRecado} />
       <Escolha titulo="Internet simulada" itens={redes} marcados={[rede]} aoMudar={(v) => mudar({ rede: v })} />
       <Cartao>
         <Linha

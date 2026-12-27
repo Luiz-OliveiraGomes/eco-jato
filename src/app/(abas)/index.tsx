@@ -6,6 +6,7 @@ import { encerrado, passosDoPedido, textoDaSituacao } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
+import { PertoDeVoce } from '@/parceiros/ui/NoCliente';
 import { Cena } from '@/recursos/Cena';
 import { GradePecas } from '@/recursos/GradePecas';
 import { SeloDemo } from '@/recursos/SeloDemo';
@@ -47,6 +48,7 @@ export default function Inicio() {
         </Cartao>
       )}
       <GradePecas />
+      <PertoDeVoce />
       <Entra ordem={4}>
         <Pressionavel
           testID="sos"

@@ -9,6 +9,7 @@ import { passosDoPedido, podeMudar, podeRemarcar, textoDaSituacao } from '@/domi
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
+import { ParceiroNoPedido } from '@/parceiros/ui/NoCliente';
 import { Animacao } from '@/recursos/Animacao';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { SeloDemo } from '@/recursos/SeloDemo';
@@ -91,6 +92,7 @@ export default function DetalheDoPedido() {
         </Cartao>
       )}
 
+      <ParceiroNoPedido pedido={p} aoMudar={recarregar} />
       <Bilhete
         faixa={nomeDoDia(p.horario.data, new Date())} faixaDireita={p.numero}
         canhoto={

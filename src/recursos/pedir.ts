@@ -4,6 +4,8 @@ import { guardarPeca, proximaEtapa, type Etapa } from '@/dominio/rascunho';
 import type { Peca, TipoPeca } from '@/dominio/tipos';
 import { novoId } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
+import { useParceiros } from '@/parceiros/estado/mundo';
+import { escolhaServe } from '@/parceiros/estado/pedido';
 
 const telas: Record<Etapa, Href> = {
   pecas: '/pedir/pecas', local: '/pedir/local', fotos: '/pedir/fotos',
@@ -23,12 +25,15 @@ export function corrigirPeca(peca: Peca) {
 /** Quem veio da revisão volta para ela; quem está montando segue em frente. */
 export function avancar(daRevisao: boolean, seguinte: Etapa) {
   if (daRevisao && router.canGoBack()) router.back();
-  else router.push(telas[seguinte]);
+  // Na demonstração de parceiros, antes do horário vem quem vai atender.
+  else router.push(seguinte === 'horario' && useParceiros.getState().ligado ? '/pedir/quem' : telas[seguinte]);
 }
 export const continuarPedido = () => {
   const r = useRascunho.getState().rascunho;
   // Retoma pela lista quando ainda há peças a completar; senão, na etapa que falta.
-  router.push(telas[proximaEtapa(r)]);
+  const { ligado, escolha } = useParceiros.getState();
+  const etapa = proximaEtapa(r);
+  router.push(ligado && !escolhaServe(escolha, r) && ['horario', 'contato', 'revisao'].includes(etapa) ? '/pedir/quem' : telas[etapa]);
 };
 
 /** Repete as peças de um pedido antigo, sem fotos nem manchas daquela vez. */

@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { formatarCelular } from '@/dominio/area';
 import { useRascunho } from '@/estado/rascunho';
+import { LinhaQueroSerParceiro } from '@/parceiros/ui/NoCliente';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { Cartao, Divisor, Linha, Tela } from '@/ui';
 
@@ -17,6 +18,7 @@ export default function Conta() {
         />
         {!!endereco.rua && <><Divisor /><Linha icone="map-marker-outline" titulo={`${endereco.rua}, ${endereco.numero}`} apoio={endereco.cidade} /></>}
       </Cartao>
+      <LinhaQueroSerParceiro />
       <Cartao>
         <Linha icone="shield-check-outline" titulo="Privacidade" apoio="O que guardamos e por quanto tempo" onPress={() => router.push('/privacidade')} />
         <Divisor />

@@ -17,8 +17,8 @@ type Loja = {
   limparRecusadas: () => void;
 };
 
-/** A equipe age primeiro no aparelho; o envio acontece quando há conexão. */
-export const useEquipe = create<Loja>()(
+/** Quem está na rua age primeiro no aparelho; o envio acontece quando há conexão. */
+export const criarLojaDeVisitas = (nome: string, enviar: (a: AcaoEquipe) => Promise<Pedido>) => create<Loja>()(
   persist(
     (set, get) => ({
       copia: null,
@@ -36,7 +36,7 @@ export const useEquipe = create<Loja>()(
         set({ enviando: true });
         const enviada = get().fila;
         const r = await esvaziarFila(enviada, async (a) => {
-          const novo = await servidor.equipe.registrar(a);
+          const novo = await enviar(a);
           set((s) => ({
             copia: s.copia && { ...s.copia, pedidos: s.copia.pedidos.map((p) => (p.id === novo.id ? novo : p)) },
             fila: s.fila.filter((x) => x.id !== a.id),
@@ -50,9 +50,12 @@ export const useEquipe = create<Loja>()(
       },
     }),
     {
-      name: 'ecojato.equipe.v1',
+      name: nome,
       storage: createJSONStorage(() => AsyncStorage),
       partialize: (s) => ({ copia: s.copia, fila: s.fila, recusadas: s.recusadas }),
     },
   ),
 );
+
+export const useEquipe = criarLojaDeVisitas('ecojato.equipe.v1', (a) => servidor.equipe.registrar(a));
+export type LojaDeVisitas = typeof useEquipe;

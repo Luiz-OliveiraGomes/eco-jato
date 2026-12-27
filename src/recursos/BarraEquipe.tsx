@@ -1,9 +1,9 @@
-import { useEquipe } from '@/estado/equipe';
+import { useEquipe, type LojaDeVisitas } from '@/estado/equipe';
 import { Aviso } from '@/ui';
 
 /** Diz a verdade sobre o que ainda está só no aparelho. */
-export function BarraEquipe() {
-  const { fila, enviando, recusadas, sincronizar, limparRecusadas } = useEquipe();
+export function BarraEquipe({ usarLoja = useEquipe }: { usarLoja?: LojaDeVisitas }) {
+  const { fila, enviando, recusadas, sincronizar, limparRecusadas } = usarLoja();
   return (
     <>
       {fila.length > 0 && !enviando && (
