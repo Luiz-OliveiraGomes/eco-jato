@@ -107,7 +107,7 @@ export function sementeParceiros(agora: Date): Mundo {
     criar(1015, 'J', 'Lagoa Nova', [colchao('l8')], util(2), 480, 'confirmado', 'lia', 'confirmado'),
     criar(1016, 'K', 'Potengi', [sofa('l9')], util(1), 600, 'confirmado', 'raul', 'confirmado'),
     criar(1017, 'L', 'Ponta Negra', [sofa('l10', '2')], util(4), 780, 'enviado', 'lia', 'parceiro'),
-    criar(1018, 'M', 'Pium', [pecaDemo('l11', 'tapete', { tamanho: 'grande' })], util(3), 780, 'enviado', null, 'gestao_distribuir', { modo: 'eco' }),
+    criar(1018, 'M', 'Regomoleiro', [pecaDemo('l11', 'tapete', { tamanho: 'grande' })], util(3), 780, 'enviado', null, 'gestao_distribuir', { modo: 'eco' }),
   ];
   return {
     ...base,
