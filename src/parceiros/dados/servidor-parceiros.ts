@@ -187,7 +187,24 @@ export function criarMundoParceiros(dep: Dependencias) {
     atribuicao: { ...a, convites: a.convites.filter((c) => c.parceiroId === a.parceiroId) },
   });
 
+  const convitesDe = (b: Mundo, id: string): ConviteVisto[] =>
+    b.pedidos.flatMap((p) => {
+      const a = b.rede.atribuicoes[p.id];
+      const convite = a && conviteAberto(a);
+      if (!convite || convite.parceiroId !== id) return [];
+      const fim = convite.horario.fim + p.duracaoMin;
+      const conflito = reservas(b, id, p.id).some((r) => r.data === convite.horario.data && r.inicio < fim && convite.horario.inicio < r.fim);
+      return [{ convite, pedido: paraParceiro(p, a), conflito }];
+    });
+  const servicosDe = (b: Mundo, id: string): Servico[] =>
+    b.pedidos.flatMap((p) => {
+      const a = b.rede.atribuicoes[p.id];
+      return a?.parceiroId === id && p.situacao !== 'cancelado' ? [servicoDe(p, a)] : [];
+    }).sort((x, y) => x.pedido.horario.data.localeCompare(y.pedido.horario.data) || x.pedido.horario.inicio - y.pedido.horario.inicio);
+
   const parceiro = {
+    /** Tudo o que as abas do parceiro mostram, em uma consulta. */
+    inicio: (id: string) => operar((b) => ({ eu: acharParceiro(b, id), convites: convitesDe(b, id), servicos: servicosDe(b, id), ganhos: ganhosDe(id, b.pedidos, b.rede) })),
     todos: () => operar((b) => b.rede.parceiros),
     eu: (id: string) => operar((b) => acharParceiro(b, id)),
     novo: () =>
@@ -224,17 +241,7 @@ export function criarMundoParceiros(dep: Dependencias) {
         return q;
       }),
     pausar: (id: string, pausado: boolean) => operar((b) => Object.assign(acharParceiro(b, id), { pausado })),
-    convites: (id: string) =>
-      operar((b): ConviteVisto[] =>
-        b.pedidos.flatMap((p) => {
-          const a = b.rede.atribuicoes[p.id];
-          const convite = a && conviteAberto(a);
-          if (!convite || convite.parceiroId !== id) return [];
-          const fim = convite.horario.fim + p.duracaoMin;
-          const conflito = reservas(b, id, p.id).some((r) => r.data === convite.horario.data && r.inicio < fim && convite.horario.inicio < r.fim);
-          return [{ convite, pedido: paraParceiro(p, a), conflito }];
-        }),
-      ),
+    convites: (id: string) => operar((b) => convitesDe(b, id)),
     aceitar: (id: string, pedidoId: string, conviteId: string) => operar((b, c) => void trocar(b, aceitarConvite(b, achar(b, pedidoId), acharParceiro(b, id), conviteId, c))),
     recusar: (id: string, pedidoId: string, conviteId: string, motivo: string) =>
       operar((b, c) => {
@@ -256,11 +263,7 @@ export function criarMundoParceiros(dep: Dependencias) {
         if (convite) convite.motivo = motivo;
         trocar(b, soltar(b, p, c, 'parceiro', `${acharParceiro(b, id).nome} não vai poder ir`));
       }),
-    servicos: (id: string) =>
-      operar((b) => b.pedidos.flatMap((p) => {
-        const a = b.rede.atribuicoes[p.id];
-        return a?.parceiroId === id && p.situacao !== 'cancelado' ? [servicoDe(p, a)] : [];
-      }).sort((x, y) => x.pedido.horario.data.localeCompare(y.pedido.horario.data) || x.pedido.horario.inicio - y.pedido.horario.inicio)),
+    servicos: (id: string) => operar((b) => servicosDe(b, id)),
     servico: (id: string, pedidoId: string) => operar((b) => { const { p, a } = meu(b, id, pedidoId); return servicoDe(p, a); }),
     registrar: (id: string, acao: AcaoEquipe) =>
       operar((b) => {

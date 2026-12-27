@@ -26,9 +26,10 @@ type Props = {
   buscar: (dia: string) => Promise<Pedido[]>;
   /** Conteúdo próprio de quem está usando, abaixo do endereço. */
   extra?: ReactNode;
+  fim?: ReactNode;
 };
 /** Execução de uma visita: igual para a equipe própria e para o parceiro da demonstração. */
-export function ExecutarVisita({ id, usarLoja, buscar, extra }: Props) {
+export function ExecutarVisita({ id, usarLoja, buscar, extra, fim }: Props) {
   const { copia, fila, registrar, guardarCopia, sincronizar } = usarLoja();
   const [diferente, setDiferente] = useState<{ peca: Peca; opcoes: Record<string, string> } | null>(null);
   const [semFoto, setSemFoto] = useState(false);
@@ -140,6 +141,7 @@ export function ExecutarVisita({ id, usarLoja, buscar, extra }: Props) {
         />
       )}
       {(p.situacao === 'a_caminho' || p.situacao === 'no_local') && <Botao tipo="perigo" titulo="Não deu para atender" onPress={naoDeu} />}
+      {fim}
     </Tela>
   );
 }

@@ -1,0 +1,70 @@
+import { router, useLocalSearchParams, type Href } from 'expo-router';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
+import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
+import { resumirPecas } from '@/dominio/catalogo';
+import { mensagemDe } from '@/dominio/erro';
+import { encerrado } from '@/dominio/situacao';
+import { useConsulta } from '@/estado/consulta';
+import { parceiros, useParceiros, useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
+import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
+import { Conta } from '@/parceiros/ui/Conta';
+import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { ExecutarVisita } from '@/recursos/ExecutarVisita';
+import { Aviso, Botao, Cartao, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
+
+function Visita() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const eu = useParceiros((s) => s.eu);
+  const copia = useVisitas((s) => s.copia);
+  const [conta, setConta] = useState(false);
+  const { dados: s, erro, recarregar } = useConsulta(async () => {
+    const servico = await parceiros.parceiro.servico(eu, id);
+    if (servico.atribuicao.vez === 'confirmado' || servico.atribuicao.vez === 'encerrado') useVisitas.getState().guardarCopia('todas', await visitasConfirmadas());
+    return servico;
+  }, `${eu}${id}`);
+  const naCopia = copia?.pedidos.find((p) => p.id === id);
+  if (!s && !naCopia) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <><Esqueleto altura={120} /><Esqueleto altura={180} /></>}</Tela>;
+  const desistir = () =>
+    Alert.alert('Não vai poder ir?', 'O cliente é avisado agora e escolhe outra pessoa. Isso aparece para a gestão.', [
+      { text: 'Vou à visita', style: 'cancel' },
+      { text: 'Não posso ir', style: 'destructive', onPress: () => void parceiros.parceiro.desistir(eu, id, 'Imprevisto').then(() => { router.dismissTo('/'); router.push('/parceiro' as Href); }, recarregar) },
+    ]);
+  const parteDaConta = s && (
+    <Cartao>
+      <Pressionavel testID="conta-da-visita" onPress={() => setConta(!conta)} accessibilityState={{ expanded: conta }} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, minHeight: 56 }}>
+        <Texto style={{ flex: 1 }}>Fica com você</Texto><Texto tipo="secao" cor="acao">{curto(s.condicoes.liquido)}</Texto><Icone nome={conta ? 'chevron-up' : 'chevron-down'} cor="suave" />
+      </Pressionavel>
+      {conta && <View style={{ paddingBottom: espaco.m }}><Conta c={s.condicoes} pct={s.condicoes.comissaoPct} /></View>}
+    </Cartao>
+  );
+  if (s && (s.atribuicao.vez === 'gestao_confirmar' || s.atribuicao.vez === 'cliente_aprovar')) {
+    return (
+      <Tela voltar titulo="Falta confirmar" apoio={s.atribuicao.vez === 'cliente_aprovar' ? 'O cliente está vendo seu perfil.' : 'A Eco Jato está conferindo.'} atualizar={{ ocupado: false, onRefresh: recarregar }}>
+        <Vazio titulo={`${nomeDoDia(s.pedido.horario.data, new Date())}, ${textoDaJanela(s.pedido.horario)}`} apoio={`${resumirPecas(s.pedido.pecas)}, ${s.pedido.endereco.bairro}. O horário já está guardado para você.`}><Icone nome="timer-sand" cor="acao" tamanho={52} /></Vazio>
+        {parteDaConta}
+        <Botao tipo="perigo" titulo="Não posso ir" onPress={desistir} />
+      </Tela>
+    );
+  }
+  const p = naCopia ?? s!.pedido;
+  if (encerrado(p.situacao)) {
+    return (
+      <Tela voltar titulo={p.situacao === 'concluido' ? 'Serviço pronto' : 'Visita não realizada'} apoio={`${nomeDoDia(p.horario.data, new Date())}. ${p.numero}`}>
+        <Vazio titulo={p.situacao === 'concluido' ? 'Relatório entregue' : 'A gestão combina outra data'} apoio={p.situacao === 'concluido' ? 'O cliente já pode ver e avaliar.' : 'A taxa de ida entra nos ganhos.'} acao={{ titulo: 'Ver nos ganhos', onPress: () => { router.dismissTo('/'); router.push('/parceiro/ganhos' as Href); } }}>
+          <Icone nome={p.situacao === 'concluido' ? 'check-decagram' : 'calendar-remove-outline'} cor="acao" tamanho={56} />
+        </Vazio>
+        {p.situacao === 'concluido' && parteDaConta}
+      </Tela>
+    );
+  }
+  if (!naCopia) return <Tela voltar><Esqueleto altura={180} /></Tela>;
+  return (
+    <ExecutarVisita
+      id={id} usarLoja={useVisitas} buscar={visitasConfirmadas}
+      extra={<>{parteDaConta}{p.situacao === 'confirmado' && <Texto cor="suave">{`${nomeDoDia(p.horario.data, new Date())}, chegada ${textoDaJanela(p.horario)}.`}</Texto>}</>}
+      fim={p.situacao === 'confirmado' && <Botao testID="desistir" tipo="perigo" titulo="Não posso ir" onPress={desistir} />}
+    />
+  );
+}
+export default soComParceiros(Visita);

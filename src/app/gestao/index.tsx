@@ -8,6 +8,8 @@ import { encerrado, textoDaSituacao } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/demo';
+import { semParceiros } from '@/parceiros/estado/gestao';
+import { EntradaDaGestao } from '@/parceiros/ui/EntradaDaGestao';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Cartao, Divisor, Escolha, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
 
@@ -23,11 +25,12 @@ const urgencia = (p: Pedido) => (p.divergencia?.estado === 'aguardando_gestao' ?
 
 export default function Gestao() {
   const [filtro, setFiltro] = useState<'resolver' | 'abertos' | 'todos'>('resolver');
-  const { dados, erro, carregando, recarregar } = useConsulta(servidor.gestao.pedidos);
+  const { dados, erro, carregando, recarregar } = useConsulta(async () => semParceiros(await servidor.gestao.pedidos()));
   const resolver = dados?.filter(pendencia).sort((a, b) => urgencia(a) - urgencia(b)) ?? [];
   const lista = filtro === 'resolver' ? resolver : filtro === 'abertos' ? dados?.filter((p) => !encerrado(p.situacao)) : dados;
   return (
     <Tela voltar titulo="Gestão" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+      <EntradaDaGestao />
       <Escolha
         itens={[{ valor: 'resolver', nome: dados ? `Resolver ${resolver.length}` : 'Resolver' }, { valor: 'abertos', nome: 'Abertos' }, { valor: 'todos', nome: 'Todos' }]}
         marcados={[filtro]} aoMudar={setFiltro}
