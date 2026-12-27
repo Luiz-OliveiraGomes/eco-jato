@@ -7,7 +7,7 @@ import { descartarFotosVencidas, diasDeFoto } from '@/dominio/fotos';
 import { duplicadaDe, proximaEtapa } from '@/dominio/rascunho';
 import { encerrado, mudarSituacao, podeRemarcar } from '@/dominio/situacao';
 import { catalogo } from '@/dominio/catalogo';
-import type { Horario, Movel, Ocupacao, Papel, Pedido, Rascunho, Situacao } from '@/dominio/tipos';
+import type { Horario, Movel, Ocupacao, Papel, Pedido, Rascunho, Situacao, Valor } from '@/dominio/tipos';
 import { semente } from './semente';
 
 export type EstadoRede = 'normal' | 'sem_rede' | 'resposta_perdida';
@@ -55,6 +55,10 @@ type Dependencias = {
   rede(): EstadoRede;
   espera: number;
   semear: boolean;
+  /** Outro mundo de demonstração (parceiros) começa com dados próprios. */
+  inicial?: () => Banco;
+  /** Pedidos que ocupam a equipe própria. Sem isto, todos ocupam. */
+  daEquipe?: (b: Banco, p: Pedido) => boolean;
 };
 
 export const CLIENTE_DEMO = 'cliente-demo';
@@ -67,8 +71,9 @@ export const CLIENTE_DEMO = 'cliente-demo';
 export function criarServidorDemo(dep: Dependencias) {
   let banco: Banco | null = null;
   let fila: Promise<unknown> = Promise.resolve();
+  const daEquipe = dep.daEquipe ?? (() => true);
   const inicial = (): Banco =>
-    dep.semear ? semente(dep.agora()) : { pedidos: [], bloqueios: [], moveis: [], proximo: 1001 };
+    dep.inicial ? dep.inicial() : dep.semear ? semente(dep.agora()) : { pedidos: [], bloqueios: [], moveis: [], proximo: 1001 };
 
   const carregar = async () => (banco ??= JSON.parse((await dep.ler()) ?? 'null') ?? inicial());
 
@@ -92,7 +97,7 @@ export function criarServidorDemo(dep: Dependencias) {
   const ocupadas = (b: Banco, menos?: string) => [
     ...b.bloqueios,
     ...b.pedidos
-      .filter((p) => p.id !== menos && p.situacao !== 'cancelado' && p.situacao !== 'nao_realizado')
+      .filter((p) => p.id !== menos && daEquipe(b, p) && p.situacao !== 'cancelado' && p.situacao !== 'nao_realizado')
       .map((p) => ocupacaoDe(p.horario, p.duracaoMin)),
   ];
   const achar = (b: Banco, id: string, doCliente = false) => {
@@ -107,38 +112,42 @@ export function criarServidorDemo(dep: Dependencias) {
   const mudar = (id: string, para: Situacao, papel: Papel, antes: (p: Pedido) => Pedido = (p) => p) =>
     operar((b) => trocar(b, mudarSituacao(antes(achar(b, id, papel === 'cliente')), para, papel, em())));
 
+  const montar = (b: Banco, r: Rascunho & { horario: Horario }, valor: Valor): Pedido => ({
+    id: dep.novoId(),
+    numero: `ECO-${b.proximo++}`,
+    chave: r.chave,
+    clienteId: CLIENTE_DEMO,
+    pecas: r.pecas,
+    endereco: r.endereco,
+    contato: r.contato,
+    horario: r.horario,
+    duracaoMin: duracaoMinutos(r.pecas),
+    valor,
+    situacao: 'enviado',
+    historico: [{ situacao: 'enviado', em: em(), por: 'cliente' }],
+    divergencia: null,
+    ajudas: [],
+    execucao: { pecasFeitas: [], fotos: [], observacao: '' },
+    acoesAplicadas: [],
+    fotosVencemEm: somarDias(r.horario.data, diasDeFoto),
+  });
+  /** Reenvio do mesmo rascunho devolve o pedido que já existe. */
+  const jaEnviado = (b: Banco, r: Rascunho) => {
+    const existente = b.pedidos.find((p) => p.chave === r.chave);
+    if (existente && !duplicadaDe(existente, r)) throw new ErroApp('PEDIDO_JA_ENVIADO');
+    return existente;
+  };
+
   const cliente: ServidorCliente = {
     dias: (duracao, remarcando) => operar((b) => diasDisponiveis(ocupadas(b, remarcando), duracao, dep.agora(), 14)),
     horarioLivre: (h, duracao) => operar((b) => janelaLivre(h, ocupadas(b), duracao, dep.agora())),
     enviar: (r, tabela = null) =>
       operar((b) => {
-        const existente = b.pedidos.find((p) => p.chave === r.chave);
-        if (existente) {
-          if (duplicadaDe(existente, r)) return existente;
-          throw new ErroApp('PEDIDO_JA_ENVIADO');
-        }
+        const existente = jaEnviado(b, r);
+        if (existente) return existente;
         if (proximaEtapa(r) !== 'revisao' || !r.horario) throw new ErroApp('PEDIDO_INCOMPLETO');
-        const duracaoMin = duracaoMinutos(r.pecas);
-        if (!janelaLivre(r.horario, ocupadas(b), duracaoMin, dep.agora())) throw new ErroApp('HORARIO_OCUPADO');
-        const novo: Pedido = {
-          id: dep.novoId(),
-          numero: `ECO-${b.proximo++}`,
-          chave: r.chave,
-          clienteId: CLIENTE_DEMO,
-          pecas: r.pecas,
-          endereco: r.endereco,
-          contato: r.contato,
-          horario: r.horario,
-          duracaoMin,
-          valor: estimar(r.pecas, tabela),
-          situacao: 'enviado',
-          historico: [{ situacao: 'enviado', em: em(), por: 'cliente' }],
-          divergencia: null,
-          ajudas: [],
-          execucao: { pecasFeitas: [], fotos: [], observacao: '' },
-          acoesAplicadas: [],
-          fotosVencemEm: somarDias(r.horario.data, diasDeFoto),
-        };
+        if (!janelaLivre(r.horario, ocupadas(b), duracaoMinutos(r.pecas), dep.agora())) throw new ErroApp('HORARIO_OCUPADO');
+        const novo = montar(b, { ...r, horario: r.horario }, estimar(r.pecas, tabela));
         b.pedidos.push(novo);
         return novo;
       }),
@@ -200,7 +209,7 @@ export function criarServidorDemo(dep: Dependencias) {
     agenda: (data) =>
       operar((b) =>
         b.pedidos
-          .filter((p) => p.horario.data === data && p.historico.some((h) => h.situacao === 'confirmado') && p.situacao !== 'cancelado')
+          .filter((p) => daEquipe(b, p) && p.horario.data === data && p.historico.some((h) => h.situacao === 'confirmado') && p.situacao !== 'cancelado')
           .sort((x, y) => x.horario.inicio - y.horario.inicio)
           .map(paraEquipe),
       ),
@@ -227,6 +236,8 @@ export function criarServidorDemo(dep: Dependencias) {
       }),
   };
 
-  return { cliente, gestao, equipe, demo };
+  /** Peças para outro mundo de demonstração montar as próprias operações. */
+  const interno = { operar, achar, trocar, ocupadas, montar, jaEnviado, guardarMoveis, em };
+  return { cliente, gestao, equipe, demo, interno };
 }
 export type Servidor = ReturnType<typeof criarServidorDemo>;

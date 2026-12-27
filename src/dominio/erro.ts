@@ -8,7 +8,10 @@ export type CodigoErro =
   | 'VALOR_PENDENTE'
   | 'PECA_PENDENTE'
   | 'REVISAO_PENDENTE'
-  | 'NAO_ENCONTRADO';
+  | 'NAO_ENCONTRADO'
+  | 'PARCEIRO_INDISPONIVEL'
+  | 'CONVITE_ENCERRADO'
+  | 'CADASTRO_INCOMPLETO';
 
 const mensagens: Record<CodigoErro, string> = {
   SEM_CONEXAO: 'Sem conexão. Nada foi perdido, tente de novo.',
@@ -21,6 +24,9 @@ const mensagens: Record<CodigoErro, string> = {
   PECA_PENDENTE: 'Marque todas as peças como prontas.',
   REVISAO_PENDENTE: 'Aguarde a revisão da peça diferente.',
   NAO_ENCONTRADO: 'Não encontramos este pedido.',
+  PARCEIRO_INDISPONIVEL: 'Esse profissional não está disponível agora. Escolha outro.',
+  CONVITE_ENCERRADO: 'Este convite não está mais aberto.',
+  CADASTRO_INCOMPLETO: 'Falta completar uma parte do cadastro.',
 };
 
 export class ErroApp extends Error {
