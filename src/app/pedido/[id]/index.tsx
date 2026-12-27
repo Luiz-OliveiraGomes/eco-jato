@@ -1,0 +1,118 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Alert, View } from 'react-native';
+import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
+import { descreverPeca } from '@/dominio/catalogo';
+import { mensagemDe } from '@/dominio/erro';
+import { formatarReais, textoDoValor } from '@/dominio/estimativa';
+import { passosDoPedido, podeMudar, podeRemarcar, textoDaSituacao } from '@/dominio/situacao';
+import type { Pedido } from '@/dominio/tipos';
+import { useConsulta } from '@/estado/consulta';
+import { servidor } from '@/estado/demo';
+import { Miniaturas } from '@/recursos/Miniaturas';
+import { SeloDemo } from '@/recursos/SeloDemo';
+import { Aviso, Botao, Cartao, Costura, DesenhoPeca, Divisor, Esqueleto, Etiqueta, Linha, Tela, Texto, espaco } from '@/ui';
+
+export default function DetalheDoPedido() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { dados: p, erro, carregando, recarregar } = useConsulta(() => servidor.cliente.pedido(id), id);
+  const [ocupado, setOcupado] = useState<string | null>(null);
+  const [falha, setFalha] = useState<unknown>(null);
+
+  const agir = async (nome: string, acao: () => Promise<Pedido>) => {
+    if (ocupado) return;
+    setOcupado(nome);
+    setFalha(null);
+    try {
+      await acao();
+    } catch (e) {
+      setFalha(e);
+    }
+    setOcupado(null);
+    recarregar();
+  };
+  const cancelar = () =>
+    Alert.alert('Cancelar o pedido?', 'O horário será liberado para outra pessoa.', [
+      { text: 'Manter pedido', style: 'cancel' },
+      { text: 'Cancelar pedido', style: 'destructive', onPress: () => void agir('cancelar', () => servidor.cliente.cancelar(id)) },
+    ]);
+
+  if (!p)
+    return (
+      <Tela voltar>
+        {erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <><Esqueleto altura={90} /><Esqueleto altura={180} /></>}
+      </Tela>
+    );
+
+  const texto = textoDaSituacao[p.situacao];
+  const passos = passosDoPedido(p.situacao);
+  const atual = passos.findIndex((x) => x.estado === 'atual');
+  const parte = p.situacao === 'concluido' ? 1 : Math.max(0, atual) / 4;
+  const parado = p.situacao === 'cancelado' || p.situacao === 'nao_realizado';
+  const d = p.divergencia;
+  const diferente = d && p.pecas.find((x) => x.id === d.pecaId);
+
+  return (
+    <Tela
+      voltar
+      direita={<SeloDemo />}
+      atualizar={{ ocupado: carregando && !ocupado, onRefresh: recarregar }}
+      rodape={
+        p.situacao === 'orcamento_enviado' ? (
+          <Botao testID="aceitar" titulo={`Aceitar ${textoDoValor(p.valor)}`} ocupado={ocupado === 'aceitar'} onPress={() => void agir('aceitar', () => servidor.cliente.aceitarOrcamento(id))} />
+        ) : p.situacao === 'concluido' ? (
+          <Botao testID="relatorio" icone="file-document-outline" titulo="Ver relatório" onPress={() => router.push(`/pedido/${id}/relatorio`)} />
+        ) : undefined
+      }>
+      <View style={{ gap: espaco.mini }}>
+        <Texto tipo="titulo" accessibilityLiveRegion="polite">{texto.titulo}</Texto>
+        <Texto cor="suave">{texto.apoio}</Texto>
+        <Texto tipo="apoio" cor="suave">{p.numero}</Texto>
+      </View>
+      {!parado && <Costura parte={parte} nos={5} rotulo={`Etapa ${Math.max(0, atual) + 1} de 5: ${passos[Math.max(0, atual)].nome}`} />}
+      {!!(falha ?? erro) && <Aviso tom="erro" texto={mensagemDe(falha ?? erro)} />}
+
+      {d?.estado === 'aguardando_gestao' && <Aviso tom="atencao" texto="A equipe achou uma peça diferente do pedido. Estamos revisando; nada muda sem você." />}
+      {d?.estado === 'aguardando_cliente' && diferente && d.centavos !== null && (
+        <Cartao>
+          <View style={{ gap: espaco.m, paddingVertical: espaco.m }}>
+            <Texto tipo="secao">A peça é diferente</Texto>
+            <Texto>{`No pedido: ${descreverPeca(diferente)}.\nNo local: ${descreverPeca({ ...diferente, opcoes: d.opcoes })}.`}</Texto>
+            <Texto tipo="forte">{`Novo total: ${formatarReais(d.centavos)}`}</Texto>
+            <Botao testID="aceitar-diferenca" titulo="Aceitar novo valor" ocupado={ocupado === 'sim'} onPress={() => void agir('sim', () => servidor.cliente.responderDivergencia(id, true))} />
+            <Botao tipo="contorno" titulo="Manter o combinado" ocupado={ocupado === 'nao'} onPress={() => void agir('nao', () => servidor.cliente.responderDivergencia(id, false))} />
+          </View>
+        </Cartao>
+      )}
+
+      <Cartao>
+        <Linha icone="calendar-blank-outline" titulo={nomeDoDia(p.horario.data, new Date())} apoio={`Chegada ${textoDaJanela(p.horario)}`} />
+        <Divisor />
+        <Linha icone="map-marker-outline" titulo={`${p.endereco.rua}, ${p.endereco.numero}`} apoio={[p.endereco.bairro, p.endereco.cidade].filter(Boolean).join(', ')} />
+      </Cartao>
+
+      <Etiqueta style={{ gap: espaco.p }}>
+        {p.pecas.map((x) => (
+          <View key={x.id} style={{ gap: espaco.p }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
+              <DesenhoPeca peca={x} largura={60} />
+              <Texto style={{ flex: 1 }}>{descreverPeca(x)}</Texto>
+              <Texto tipo="forte">{`${x.quantidade}×`}</Texto>
+            </View>
+            {x.fotos.length > 0 && <Miniaturas fotos={x.fotos} nome={descreverPeca(x)} tamanho={64} />}
+          </View>
+        ))}
+        <Texto tipo="secao">{textoDoValor(p.valor)}</Texto>
+        {p.valor.tipo === 'definido' && p.valor.origem === 'exemplo' && <Texto tipo="apoio" cor="atencao">Valor inventado para teste.</Texto>}
+      </Etiqueta>
+
+      <Cartao>
+        {podeRemarcar(p.situacao) && (
+          <><Linha testID="remarcar" icone="calendar-sync-outline" titulo="Mudar horário" onPress={() => router.push(`/pedido/${id}/remarcar`)} /><Divisor /></>
+        )}
+        <Linha testID="ajuda" icone="lifebuoy" titulo="Ajuda com este pedido" apoio={p.ajudas.length ? (p.ajudas.some((a) => !a.respondida) ? 'Aguardando resposta' : 'Respondida') : undefined} onPress={() => router.push(`/pedido/${id}/ajuda`)} />
+      </Cartao>
+      {podeMudar(p.situacao, 'cancelado', 'cliente') && <Botao testID="cancelar" tipo="perigo" titulo="Cancelar pedido" ocupado={ocupado === 'cancelar'} onPress={cancelar} />}
+    </Tela>
+  );
+}

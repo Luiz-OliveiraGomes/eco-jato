@@ -1,18 +1,49 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from 'expo-router';
+import { BricolageGrotesque_600SemiBold } from '@expo-google-fonts/bricolage-grotesque/600SemiBold';
+import { BricolageGrotesque_700Bold } from '@expo-google-fonts/bricolage-grotesque/700Bold';
+import { Figtree_400Regular } from '@expo-google-fonts/figtree/400Regular';
+import { Figtree_600SemiBold } from '@expo-google-fonts/figtree/600SemiBold';
+import { useFonts } from 'expo-font';
+import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
+import { useEffect } from 'react';
+import { useReducedMotion } from 'react-native-reanimated';
+import { apagarArquivos, servidor } from '@/estado/demo';
+import { useCores } from '@/ui';
 
-import { AnimatedSplashOverlay } from '@/components/animated-icon';
-import AppTabs from '@/components/app-tabs';
+void SplashScreen.preventAutoHideAsync();
 
-SplashScreen.preventAutoHideAsync();
+export default function Raiz() {
+  const cores = useCores();
+  const reduzido = useReducedMotion();
+  const [prontas, falha] = useFonts({ BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, Figtree_400Regular, Figtree_600SemiBold });
+  const pronto = prontas || !!falha;
 
-export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  useEffect(() => {
+    if (pronto) void SplashScreen.hideAsync();
+  }, [pronto]);
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(cores.fundo);
+  }, [cores.fundo]);
+  useEffect(() => {
+    servidor.demo.limparFotos().then(apagarArquivos, () => undefined);
+  }, []);
+
+  if (!pronto) return null;
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <AnimatedSplashOverlay />
-      <AppTabs />
-    </ThemeProvider>
+    <>
+      <StatusBar style="auto" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: cores.fundo },
+          animation: reduzido ? 'fade' : 'slide_from_right',
+          animationDuration: 240,
+        }}>
+        <Stack.Screen name="(abas)" />
+        <Stack.Screen name="pedir/enviado" options={{ gestureEnabled: false, animation: 'fade' }} />
+      </Stack>
+    </>
   );
 }
