@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Keyboard, View } from 'react-native';
 import { Campo, Divisor, Pressionavel, Texto } from '@/ui';
 import { bairros, type Bairro } from '../dados/bairros';
 import { Folha } from './Folha';
@@ -15,7 +15,7 @@ export function EscolherBairro({ aberta, aoFechar, aoEscolher }: { aberta: boole
         {lista.map((b, i) => (
           <View key={`${b.nome}${b.cidade}`}>
             {i > 0 && <Divisor />}
-            <Pressionavel testID={`bairro-${b.nome}`} onPress={() => { setBusca(''); aoEscolher(b); }} style={{ minHeight: 52, justifyContent: 'center' }}>
+            <Pressionavel testID={`bairro-${b.nome}`} onPress={() => { Keyboard.dismiss(); setBusca(''); aoEscolher(b); }} style={{ minHeight: 52, justifyContent: 'center' }}>
               <Texto tipo="forte">{b.nome}</Texto>
               {b.cidade !== 'Natal' && <Texto tipo="apoio" cor="suave">{b.cidade}</Texto>}
             </Pressionavel>

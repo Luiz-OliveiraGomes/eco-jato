@@ -8,14 +8,15 @@ import type { Horario } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { useRascunho } from '@/estado/rascunho';
 import { precoInicial, textoKm } from '@/parceiros/dominio/regras';
-import { parceiros, useParceiros } from '@/parceiros/estado/mundo';
-import { useOnde } from '@/parceiros/estado/pedido';
+import { parceiros, useBusca, useParceiros } from '@/parceiros/estado/mundo';
+import { escolhaServe, useOnde } from '@/parceiros/estado/pedido';
 import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { AntesDepois } from '@/parceiros/ui/AntesDepois';
 import { curto, precoDe, proximaTexto } from '@/parceiros/ui/LinhaProfissional';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Estrelas, Nota } from '@/parceiros/ui/Nota';
+import { continuarPedido } from '@/recursos/pedir';
 import { EscolherHorario } from '@/recursos/EscolherHorario';
 import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Divisor, Esqueleto, Quadro, Tela, Texto, espaco, margem, raio } from '@/ui';
@@ -48,9 +49,12 @@ function Perfil() {
     if (!antigo) {
       const antes = useParceiros.getState().escolha;
       if (antes?.modo !== 'escolhido' || antes.parceiroId !== p.id) alterar((r) => ({ ...r, horario: null }));
-      useParceiros.getState().escolher({ modo: 'escolhido', parceiroId: p.id, nome: p.nome, cor: p.cor, fator: p.fator, especialidades: p.especialidades });
-      if (pecas.length) return router.push('/pedir/horario');
-      return router.dismissTo('/');
+      useParceiros.getState().escolher({ modo: 'escolhido', parceiroId: p.id, nome: p.nome, cor: p.cor, fator: p.fator, especialidades: p.especialidades, x: p.x, y: p.y, alcanceKm: p.alcanceKm });
+      if (!pecas.length) return router.dismissTo('/');
+      // Escolha feita olhando outro bairro volta para a etapa que explica o motivo.
+      useBusca.setState({ bairro: null });
+      if (!rascunho.endereco.bairro) return continuarPedido();
+      return router.push(escolhaServe(useParceiros.getState().escolha, rascunho) ? '/pedir/horario' : '/pedir/quem');
     }
     if (ocupado || !marcado) return;
     setOcupado(true);
@@ -106,7 +110,7 @@ function Perfil() {
         </View>
       )}
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.g }}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.g }}>
         {p.especialidades.map((tipo) => (
           <View key={tipo} accessible accessibilityLabel={`${catalogo[tipo].nome}, desde ${curto(precoInicial(tipo, p.fator))}`} style={{ alignItems: 'center', width: 92 }}>
             <Quadro peca={{ tipo, opcoes: Object.fromEntries(catalogo[tipo].grupos.map((g) => [g.chave, g.opcoes[0].valor])) }} lado={76} />
@@ -120,7 +124,7 @@ function Perfil() {
       {p.portfolio.length > 0 && (
         <View style={{ gap: espaco.m }}>
           <Texto tipo="secao">Antes e depois</Texto>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.m }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.m }}>
             {p.portfolio.map((t) => <AntesDepois key={t.id} tipo={t.tipo} titulo={t.titulo} largura={Math.min(width - margem * 3, 300)} />)}
           </ScrollView>
           <Texto tipo="apoio" cor="suave">Desenhos de exemplo. Fotos reais só com autorização do cliente.</Texto>

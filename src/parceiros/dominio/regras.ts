@@ -86,6 +86,12 @@ export const livreEm = (dias: Dia[], h: Horario) => dias.some((d) => d.data === 
 
 export const recebeConvites = (p: Parceiro) => p.situacao === 'aprovado' && !p.pausado;
 export const fazTudo = (p: Pick<Parceiro, 'especialidades'>, pecas: Pick<Peca, 'tipo'>[]) => pecas.every((x) => p.especialidades.includes(x.tipo));
+/** Por que esta pessoa não serve para o pedido como ele está agora. Bairro ainda em branco não reprova ninguém. */
+export function naoServePor(p: Pick<Parceiro, 'especialidades' | 'x' | 'y' | 'alcanceKm'>, endereco: { bairro: string; cidade: string }, pecas: Pick<Peca, 'tipo'>[]): 'bairro' | 'pecas' | null {
+  const onde = acharBairro(endereco.bairro, endereco.cidade);
+  if (onde && !cobre(p, onde)) return 'bairro';
+  return fazTudo(p, pecas) ? null : 'pecas';
+}
 export const notaDe = (p: Pick<Parceiro, 'resumo'>) => (p.resumo.total ? p.resumo.soma / p.resumo.total : null);
 export const textoDaNota = (n: number | null) => (n === null ? 'Novo' : n.toFixed(1).replace('.', ','));
 

@@ -9,7 +9,7 @@ import { useGuardado } from './guardado';
 import { semFiltros, type Filtros } from '../dominio/busca';
 
 /** Guarda o suficiente para mostrar quem foi escolhido sem consultar de novo. */
-export type EscolhaFeita = { modo: 'eco' } | { modo: 'escolhido'; parceiroId: string; nome: string; cor: number; fator: number; especialidades: TipoPeca[] };
+export type EscolhaFeita = { modo: 'eco' } | { modo: 'escolhido'; parceiroId: string; nome: string; cor: number; fator: number; especialidades: TipoPeca[]; x: number; y: number; alcanceKm: number };
 type Opcao = {
   ligado: boolean;
   /** Parceiro que a demonstração está representando. */

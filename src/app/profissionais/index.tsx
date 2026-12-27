@@ -29,16 +29,22 @@ const vazios: Record<NonNullable<Resultado['vazio']>, { titulo: string; apoio: s
 function Profissionais() {
   const cores = useCores();
   const naFrente = useIsFocused();
-  const area = useSafeAreaInsets();
+  const margens = useSafeAreaInsets();
+  // No Android, o teclado da busca entra nesta margem. A barra do aparelho nunca passa de 60.
+  const area = { ...margens, bottom: Math.min(margens.bottom, 60) };
   const { width, height, fontScale } = useWindowDimensions();
-  const { pedido } = useLocalSearchParams<{ pedido?: string }>();
+  const { pedido, fixo } = useLocalSearchParams<{ pedido?: string; fixo?: string }>();
   const pecas = useRascunho((s) => s.rascunho.pecas);
-  const { onde } = useOnde();
+  const { onde, conhecido } = useOnde();
+  // Com pedido em andamento o bairro é o da visita.
+  const travado = !!pedido || (!!fixo && conhecido);
   const { filtros, filtrar } = useBusca();
   const { dados: doPedido } = useConsulta(async () => (pedido ? parceiros.cliente.pedido(pedido) : null), pedido);
   const alvo = doPedido?.pecas ?? pecas;
   const chave = `${onde.nome}${onde.cidade}${alvo.map((p) => p.id + p.quantidade).join()}`;
-  const { dados, erro, recarregar } = useConsulta(() => parceiros.procura.profissionais({ bairro: onde.nome, cidade: onde.cidade, pecas: alvo }), chave);
+  const { dados: lidos, erro, recarregar } = useConsulta(async () => ({ chave, gente: await parceiros.procura.profissionais({ bairro: onde.nome, cidade: onde.cidade, pecas: alvo }) }), chave);
+  // Quem atendia o bairro anterior não aparece sob o nome do novo.
+  const dados = lidos?.chave === chave ? lidos.gente : null;
   const [nivel, setNivel] = useState<Nivel>('mapa');
   const [escolhido, setEscolhido] = useState<string | null>(null);
   const [folha, setFolha] = useState<'filtros' | 'bairro' | null>(null);
@@ -67,7 +73,8 @@ function Profissionais() {
     setEscolhido(p.id);
     router.push({ pathname: '/profissionais/[id]', params: { id: p.id, ...(pedido && { pedido }) } } as unknown as Href);
   };
-  const vazio = r?.vazio ? vazios[r.vazio] : null;
+  const motivo = r?.vazio ? vazios[r.vazio] : null;
+  const vazio = motivo && travado && motivo.acao === 'bairro' ? { ...motivo, apoio: 'Deixe a Eco Jato procurar.', acao: null } : motivo;
   const semGente = vazio && (
     <Vazio
       titulo={vazio.titulo} apoio={vazio.apoio}
@@ -88,10 +95,10 @@ function Profissionais() {
       />
       <View pointerEvents="box-none" style={{ position: 'absolute', top: area.top + espaco.p, left: espaco.m, right: espaco.m, flexDirection: 'row', gap: espaco.p }}>
         <View style={{ borderRadius: 24, backgroundColor: cores.superficie, boxShadow: sombra }}><BotaoIcone testID="voltar" icone="arrow-left" nome="Voltar" onPress={() => router.back()} /></View>
-        <Pressionavel testID="trocar-bairro" disabled={!!pedido} onPress={() => setFolha('bairro')} accessibilityLabel={`Perto de ${onde.nome}. Trocar bairro`} style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: cores.superficie, boxShadow: sombra, paddingHorizontal: espaco.g, flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
+        <Pressionavel testID="trocar-bairro" disabled={travado} onPress={() => setFolha('bairro')} accessibilityLabel={travado ? `Perto de ${onde.nome}` : `Perto de ${onde.nome}. Trocar bairro`} style={{ flex: 1, minHeight: 48, borderRadius: 24, backgroundColor: cores.superficie, boxShadow: sombra, paddingHorizontal: espaco.g, flexDirection: 'row', alignItems: 'center', gap: espaco.p }}>
           <Icone nome="map-marker" cor="acao" tamanho={20} />
           <Texto tipo="forte" numberOfLines={1} style={{ flex: 1 }}>{onde.nome}</Texto>
-          {!pedido && <Icone nome="chevron-down" cor="suave" tamanho={20} />}
+          {!travado && <Icone nome="chevron-down" cor="suave" tamanho={20} />}
         </Pressionavel>
         <View style={{ borderRadius: 24, backgroundColor: n ? cores.acao : cores.superficie, boxShadow: sombra }}>
           <BotaoIcone testID="filtros" icone="tune-variant" cor={n ? 'sobreAcao' : 'texto'} nome={n ? `Filtros, ${n} ligados` : 'Filtros'} onPress={() => setFolha('filtros')} />

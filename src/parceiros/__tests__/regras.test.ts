@@ -2,7 +2,7 @@ import { sofa, poltrona } from '@/dominio/__tests__/exemplos';
 import { bairros } from '../dados/bairros';
 import { parceirosDeExemplo } from '../dados/semente';
 import { buscar, quantosFiltros, semFiltros, type Profissional } from '../dominio/busca';
-import { acharBairro, calcularCondicoes, cobre, diasDoParceiro, distanciaKm, precoDasPecas, proximaDoCadastro, textoDaNota } from '../dominio/regras';
+import { acharBairro, calcularCondicoes, cobre, diasDoParceiro, distanciaKm, naoServePor, precoDasPecas, proximaDoCadastro, textoDaNota } from '../dominio/regras';
 
 const gente = parceirosDeExemplo('2026-12-28');
 const agora = new Date(2026, 11, 28, 9, 0);
@@ -34,6 +34,16 @@ test('distância cresce com o mapa e a cobertura respeita o alcance', () => {
   expect(distanciaKm(lia, acharBairro('Ponta Negra')!)).toBeCloseTo(5.1, 0);
   expect(cobre(lia, acharBairro('Ponta Negra')!)).toBe(true);
   expect(cobre(lia, acharBairro('Redinha')!)).toBe(false);
+});
+
+test('escolha feita antes do pedido confere bairro e peças', () => {
+  const lia = gente.find((p) => p.id === 'lia')!;
+  const em = (bairro: string) => ({ bairro, cidade: 'Natal' });
+  expect(naoServePor(lia, em('Ponta Negra'), [sofa()])).toBeNull();
+  expect(naoServePor(lia, em('Redinha'), [sofa()])).toBe('bairro');
+  expect(naoServePor({ ...lia, especialidades: ['tapete'] }, em('Ponta Negra'), [sofa()])).toBe('pecas');
+  // Sem bairro no pedido ainda não há como conferir a área.
+  expect(naoServePor(lia, em(''), [sofa()])).toBeNull();
 });
 
 test('agenda respeita dias, turno, bloqueio e estrada entre visitas', () => {

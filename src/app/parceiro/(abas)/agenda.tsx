@@ -90,7 +90,7 @@ export default function Agenda() {
       {!dados && !erro && <Esqueleto altura={360} />}
       {eu && modo === 'dia' && (
         <>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.p }}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.p }}>
             {dias.map((d) => {
               const x = diaCurto(d);
               const marcado = d === dia;

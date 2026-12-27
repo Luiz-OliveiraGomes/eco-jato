@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { duracaoMinutos } from '@/dominio/estimativa';
 import { useRascunho } from '@/estado/rascunho';
-import { precoDasPecas } from '@/parceiros/dominio/regras';
+import { naoServePor, precoDasPecas } from '@/parceiros/dominio/regras';
 import { useBusca, useParceiros } from '@/parceiros/estado/mundo';
 import { escolhaServe, useOnde } from '@/parceiros/estado/pedido';
 import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
@@ -24,7 +24,10 @@ function Quem() {
   const [bairro, setBairro] = useState(false);
   const serve = escolhaServe(escolha, rascunho);
   const pessoa = escolha?.modo === 'escolhido' ? escolha : null;
-  const irAoMapa = () => router.push('/profissionais' as Href);
+  const irAoMapa = () => {
+    useBusca.setState({ bairro: null });
+    router.push('/profissionais?fixo=1' as Href);
+  };
   const eco = () => {
     if (escolha?.modo !== 'eco') alterar((r) => ({ ...r, horario: null }));
     escolher({ modo: 'eco' });
@@ -37,7 +40,7 @@ function Quem() {
       voltar direita={<SeloDemo curto />} passo={{ atual: passos.fotos, total: passos.total }} titulo="Quem vai limpar?"
       rodape={<Botao testID="continuar-quem" titulo="Continuar" desligado={!serve || !conhecido} porque={!conhecido ? 'Diga o bairro' : 'Escolha uma das opções'} onPress={() => (daRevisao && rascunho.horario ? router.back() : router.push('/pedir/horario'))} />}>
       {!conhecido && <Aviso tom="atencao" icone="map-marker-question-outline" texto="Seu bairro ainda não está no mapa de teste." acao={{ titulo: 'Escolher bairro', onPress: () => setBairro(true) }} />}
-      {pessoa && !serve && <Aviso tom="atencao" texto={`${pessoa.nome} não faz todas as peças deste pedido.`} />}
+      {pessoa && !serve && <Aviso tom="atencao" texto={`${pessoa.nome} não ${naoServePor(pessoa, rascunho.endereco, rascunho.pecas) === 'bairro' ? 'atende este bairro' : 'faz todas as peças deste pedido'}.`} />}
       <Pressionavel testID="escolher-no-mapa" onPress={irAoMapa} accessibilityState={{ selected: !!pessoa && serve }} accessibilityLabel={pessoa ? `${pessoa.nome}, por ${curto(precoDasPecas(rascunho.pecas, pessoa.fator))}. Trocar no mapa` : 'Eu escolho no mapa'} style={cartao(!!pessoa && serve)}>
         <MiniMapa onde={onde} altura={164} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, padding: espaco.g }}>

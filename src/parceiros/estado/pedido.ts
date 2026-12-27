@@ -3,7 +3,7 @@ import { duracaoMinutos, estimar } from '@/dominio/estimativa';
 import type { Pedido, Rascunho, Valor } from '@/dominio/tipos';
 import { servidor, useTabela } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
-import { acharBairro, bairroPadrao, fazTudo, precoDasPecas } from '../dominio/regras';
+import { acharBairro, bairroPadrao, naoServePor, precoDasPecas } from '../dominio/regras';
 import { parceiros, useBusca, useParceiros, type EscolhaFeita } from './mundo';
 
 /** Ponto de partida da busca: bairro escolhido, bairro do pedido ou o centro da demonstração. */
@@ -14,7 +14,7 @@ export function useOnde() {
   const onde = (escolhido && acharBairro(escolhido.nome, escolhido.cidade)) ?? doPedido ?? bairroPadrao;
   return { onde, conhecido: !!doPedido };
 }
-export const escolhaServe = (e: EscolhaFeita | null, r: Rascunho) => !!e && (e.modo === 'eco' || fazTudo(e, r.pecas));
+export const escolhaServe = (e: EscolhaFeita | null, r: Rascunho) => !!e && (e.modo === 'eco' || !naoServePor(e, r.endereco, r.pecas));
 
 const ondeDe = (r: Rascunho) => {
   const b = acharBairro(r.endereco.bairro, r.endereco.cidade) ?? bairroPadrao;
