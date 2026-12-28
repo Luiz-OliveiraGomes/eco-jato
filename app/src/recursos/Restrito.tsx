@@ -6,5 +6,5 @@ import { useSessao } from '@/estado/sessao';
 export function Restrito({ pode, children }: { pode: boolean; children: ReactNode }) {
   const lida = useSessao((s) => s.lida);
   if (!lida) return null;
-  return pode ? children : <Redirect href="/conta" />;
+  return pode ? children : <Redirect href="/" />;
 }

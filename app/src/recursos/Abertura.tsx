@@ -4,6 +4,10 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { scheduleOnRN } from 'react-native-worklets';
 import { Marca, Simbolo, useCores } from '@/ui';
 
+let abriu = false;
+/** Falso enquanto a animação de abertura ainda cobre a tela. */
+export const jaAbriu = () => abriu;
+
 /** A gota cai, espalha e o palco sobe, revelando o início. Só ao abrir o app; um toque pula. */
 export function Abertura({ aoFim }: { aoFim: () => void }) {
   const cores = useCores();
@@ -24,7 +28,7 @@ export function Abertura({ aoFim }: { aoFim: () => void }) {
       nome.set(withDelay(520, withTiming(1, { duration: 320, easing: Easing.bezier(0.23, 1, 0.32, 1) })));
     }
     const t = setTimeout(sair, reduzido ? 500 : 1250);
-    return () => clearTimeout(t);
+    return () => { clearTimeout(t); abriu = true; };
     // Roda uma vez, na abertura.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

@@ -43,7 +43,7 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
       if (etapa === 'revisao') {
         await parceiros.parceiro.enviarCadastro(d.id);
         setEstado('feito');
-        setTimeout(() => { router.dismissTo('/'); router.push('/parceiro' as Href); }, 500);
+        setTimeout(() => { router.dismissTo('/parceiro' as Href); }, 500);
         return;
       }
       if (soUma) return router.back();

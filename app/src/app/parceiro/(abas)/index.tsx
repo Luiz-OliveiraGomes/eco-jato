@@ -13,7 +13,8 @@ import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
 import { Monograma } from '@/parceiros/ui/Monograma';
-import { Aviso, Botao, BotaoIcone, Divisor, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';
+import { BotaoConta } from '@/recursos/Areas';
+import { Aviso, Botao, Divisor, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';
 
 const recado: Record<Exclude<SituacaoCadastro, 'aprovado'>, string> = {
   rascunho: 'Complete para mandar à Eco Jato.', em_analise: 'A Eco Jato está conferindo. Convites chegam depois da aprovação.',
@@ -39,7 +40,7 @@ export default function Hoje() {
   return (
     <Tela
       aba topo={<View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}><Monograma nome={eu.nome} cor={eu.cor} lado={38} /><Texto tipo="forte" cor="sobrePalco" numberOfLines={1}>{eu.nome || 'Cadastro novo'}</Texto></View>}
-      direita={<BotaoIcone testID="sair-da-area" icone="home-outline" cor="palcoSuave" nome="Voltar ao início do app" onPress={() => router.dismissTo('/')} />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
+      direita={<BotaoConta />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
       palco={eu.situacao === 'aprovado' && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingTop: espaco.p }}>
           <View style={{ flex: 1 }}>

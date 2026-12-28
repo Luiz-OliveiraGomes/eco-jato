@@ -10,9 +10,11 @@ import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/servidor';
 import { useEquipe } from '@/estado/equipe';
 import { BarraEquipe } from '@/recursos/BarraEquipe';
+import { BotaoConta, useAreas } from '@/recursos/Areas';
 import { Aviso, Cartao, Divisor, Escolha, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
 
 export default function AgendaDaEquipe() {
+  const areas = useAreas();
   const hoje = dataLocal(new Date());
   const dias = [0, 1, 2].map((n) => somarDias(hoje, n));
   const [dia, setDia] = useState(hoje);
@@ -28,7 +30,7 @@ export default function AgendaDaEquipe() {
   const lista = doDia && projetar(doDia.pedidos, fila);
 
   return (
-    <Tela voltar titulo="Agenda" atualizar={{ ocupado: carregando && !!lista, onRefresh: recarregar }}>
+    <Tela voltar={areas.length > 1} direita={<BotaoConta />} titulo="Agenda" atualizar={{ ocupado: carregando && !!lista, onRefresh: recarregar }}>
       <Escolha itens={dias.map((d) => ({ valor: d, nome: nomeDoDia(d, new Date()).split(',')[0] }))} marcados={[dia]} aoMudar={setDia} />
       {!!erro && (
         <Aviso

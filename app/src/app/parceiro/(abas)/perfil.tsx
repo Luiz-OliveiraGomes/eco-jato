@@ -7,6 +7,7 @@ import { diasDaSemana, nomeDaSituacao } from '@/parceiros/dominio/nomes';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Estrelas, Nota } from '@/parceiros/ui/Nota';
+import { BotaoConta } from '@/recursos/Areas';
 import { Aviso, Cartao, Divisor, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function PerfilDoParceiro() {
@@ -20,6 +21,7 @@ export default function PerfilDoParceiro() {
   return (
     <Tela
       aba
+      direita={<BotaoConta />}
       palco={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g }}>
           <Monograma nome={eu.nome} cor={eu.cor} lado={76} />

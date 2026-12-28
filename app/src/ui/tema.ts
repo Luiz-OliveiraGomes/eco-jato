@@ -8,6 +8,7 @@ const claro = {
   etiqueta: '#EDE4D5', costura: '#007678', escolha: '#DDF3F1',
   certo: '#2F6B2F', fundoCerto: '#E4F1E2', atencao: '#7A4B00', fundoAtencao: '#FBEFD5', erro: '#A32A2A', fundoErro: '#FBE6E3',
   estofado: '#54D6CF', estofadoSombra: '#2FB0AD', traco: '#09292B', mancha: '#7A4B00',
+  tinta: '#0B0C0E', sobreTinta: '#FFFFFF', simbolo: '#00565A',
 };
 export type Cores = typeof claro;
 const escuro: Cores = {
@@ -17,6 +18,7 @@ const escuro: Cores = {
   etiqueta: '#184548', costura: '#54D6CF', escolha: '#1F5659',
   certo: '#9AD69A', fundoCerto: '#17403A', atencao: '#F2C98A', fundoAtencao: '#3B3A24', erro: '#FFB3AD', fundoErro: '#48302F',
   estofado: '#54D6CF', estofadoSombra: '#2FB0AD', traco: '#F1F6F5', mancha: '#F2C98A',
+  tinta: '#F1F6F5', sobreTinta: '#09292B', simbolo: '#FFFFFF',
 };
 
 export function useCores(): Cores {

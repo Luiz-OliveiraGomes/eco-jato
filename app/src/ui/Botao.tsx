@@ -10,7 +10,7 @@ import { espaco, toque, useCores, type Cores } from './tema';
 type Props = {
   titulo: string;
   onPress: () => void;
-  tipo?: 'principal' | 'contorno' | 'texto' | 'perigo';
+  tipo?: 'principal' | 'contorno' | 'texto' | 'perigo' | 'preto' | 'vazado';
   icone?: NomeIcone;
   ocupado?: boolean;
   /** Deu certo: o carregando vira visto antes de sair da tela. */
@@ -29,7 +29,7 @@ export function Botao({ titulo, onPress, tipo = 'principal', icone, ocupado, fei
   const treme = useAnimatedStyle(() => ({ transform: [{ translateX: lado.get() }] }));
   const apagado = desligado && !ocupado && !feito;
   const mostra = explica && apagado && !!porque;
-  const corTexto: keyof Cores = apagado ? 'suave' : tipo === 'principal' ? 'sobreAcao' : tipo === 'perigo' ? 'erro' : 'acao';
+  const corTexto: keyof Cores = apagado ? 'suave' : tipo === 'principal' ? 'sobreAcao' : tipo === 'preto' ? 'sobreTinta' : tipo === 'vazado' ? 'tinta' : tipo === 'perigo' ? 'erro' : 'acao';
   const tocar = () => {
     if (!apagado) return onPress();
     setExplica(true);
@@ -48,8 +48,10 @@ export function Botao({ titulo, onPress, tipo = 'principal', icone, ocupado, fei
         accessibilityHint={apagado ? porque : undefined}
         style={[
           estilos.base,
-          { minHeight: tipo === 'principal' ? (grande ? 64 : 56) : toque },
+          { minHeight: tipo === 'principal' || tipo === 'preto' || tipo === 'vazado' ? (grande ? 64 : 56) : toque },
           tipo === 'principal' && { backgroundColor: apagado ? cores.linha : cores.acao },
+          tipo === 'preto' && { backgroundColor: apagado ? cores.linha : cores.tinta },
+          tipo === 'vazado' && { borderWidth: 1.5, borderColor: cores.tinta },
           tipo === 'contorno' && { borderWidth: 1.5, borderColor: cores.acao },
         ]}>
         <View style={estilos.dentro}>

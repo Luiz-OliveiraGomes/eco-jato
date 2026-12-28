@@ -30,7 +30,7 @@ export default function Visita() {
   const desistir = () =>
     Alert.alert('Não vai poder ir?', 'O cliente é avisado agora e escolhe outra pessoa. Isso aparece para a gestão.', [
       { text: 'Vou à visita', style: 'cancel' },
-      { text: 'Não posso ir', style: 'destructive', onPress: () => void parceiros.parceiro.desistir(eu, id, 'Imprevisto').then(() => { router.dismissTo('/'); router.push('/parceiro' as Href); }, recarregar) },
+      { text: 'Não posso ir', style: 'destructive', onPress: () => void parceiros.parceiro.desistir(eu, id, 'Imprevisto').then(() => { router.dismissTo('/parceiro' as Href); }, recarregar) },
     ]);
   const parteDaConta = s && (
     <Cartao>
@@ -53,7 +53,7 @@ export default function Visita() {
   if (encerrado(p.situacao)) {
     return (
       <Tela voltar titulo={p.situacao === 'concluido' ? 'Serviço pronto' : 'Visita não realizada'} apoio={`${nomeDoDia(p.horario.data, new Date())}. ${p.numero}`}>
-        <Vazio titulo={p.situacao === 'concluido' ? 'Relatório entregue' : 'A gestão combina outra data'} apoio={p.situacao === 'concluido' ? 'O cliente já pode ver e avaliar.' : 'A taxa de ida entra nos ganhos.'} acao={{ titulo: 'Ver nos ganhos', onPress: () => { router.dismissTo('/'); router.push('/parceiro/ganhos' as Href); } }}>
+        <Vazio titulo={p.situacao === 'concluido' ? 'Relatório entregue' : 'A gestão combina outra data'} apoio={p.situacao === 'concluido' ? 'O cliente já pode ver e avaliar.' : 'A taxa de ida entra nos ganhos.'} acao={{ titulo: 'Ver nos ganhos', onPress: () => { router.dismissTo('/parceiro/ganhos'); } }}>
           <Icone nome={p.situacao === 'concluido' ? 'check-decagram' : 'calendar-remove-outline'} cor="acao" tamanho={56} />
         </Vazio>
         {p.situacao === 'concluido' && parteDaConta}

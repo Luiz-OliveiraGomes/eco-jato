@@ -11,7 +11,6 @@ export * from './Pressionavel';
 export * from './Tela';
 export * from './Texto';
 export * from './tema';
-export * from './Bilhete';
 export * from './Bolhas';
 export * from './Entra';
 export * from './Quadro';

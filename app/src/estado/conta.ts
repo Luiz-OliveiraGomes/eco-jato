@@ -1,13 +1,10 @@
 import { create } from 'zustand';
 import type { ContaConfirmada, PedidoDeCodigo, ProvedorDeEntrada } from '@/dados/entrada';
 import { ErroApp } from '@/dominio/erro';
-import { rascunhoVazio } from '@/dominio/rascunho';
-import { semFiltros } from '@/parceiros/dominio/busca';
 import { useGuardado } from '@/parceiros/estado/guardado';
-import { useBusca, useParceiros, useVisitas } from '@/parceiros/estado/mundo';
+import { useVisitas } from '@/parceiros/estado/mundo';
 import { useEquipe } from './equipe';
-import { useRascunho } from './rascunho';
-import { apagarArquivos, novoId, servidor } from './servidor';
+import { servidor } from './servidor';
 import { useSessao, type Conta } from './sessao';
 
 /** Quem manda e confere o código. Enquanto a empresa não contrata um, a versão distribuída não tem entrada. */
@@ -17,7 +14,7 @@ const exigir = () => {
   return provedor;
 };
 
-/** Onde a pessoa parou na entrada. Fechar a folha não perde nada; fechar o app recomeça. */
+/** Onde a pessoa parou na entrada. Fechar o app recomeça. */
 type Entrada = { celular: string; pedido: PedidoDeCodigo | null; confirmada: ContaConfirmada | null };
 const vazia: Entrada = { celular: '', pedido: null, confirmada: null };
 export const useEntrada = create<Entrada>(() => vazia);
@@ -43,14 +40,12 @@ export async function criarConta(nome: string) {
   return entrar({ ...c, nome: c.nome ?? nome.trim() });
 }
 
-/** O rascunho continua como estava. Entrar nunca envia pedido. */
 export async function entrar(c: Conta): Promise<true> {
   await servidor.conta.juntarVisitante(c.id, c.celular);
   const parceiroId = c.vinculos.parceiroId ?? (await servidor.parceiro.daConta(c.id))?.id ?? null;
   useSessao.setState({ conta: { ...c, vinculos: { ...c.vinculos, parceiroId } } });
   assumirFilas();
   useGuardado.setState({ dados: null, em: null });
-  useRascunho.getState().alterar((r) => ({ ...r, contato: { nome: r.contato.nome || c.nome, celular: r.contato.celular || c.celular } }));
   useEntrada.setState(vazia);
   return true;
 }
@@ -65,11 +60,7 @@ export async function sair() {
   await Promise.all([useEquipe.getState().sincronizar(), useVisitas.getState().sincronizar()].map((p) => p.catch(() => false)));
   useSessao.setState({ conta: null });
   assumirFilas();
-  apagarArquivos(useRascunho.getState().rascunho.pecas.flatMap((p) => p.fotos.map((f) => f.uri)));
-  useRascunho.setState({ rascunho: rascunhoVazio(novoId()), emEdicao: null });
   useGuardado.setState({ dados: null, em: null });
-  useParceiros.setState({ escolha: null });
-  useBusca.setState({ filtros: semFiltros, bairro: null });
   useEntrada.setState(vazia);
 }
 export async function pedirExclusao() {

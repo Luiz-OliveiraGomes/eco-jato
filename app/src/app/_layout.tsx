@@ -44,8 +44,7 @@ export default function Raiz() {
           animation: reduzido ? 'fade' : 'slide_from_right',
           animationDuration: 240,
         }}>
-        <Stack.Screen name="(abas)" />
-        <Stack.Screen name="pedir/enviado" options={{ gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="index" options={{ animation: 'fade' }} />
       </Stack>
       {abrindo && <Abertura aoFim={() => setAbrindo(false)} />}
     </>
