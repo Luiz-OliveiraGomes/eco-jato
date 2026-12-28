@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { ContaConfirmada, PedidoDeCodigo, ProvedorDeEntrada } from '@/dados/entrada';
+import { criarEntradaDoServidor } from '@/dados/entrada-servidor';
 import { ErroApp } from '@/dominio/erro';
 import { useGuardado } from '@/parceiros/estado/guardado';
 import { useVisitas } from '@/parceiros/estado/mundo';
@@ -7,8 +8,9 @@ import { useEquipe } from './equipe';
 import { servidor } from './servidor';
 import { useSessao, type Conta } from './sessao';
 
-/** Quem manda e confere o código. Enquanto a empresa não contrata um, a versão distribuída não tem entrada. */
-const provedor: ProvedorDeEntrada | null = __DEV__ ? require('@/dev/entrada').entradaLocal : null;
+/** Quem manda e confere o código. A versão distribuída usa o servidor do site; sem o endereço dele, não há entrada. */
+const endereco = process.env.EXPO_PUBLIC_SERVIDOR;
+const provedor: ProvedorDeEntrada | null = __DEV__ ? require('@/dev/entrada').entradaLocal : endereco ? criarEntradaDoServidor(endereco) : null;
 const exigir = () => {
   if (!provedor) throw new ErroApp('ENTRADA_INDISPONIVEL');
   return provedor;
@@ -59,6 +61,7 @@ export const temRegistroPreso = () => useEquipe.getState().fila.length + useVisi
 export async function sair() {
   await Promise.all([useEquipe.getState().sincronizar(), useVisitas.getState().sincronizar()].map((p) => p.catch(() => false)));
   useSessao.setState({ conta: null });
+  void provedor?.sair?.().catch(() => undefined);
   assumirFilas();
   useGuardado.setState({ dados: null, em: null });
   useEntrada.setState(vazia);

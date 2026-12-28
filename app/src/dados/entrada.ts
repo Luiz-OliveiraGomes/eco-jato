@@ -11,6 +11,7 @@ export type ProvedorDeEntrada = {
   confirmar(pedidoId: string, codigo: string): Promise<ContaConfirmada>;
   criarConta(contaId: string, nome: string): Promise<ContaConfirmada>;
   pedirExclusao(contaId: string): Promise<void>;
+  sair?(): Promise<void>;
 };
 
 /** Aceita colar com +55, espaços e traços. */

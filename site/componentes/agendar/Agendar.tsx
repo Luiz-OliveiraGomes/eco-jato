@@ -210,7 +210,7 @@ function Revisao({ ir }: { ir: (p: Passo) => void }) {
     setErro(null);
     try {
       const p = await enviarPedido(r, escolha);
-      router.push(`/pedidos/${p.id}?novo=1`);
+      router.push(`/pedidos/ver?id=${p.id}&novo=1`);
       concluir();
     } catch (e) {
       if (e instanceof ErroApp && e.codigo === 'HORARIO_OCUPADO') setPerdeu(true);

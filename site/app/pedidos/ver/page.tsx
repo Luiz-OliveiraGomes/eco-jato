@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { Pedido } from '~/componentes/pedidos/Pedido';
 
 export const metadata: Metadata = { title: 'Pedido', robots: { index: false } };
-export default async function P({ params }: { params: Promise<{ id: string }> }) {
-  return <Suspense><Pedido id={(await params).id} /></Suspense>;
+/** O site publicado é feito de páginas prontas: o número do pedido vai em `?id=`. */
+export default function P() {
+  return <Suspense><Pedido /></Suspense>;
 }

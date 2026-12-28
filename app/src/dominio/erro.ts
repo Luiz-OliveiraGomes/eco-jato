@@ -14,6 +14,8 @@ export type CodigoErro =
   | 'CADASTRO_INCOMPLETO'
   | 'SEM_SERVIDOR'
   | 'ENTRADA_INDISPONIVEL'
+  | 'CELULAR_INVALIDO'
+  | 'ENVIO_FALHOU'
   | 'CODIGO_ERRADO'
   | 'CODIGO_VENCIDO'
   | 'MUITAS_TENTATIVAS'
@@ -38,9 +40,11 @@ const mensagens: Record<CodigoErro, string> = {
   CADASTRO_INCOMPLETO: 'Falta completar uma parte do cadastro.',
   SEM_SERVIDOR: 'O envio ainda não está ligado nesta versão. Seu pedido continua guardado aqui.',
   ENTRADA_INDISPONIVEL: 'A entrada por código ainda não está disponível. Seus pedidos continuam neste aparelho.',
+  CELULAR_INVALIDO: 'Confira o número com DDD.',
+  ENVIO_FALHOU: 'O código não saiu. Tente de novo.',
   CODIGO_ERRADO: 'Código errado. Confira e tente de novo.',
   CODIGO_VENCIDO: 'Este código venceu. Peça outro.',
-  MUITAS_TENTATIVAS: 'Muitas tentativas. Peça outro código.',
+  MUITAS_TENTATIVAS: 'Muitas tentativas. Espere um pouco e peça outro código.',
   SEM_CONTA_PARA_RECEBER: 'Ainda não há uma conta verificada para receber.',
   SALDO_INSUFICIENTE: 'O valor é maior que o disponível.',
   VALOR_DO_RESGATE: 'Confira o valor do resgate.',

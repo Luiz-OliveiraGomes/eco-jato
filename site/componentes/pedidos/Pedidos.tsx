@@ -35,7 +35,7 @@ export function Pedidos() {
       <div className="bilhetes">{abertos.map((p, i) => <Bilhete key={p.id} p={p} cor={cores[i % 4]} />)}</div>
       {antigos.length > 0 && (
         <section className="antigos"><h2>Anteriores</h2>
-          <ul>{antigos.map((p) => <li key={p.id}><Link href={`/pedidos/${p.id}`}><ImagemDaPeca tipo={p.pecas[0].tipo} /><span><b>{resumirPecas(p.pecas)}</b><span>{nomeDoDia(p.horario.data, new Date())}. {textos[p.situacao].titulo}</span></span><span className="redondo gira"><Icone nome="seta" /></span></Link></li>)}</ul>
+          <ul>{antigos.map((p) => <li key={p.id}><Link href={`/pedidos/ver?id=${p.id}`}><ImagemDaPeca tipo={p.pecas[0].tipo} /><span><b>{resumirPecas(p.pecas)}</b><span>{nomeDoDia(p.horario.data, new Date())}. {textos[p.situacao].titulo}</span></span><span className="redondo gira"><Icone nome="seta" /></span></Link></li>)}</ul>
         </section>
       )}
     </Pagina>
@@ -43,7 +43,7 @@ export function Pedidos() {
 }
 function Bilhete({ p, cor }: { p: Pedido; cor: string }) {
   return (
-    <Link href={`/pedidos/${p.id}`} className={`bilhete grao escuro ${cor}`}>
+    <Link href={`/pedidos/ver?id=${p.id}`} className={`bilhete grao escuro ${cor}`}>
       <span className="bilhete-topo"><b>{textos[p.situacao].titulo}</b><span>{p.numero}</span></span>
       <strong>{nomeDoDia(p.horario.data, new Date())}</strong><span>{textoDaJanela(p.horario)}</span>
       <Andamento p={p} />

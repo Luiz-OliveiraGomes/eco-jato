@@ -27,9 +27,11 @@ import { Andamento } from './Pedidos';
 type Aberta = null | 'cancelar' | 'remarcar' | 'ajuda' | 'avaliar' | 'trocar';
 const boas = ['Pontual', 'Cuidado', 'Explicou bem', 'Bom resultado'], ruins = ['Atraso', 'Descuido', 'Faltou explicar', 'Resultado ruim'];
 
-export function Pedido({ id }: { id: string }) {
+export function Pedido() {
   const router = useRouter();
-  const novo = useSearchParams().get('novo') === '1';
+  const busca = useSearchParams();
+  const id = busca.get('id') ?? '';
+  const novo = busca.get('novo') === '1';
   const temConta = useSessao((s) => !!s.conta);
   const { dados, erro, recarregar } = useConsulta(async () => {
     const [p, a, g] = [await servidor.cliente.pedido(id), await servidor.procura.acompanhar(id), await servidor.cliente.pagamento(id)];
@@ -55,7 +57,7 @@ export function Pedido({ id }: { id: string }) {
     const naoEhSeu = erro instanceof ErroApp && erro.codigo === 'NAO_ENCONTRADO';
     return (
       <Pagina titulo="Pedido">
-        {naoEhSeu ? <div className="vazio"><h2>{temConta ? 'Este pedido não está na sua conta' : 'Entre para ver este pedido'}</h2>{temConta ? <Link className="botao" href="/pedidos">Ver meus pedidos</Link> : <Link className="botao" href={`/entrar?volta=${encodeURIComponent(`/pedidos/${id}`)}`}>Entrar</Link>}</div>
+        {naoEhSeu ? <div className="vazio"><h2>{temConta ? 'Este pedido não está na sua conta' : 'Entre para ver este pedido'}</h2>{temConta ? <Link className="botao" href="/pedidos">Ver meus pedidos</Link> : <Link className="botao" href={`/entrar?volta=${encodeURIComponent(`/pedidos/ver?id=${id}`)}`}>Entrar</Link>}</div>
           : erro ? <Falha erro={erro} tentar={recarregar} /> : <Espera altura={420} />}
       </Pagina>
     );

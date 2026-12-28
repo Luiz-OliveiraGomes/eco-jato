@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "next dev --port 3100",
     "build": "next build",
-    "tipos": "tsc --noEmit"
+    "tipos": "tsc --noEmit",
+    "test": "node --test servidor/*.test.ts"
   },
   "dependencies": {
     "next": "^16.5.3",

@@ -13,3 +13,14 @@ As regras do serviço ficam em `app/src/{dominio,dados,financeiro,parceiros}` e 
 Em desenvolvimento, o código de entrada aparece em `/dev/codigo` (site) e no terminal (app).
 
 Mapa: dados © colaboradores do OpenStreetMap, licença ODbL. O crédito precisa continuar na tela.
+
+## Entrada por código no site publicado
+
+O servidor fica em `site/functions/api/entrada` e sobe junto com o site. Sem a configuração abaixo ele responde que a entrada não está disponível.
+
+1. Criar o banco D1 e aplicar `site/servidor/esquema.sql`.
+2. No projeto do Cloudflare Pages: ligar o banco com o nome `BANCO` e guardar como segredo `SEGREDO_ENTRADA` (32 letras ou mais, sorteadas), `TWILIO_SID`, `TWILIO_TOKEN` e `TWILIO_REMETENTE`.
+3. No app, montar com `EXPO_PUBLIC_SERVIDOR=https://endereço-do-site`.
+
+As chaves ficam só na Cloudflare. Limites: 5 códigos por hora por celular, 10 por origem e 200 por dia no total.
+Testes: `npm test` em `site/`. No computador, a mensagem aparece no terminal.

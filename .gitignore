@@ -6,3 +6,6 @@ out/
 animacoes/output/
 *.tsbuildinfo
 .env*.local
+
+# Cloudflare no computador
+.wrangler/

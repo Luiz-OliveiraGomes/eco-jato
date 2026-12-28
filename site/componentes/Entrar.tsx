@@ -63,6 +63,7 @@ function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
   const { celular, pedido } = useEntrada();
   const [codigo, setCodigo] = useState('');
   const [falta, setFalta] = useState(0);
+  const [falha, setFalha] = useState('');
   useEffect(() => {
     if (!pedido) return setCodigo('');
     const contar = () => setFalta(Math.max(0, Math.ceil((Date.parse(pedido.reenviarEm) - Date.now()) / 1000)));
@@ -73,7 +74,7 @@ function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
   return (
     <Etapa ativa={ativa} recuar={recuar} titulo="Qual é o código?" apoio={`Enviado para o número com final ${celular.slice(-4)}.`} botao="Confirmar" pode={codigo.length === 6}
       enviar={() => confirmarCodigo(codigo).catch((e) => { setCodigo(''); throw e; })}
-      depois={falta ? <p className="espera">Outro código em {falta} s</p> : <button type="button" className="texto-botao" onClick={() => { setCodigo(''); void pedirCodigo().catch(() => undefined); }}>Mandar outro código</button>}>
+      depois={<>{falta ? <p className="espera">Outro código em {falta} s</p> : <button type="button" className="texto-botao" onClick={() => { setCodigo(''); setFalha(''); pedirCodigo().catch((e) => setFalha(mensagemDe(e))); }}>Mandar outro código</button>}{falha && <p className="erro" role="alert">{falha}</p>}</>}>
       <Campo rotulo="Código de 6 números" valor={codigo} mudar={(t) => setCodigo(soNumeros(t, 6))} tipo="codigo" completar="one-time-code" ativa={ativa} />
     </Etapa>
   );

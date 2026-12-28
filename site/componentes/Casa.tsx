@@ -36,7 +36,7 @@ export function Casa() {
           <Campo rotulo="Como você chama?" value={nome} aoMudar={setNome} maxLength={40} /><Falha erro={falha} />
           {nome.trim() !== m.apelido && nome.trim() && <button type="button" className="botao vazado" onClick={() => void salvar()}>Salvar nome</button>}
           <h3>Histórico</h3>
-          <ul className="ajudas">{historico.map((p) => <li key={p.id}><Link href={`/pedidos/${p.id}`}><b>{nomeDoDia(p.horario.data, new Date())}</b><span>{textoDaSituacao[p.situacao].titulo}</span></Link></li>)}</ul>
+          <ul className="ajudas">{historico.map((p) => <li key={p.id}><Link href={`/pedidos/ver?id=${p.id}`}><b>{nomeDoDia(p.horario.data, new Date())}</b><span>{textoDaSituacao[p.situacao].titulo}</span></Link></li>)}</ul>
         </>)}
       </Folha>
     </Pagina>
