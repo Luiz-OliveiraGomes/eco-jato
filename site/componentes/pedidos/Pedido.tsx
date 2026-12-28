@@ -22,7 +22,8 @@ import { Aviso, Campo, Escolha, Espera, Falha, Folha } from '../Campos';
 import { Icone } from '../Icone';
 import { Pagina } from '../Pagina';
 import { LinhaDaPeca, Miniatura } from '../Pecas';
-import { Monograma, Nota, Pessoas } from '../Pessoas';
+import { Monograma, Nota } from '../Perto';
+import { Pessoas } from '../Pessoas';
 import { Andamento } from './Pedidos';
 
 type Aberta = null | 'cancelar' | 'remarcar' | 'ajuda' | 'avaliar' | 'trocar';

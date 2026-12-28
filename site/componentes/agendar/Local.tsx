@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { buscarEndereco } from '@/dados/cep';
 import { consultarCep, formatarCep, trocarCep } from '@/dominio/area';
 import { acharBairro } from '@/parceiros/dominio/regras';
+import { escolherPessoa } from '~/estado/pedido';
 import { useRascunho } from '~/estado/rascunho';
 import { Aviso, Espera } from '../Campos';
-import { Mapa } from '../Mapa';
+import { MapaDePerto } from '../Perto';
 
 export function Local() {
-  const { rascunho: r, alterar } = useRascunho();
+  const { rascunho: r, escolha, alterar } = useRascunho();
   const { cep, rua, bairro, cidade } = r.endereco;
   const area = consultarCep(cep).estado;
   const dentro = area === 'atende' || area === 'confirmar';
@@ -27,7 +28,7 @@ export function Local() {
     });
     return () => { valendo = false; };
   }, [procurar, cep, de, alterar]);
-  const ponto = bairro ? acharBairro(bairro, cidade) : null;
+  const ponto = (bairro && acharBairro(bairro, cidade)) || null;
   return (
     <div className="local">
       <label className="campo-cep"><span className="so-leitor">CEP</span>
@@ -41,7 +42,7 @@ export function Local() {
         {dentro && (rua || bairro) && <p className="achado"><b>{rua || bairro}</b><span>{[rua && bairro, cidade].filter(Boolean).join(', ')}</span></p>}
         {area === 'confirmar' && <Aviso>Neste CEP a gente ainda confirma se consegue ir.</Aviso>}
       </div>
-      <Mapa foco={ponto} zoom={ponto ? 2.8 : 1.2} rotulo="Mapa de Natal">{ponto && <g transform={`translate(${ponto.x} ${ponto.y})`} className="alfinete"><circle r={30} /><circle r={10} /></g>}</Mapa>
+      <MapaDePerto casa={ponto} zoom={ponto ? 1.6 : 1.2} pecas={r.pecas} escolhida={escolha?.modo === 'escolhido' ? escolha.parceiroId : undefined} aoEscolher={escolherPessoa} />
     </div>
   );
 }

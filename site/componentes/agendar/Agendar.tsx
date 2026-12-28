@@ -7,10 +7,9 @@ import { descreverPeca, faltaEscolher, tiposDePeca } from '@/dominio/catalogo';
 import { ErroApp } from '@/dominio/erro';
 import { perderHorario, validarContato } from '@/dominio/rascunho';
 import type { Contato as TipoContato, Endereco, TipoPeca } from '@/dominio/tipos';
-import type { Profissional } from '@/parceiros/dominio/busca';
 import { bairros } from '@/parceiros/dados/bairros';
 import { acharBairro } from '@/parceiros/dominio/regras';
-import { chaveDe, diasDaEscolha, enviarPedido, escolhaServe, horarioAindaLivre, juntarPeca, nomeDoPasso, ondeDe, passoQueFalta, passos, useTemQuemAtenda, useValor, type Passo } from '~/estado/pedido';
+import { chaveDe, diasDaEscolha, enviarPedido, escolhaServe, escolherPessoa, horarioAindaLivre, juntarPeca, nomeDoPasso, ondeDe, passoQueFalta, passos, useTemQuemAtenda, useValor, type Passo } from '~/estado/pedido';
 import { usePronto } from '~/estado/pronto';
 import { useRascunho } from '~/estado/rascunho';
 import { useSessao } from '~/estado/sessao';
@@ -137,10 +136,6 @@ function Quem() {
   const { rascunho: r, escolha, alterar } = useRascunho();
   const { dados: temAlguem } = useTemQuemAtenda(r);
   const conhecido = !!acharBairro(r.endereco.bairro, r.endereco.cidade);
-  const escolher = (p: Profissional) => {
-    if (escolha?.modo !== 'escolhido' || escolha.parceiroId !== p.id) alterar(perderHorario);
-    useRascunho.setState({ escolha: { modo: 'escolhido', parceiroId: p.id, nome: p.nome, cor: p.cor, especialidades: p.especialidades, x: p.x, y: p.y, alcanceKm: p.alcanceKm } });
-  };
   const eco = () => {
     if (escolha?.modo !== 'eco') alterar(perderHorario);
     useRascunho.setState({ escolha: { modo: 'eco' } });
@@ -160,7 +155,7 @@ function Quem() {
         <span><b>A Eco Jato escolhe</b><span>Você aprova o nome antes da visita</span></span><span className="redondo claro"><Icone nome={escolha?.modo === 'eco' ? 'certo' : 'mais'} /></span>
       </button>
       <h2>Ou escolha você</h2>
-      <Pessoas onde={ondeDe(r)} pecas={r.pecas} escolhida={escolha?.modo === 'escolhido' ? escolha.parceiroId : undefined} aoEscolher={escolher} />
+      <Pessoas onde={ondeDe(r)} pecas={r.pecas} escolhida={escolha?.modo === 'escolhido' ? escolha.parceiroId : undefined} aoEscolher={escolherPessoa} />
     </div>
   );
 }

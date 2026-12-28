@@ -1,46 +1,35 @@
 'use client';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { diaCurto, diasDisponiveis, horaCurta, nomeDoDia, type Dia } from '@/dominio/agenda';
+import { useEffect, useState } from 'react';
+import { diasDaAgenda, diasDisponiveis, horaCurta, nomeDoDia, type Dia } from '@/dominio/agenda';
 import type { Horario } from '@/dominio/tipos';
 import { useRascunho } from '~/estado/rascunho';
-import { Icone } from '../Icone';
+import { Fita, Setas, useFita } from '../Fita';
 
 /** Os dias de atendimento. O horário só fica guardado para o pedido; quem confere se cabe é a etapa de horário. */
 export function Datas() {
   const router = useRouter();
   const [dias, setDias] = useState<Dia[] | null>(null);
-  const [qual, setQual] = useState(0);
+  const [qual, setQual] = useState<string>();
   const [hora, setHora] = useState<Horario | null>(null);
-  const fita = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const d = diasDisponiveis([], 60, new Date(), 14);
+    const d = diasDisponiveis([], 60, new Date(), diasDaAgenda);
     setDias(d);
-    setQual(Math.max(0, d.findIndex((x) => x.janelas.length)));
+    setQual((d.find((x) => x.janelas.length) ?? d[0]).data);
   }, []);
-  const andar = (lado: number) => fita.current?.scrollBy({ left: lado * fita.current.clientWidth * 0.8, behavior: 'smooth' });
+  const dia = dias?.find((d) => d.data === qual);
+  const fita = useFita(dia?.data);
   const seguir = () => {
-    useRascunho.setState({ desejo: hora ?? dias?.[qual]?.janelas[0] ?? null });
+    useRascunho.setState({ desejo: hora ?? dia?.janelas[0] ?? null });
     router.push('/agendar');
   };
-  const dia = dias?.[qual];
   return (
     <section className="datas" aria-label="Escolher o dia da visita">
       <div className="datas-topo">
         <h2>{dia ? `${nomeDoDia(dia.data, new Date())}${hora ? `, ${horaCurta(hora.inicio)}` : ''}` : 'Escolha o dia'}</h2>
-        <button className="redondo claro" onClick={() => andar(-1)} aria-label="Dias anteriores"><Icone nome="esquerda" /></button>
-        <button className="redondo claro" onClick={() => andar(1)} aria-label="Próximos dias"><Icone nome="direita" /></button>
+        <Setas fita={fita} dias={dias} />
       </div>
-      <div className="fita" ref={fita}>
-        {(dias ?? Array.from({ length: 14 }, () => null)).map((d, i) => {
-          const c = d && diaCurto(d.data);
-          return (
-            <button key={d?.data ?? i} disabled={!d?.janelas.length} aria-pressed={!!d && i === qual} aria-label={d ? nomeDoDia(d.data, new Date()) : undefined} onClick={() => { setQual(i); setHora(null); }}>
-              <b>{c?.dia ?? ' '}</b><span>{c?.semana ?? ' '}</span>
-            </button>
-          );
-        })}
-      </div>
+      <Fita fita={fita} dias={dias} escolhido={dia?.data} aoEscolher={(d) => { setQual(d); setHora(null); }} />
       <div className="datas-pe">
         <div className="horas" role="group" aria-label="Horários de chegada">
           {(dia?.janelas ?? []).map((j) => (

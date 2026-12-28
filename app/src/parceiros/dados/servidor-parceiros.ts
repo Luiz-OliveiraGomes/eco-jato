@@ -1,5 +1,5 @@
 import { criarServidorDemo, VISITANTE, type EstadoRede, type ServidorCliente } from '@/dados/servidor-demo';
-import { dataLocal, diasDisponiveis, janelaLivre, somarDias, type Dia } from '@/dominio/agenda';
+import { dataLocal, diasDaAgenda, diasDisponiveis, janelaLivre, somarDias, type Dia } from '@/dominio/agenda';
 import { aplicarAcao, type AcaoEquipe } from '@/dominio/equipe';
 import { ErroApp } from '@/dominio/erro';
 import { orcar, valorDe } from '@/dominio/precos';
@@ -120,8 +120,8 @@ export function criarMundoParceiros(dep: Dependencias) {
       operar((b, c): Dia[] => {
         const onde = acharBairro(o.bairro, o.cidade) ?? bairroPadrao;
         const todos = quemAtende(b, onde, o.pecas).map((q) => diasDoParceiro(q, reservas(b, q.id), duracaoMinutos(o.pecas), c.agora));
-        if (!todos.length) return diasDisponiveis(ocupadas(b), duracaoMinutos(o.pecas), c.agora, 14);
-        return Array.from({ length: 14 }, (_, i) => {
+        if (!todos.length) return diasDisponiveis(ocupadas(b), duracaoMinutos(o.pecas), c.agora, diasDaAgenda);
+        return Array.from({ length: diasDaAgenda }, (_, i) => {
           const janelas = new Map(todos.flatMap((d) => d[i].janelas).map((j) => [j.inicio, j]));
           return { data: somarDias(dataLocal(c.agora), i), janelas: [...janelas.values()].sort((x, y) => x.inicio - y.inicio) };
         });

@@ -1,12 +1,13 @@
 'use client';
 import { useMemo } from 'react';
-import { diasDisponiveis, type Dia } from '@/dominio/agenda';
+import { diasDaAgenda, diasDisponiveis, type Dia } from '@/dominio/agenda';
 import { novaPeca } from '@/dominio/catalogo';
 import { duracaoMinutos } from '@/dominio/estimativa';
 import { ErroApp } from '@/dominio/erro';
-import { faltaFoto, guardarPeca, proximaEtapa } from '@/dominio/rascunho';
+import { faltaFoto, guardarPeca, perderHorario, proximaEtapa } from '@/dominio/rascunho';
 import type { Peca, Pedido, Rascunho, TipoPeca, Valor } from '@/dominio/tipos';
 import { valorDe } from '@/dominio/precos';
+import type { Parceiro } from '@/parceiros/dominio/tipos';
 import { acharBairro, bairroPadrao, naoServePor } from '@/parceiros/dominio/regras';
 import { useConsulta } from './consulta';
 import { useRascunho, type EscolhaFeita } from './rascunho';
@@ -58,4 +59,11 @@ export function juntarPeca(tipo: TipoPeca, mais: Partial<Peca> = {}) {
 /** Repete as peças de um pedido antigo, sem fotos nem manchas daquela vez. */
 export const repetirPecas = (pecas: Peca[]) =>
   pecas.forEach(({ tipo, opcoes, quantidade, movelId, descricao }) => juntarPeca(tipo, { opcoes, quantidade, movelId, descricao: tipo === 'outro' ? descricao : '' }));
-export const diasDeAtendimento = () => diasDisponiveis([], 60, new Date(), 14);
+export const diasDeAtendimento = () => diasDisponiveis([], 60, new Date(), diasDaAgenda);
+
+/** Trocar de pessoa derruba o horário: a agenda é outra. */
+export function escolherPessoa(p: Pick<Parceiro, 'id' | 'nome' | 'cor' | 'especialidades' | 'x' | 'y' | 'alcanceKm'>) {
+  const { escolha, alterar } = useRascunho.getState();
+  if (escolha?.modo !== 'escolhido' || escolha.parceiroId !== p.id) alterar(perderHorario);
+  useRascunho.setState({ escolha: { modo: 'escolhido', parceiroId: p.id, nome: p.nome, cor: p.cor, especialidades: p.especialidades, x: p.x, y: p.y, alcanceKm: p.alcanceKm } });
+}

@@ -1,4 +1,4 @@
-import { dataLocal, diasDisponiveis, janelaLivre, ocupacaoDe, somarDias, type Dia } from '@/dominio/agenda';
+import { dataLocal, diasDaAgenda, diasDisponiveis, janelaLivre, ocupacaoDe, somarDias, type Dia } from '@/dominio/agenda';
 import { decidirDivergencia, responderDivergencia } from '@/dominio/divergencia';
 import { aplicarAcao, type AcaoEquipe } from '@/dominio/equipe';
 import { ErroApp } from '@/dominio/erro';
@@ -161,7 +161,7 @@ export function criarServidorDemo(dep: Dependencias) {
   };
 
   const cliente: ServidorCliente = {
-    dias: (duracao, remarcando) => operar((b) => diasDisponiveis(ocupadas(b, remarcando), duracao, dep.agora(), 14)),
+    dias: (duracao, remarcando) => operar((b) => diasDisponiveis(ocupadas(b, remarcando), duracao, dep.agora(), diasDaAgenda)),
     horarioLivre: (h, duracao) => operar((b) => janelaLivre(h, ocupadas(b), duracao, dep.agora())),
     enviar: (r) =>
       operar((b) => {

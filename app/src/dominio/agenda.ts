@@ -38,6 +38,9 @@ export function janelasDoDia(data: string, ocupadas: Ocupacao[], duracaoMin: num
 export const janelaLivre = (h: Horario, ocupadas: Ocupacao[], duracaoMin: number, agora: Date) =>
   janelasDoDia(h.data, ocupadas, duracaoMin, agora).some((j) => j.inicio === h.inicio);
 
+/** Até quantos dias à frente se marca: seis semanas. */
+export const diasDaAgenda = 42;
+
 export type Dia = { data: string; janelas: Horario[] };
 export function diasDisponiveis(ocupadas: Ocupacao[], duracaoMin: number, agora: Date, quantos: number): Dia[] {
   return Array.from({ length: quantos }, (_, i) => {

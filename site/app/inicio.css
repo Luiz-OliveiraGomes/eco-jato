@@ -96,7 +96,7 @@
 
 /* Área */
 .area { display: grid; grid-template-columns: 1fr 1.35fr; min-height: 620px; }
-.area .mapa { grid-column: 2; grid-row: 1; }
+.area .de-perto { grid-column: 2; grid-row: 1; }
 .area-texto { grid-column: 1; grid-row: 1; padding: clamp(26px, 4.6vw, 68px) 26px 34px; display: flex; flex-direction: column; }
 .area-resposta { min-height: 132px; margin-top: 22px; display: grid; gap: 18px; align-content: start; justify-items: start; font-size: 1.15rem; }
 

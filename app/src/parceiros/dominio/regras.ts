@@ -1,4 +1,4 @@
-import { janelasDoDia, ocupacaoDe, somarDias, dataLocal, type Dia } from '@/dominio/agenda';
+import { diasDaAgenda, janelasDoDia, ocupacaoDe, somarDias, dataLocal, type Dia } from '@/dominio/agenda';
 import type { Horario, Ocupacao, Peca, Pedido } from '@/dominio/tipos';
 import { bairros, mundo, type Bairro } from '../dados/bairros';
 import type { Atribuicao, Condicoes, Parceiro } from './tipos';
@@ -50,7 +50,7 @@ const diaDaSemana = (data: string) => {
   const [a, m, d] = data.split('-').map(Number);
   return new Date(a, m - 1, d).getDay();
 };
-export function diasDoParceiro(p: Parceiro, reservas: Ocupacao[], duracaoMin: number, agora: Date, quantos = 14): Dia[] {
+export function diasDoParceiro(p: Parceiro, reservas: Ocupacao[], duracaoMin: number, agora: Date, quantos = diasDaAgenda): Dia[] {
   const d = p.disponibilidade;
   return Array.from({ length: quantos }, (_, i) => {
     const data = somarDias(dataLocal(agora), i);
