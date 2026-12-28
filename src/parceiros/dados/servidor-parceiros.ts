@@ -1,5 +1,5 @@
-import { criarServidorDemo, type EstadoRede, type ServidorCliente } from '@/dados/servidor-demo';
-import { dataLocal, somarDias, type Dia } from '@/dominio/agenda';
+import { criarServidorDemo, VISITANTE, type EstadoRede, type ServidorCliente } from '@/dados/servidor-demo';
+import { dataLocal, diasDisponiveis, janelaLivre, somarDias, type Dia } from '@/dominio/agenda';
 import { aplicarAcao, type AcaoEquipe } from '@/dominio/equipe';
 import { ErroApp } from '@/dominio/erro';
 import { duracaoMinutos } from '@/dominio/estimativa';
@@ -7,6 +7,10 @@ import { diasDeFoto } from '@/dominio/fotos';
 import { proximaEtapa } from '@/dominio/rascunho';
 import { encerrado, mudarSituacao, podeRemarcar } from '@/dominio/situacao';
 import type { Horario, Peca, Pedido, Rascunho } from '@/dominio/tipos';
+import { acertar, avisarCobranca, comFinanceiro, liberarIda, pagamentoDoCliente, type AvisoDoProvedor } from '@/financeiro/cobranca';
+import { pedirResgate, responderResgate } from '@/financeiro/resgate';
+import { carteiraDe, contaEcoJato } from '@/financeiro/saldos';
+import { financeiroVazio, type EstadoResgate, type Financeiro } from '@/financeiro/tipos';
 import type { Profissional } from '../dominio/busca';
 import {
   aceitarConvite, acharParceiro, anotar, atribuicaoDe, buscarOutro, candidatos, conviteAberto, convidar, encerrarAtribuicao, estaLivre,
@@ -15,9 +19,13 @@ import {
 import { condicoesAtuais, ganhosDe } from '../dominio/ganhos';
 import { acharBairro, bairroPadrao, cobre, diasDoParceiro, distanciaKm, fazTudo, precoDasPecas, proximaDoCadastro, recebeConvites, reservasDe } from '../dominio/regras';
 import type { Atribuicao, Convite, DecisaoOcorrencia, Escolha, Mundo, Parceiro, SituacaoCadastro, Vez } from '../dominio/tipos';
-import { sementeParceiros } from './semente';
 
-type Dependencias = { ler(): Promise<string | null>; guardar(v: string): Promise<void>; agora(): Date; novoId(): string; rede(): EstadoRede; espera: number };
+type Dependencias = {
+  ler(): Promise<string | null>; guardar(v: string): Promise<void>; agora(): Date; novoId(): string; rede(): EstadoRede; espera: number;
+  inicial(): Mundo; cliente?: () => string; preparar?: (b: Mundo) => Promise<Mundo>;
+  /** Financeiro de um banco que ainda não tinha um. */
+  financeiro?: () => Financeiro;
+};
 export type Onde = { bairro: string; cidade: string; pecas: Peca[] };
 /** O que o cliente acompanha: nada sobre a conta do parceiro. */
 export type Acompanhamento = {
@@ -35,15 +43,20 @@ const ajusteDe: Record<Exclude<DecisaoOcorrencia, 'sem_mudanca'>, [parte: number
 };
 
 /**
- * SIMULAÇÃO LOCAL, em um banco separado do app atual. As separações de acesso
- * daqui mostram a regra, mas só um servidor de verdade consegue garanti-la.
+ * SIMULAÇÃO LOCAL de um servidor, com a equipe própria e os parceiros no mesmo banco. As separações
+ * de acesso daqui mostram a regra, mas só um servidor de verdade consegue garanti-la.
  */
 export function criarMundoParceiros(dep: Dependencias) {
   const base = criarServidorDemo({
-    ...dep, semear: true, inicial: () => sementeParceiros(dep.agora()),
+    ...dep,
+    preparar: async (b) => {
+      const m = comFinanceiro(b as Mundo, dep.financeiro ?? financeiroVazio);
+      return dep.preparar ? dep.preparar(m) : m;
+    },
+    depois: (b) => acertar(b as Mundo, dep.agora().toISOString()),
     daEquipe: (b, p) => !(b as Mundo).rede.atribuicoes[p.id],
   });
-  const { achar, trocar, em } = base.interno;
+  const { achar, trocar, em, ocupadas } = base.interno;
   const ctx = (): Contexto => ({ agora: dep.agora(), novoId: dep.novoId });
   const operar = <T,>(acao: (b: Mundo, c: Contexto) => T) =>
     base.interno.operar((b) => {
@@ -81,7 +94,11 @@ export function criarMundoParceiros(dep: Dependencias) {
     return comValor;
   };
 
+  const quemAtende = (b: Mundo, onde: { x: number; y: number }, pecas: Peca[]) => b.rede.parceiros.filter((q) => recebeConvites(q) && cobre(q, onde) && fazTudo(q, pecas));
+
   const procura = {
+    /** Sem ninguém da rede para o bairro e as peças, quem atende é a equipe própria. */
+    temQuemAtenda: (o: Onde) => operar((b) => quemAtende(b, acharBairro(o.bairro, o.cidade) ?? bairroPadrao, o.pecas).length > 0),
     profissionais: (o: Onde) =>
       operar((b, c) => {
         const onde = acharBairro(o.bairro, o.cidade) ?? bairroPadrao;
@@ -95,13 +112,12 @@ export function criarMundoParceiros(dep: Dependencias) {
       }),
     dias: (id: string, duracao: number, remarcando?: string) =>
       operar((b, c) => diasDoParceiro(acharParceiro(b, id), reservas(b, id, remarcando), duracao, c.agora)),
-    /** Horários em que pelo menos uma pessoa da região atende o pedido. */
+    /** Horários em que pelo menos uma pessoa da região atende. Sem ninguém, os da equipe própria. */
     diasDaEco: (o: Onde) =>
       operar((b, c): Dia[] => {
         const onde = acharBairro(o.bairro, o.cidade) ?? bairroPadrao;
-        const todos = b.rede.parceiros
-          .filter((q) => recebeConvites(q) && cobre(q, onde) && fazTudo(q, o.pecas))
-          .map((q) => diasDoParceiro(q, reservas(b, q.id), duracaoMinutos(o.pecas), c.agora));
+        const todos = quemAtende(b, onde, o.pecas).map((q) => diasDoParceiro(q, reservas(b, q.id), duracaoMinutos(o.pecas), c.agora));
+        if (!todos.length) return diasDisponiveis(ocupadas(b), duracaoMinutos(o.pecas), c.agora, 14);
         return Array.from({ length: 14 }, (_, i) => {
           const janelas = new Map(todos.flatMap((d) => d[i].janelas).map((j) => [j.inicio, j]));
           return { data: somarDias(dataLocal(c.agora), i), janelas: [...janelas.values()].sort((x, y) => x.inicio - y.inicio) };
@@ -112,9 +128,12 @@ export function criarMundoParceiros(dep: Dependencias) {
         const existente = base.interno.jaEnviado(b, r);
         if (existente) return existente;
         if (proximaEtapa(r) !== 'revisao' || !r.horario) throw new ErroApp('PEDIDO_INCOMPLETO');
+        const propria = e.modo === 'eco' && !quemAtende(b, localDo(r), r.pecas).length;
+        if (propria && !janelaLivre(r.horario, ocupadas(b), duracaoMinutos(r.pecas), c.agora)) throw new ErroApp('HORARIO_OCUPADO');
         const antes = b.proximo;
         const novo = base.interno.montar(b, { ...r, horario: r.horario }, { tipo: 'sob_consulta' });
         b.pedidos.push(novo);
+        if (propria) return novo;
         try {
           return chamar(b, novo, e, c);
         } catch (erro) {
@@ -202,17 +221,25 @@ export function criarMundoParceiros(dep: Dependencias) {
       return a?.parceiroId === id && p.situacao !== 'cancelado' ? [servicoDe(p, a)] : [];
     }).sort((x, y) => x.pedido.horario.data.localeCompare(y.pedido.horario.data) || x.pedido.horario.inicio - y.pedido.horario.inicio);
 
+  const dinheiroDe = (b: Mundo, id: string) => {
+    const ganhos = ganhosDe(id, b.pedidos, b.rede, b.financeiro);
+    return { ganhos, carteira: carteiraDe(id, ganhos, b.financeiro) };
+  };
+
   const parceiro = {
     /** Tudo o que as abas do parceiro mostram, em uma consulta. */
-    inicio: (id: string) => operar((b) => ({ eu: acharParceiro(b, id), convites: convitesDe(b, id), servicos: servicosDe(b, id), ganhos: ganhosDe(id, b.pedidos, b.rede) })),
+    inicio: (id: string) => operar((b) => ({ eu: acharParceiro(b, id), convites: convitesDe(b, id), servicos: servicosDe(b, id), ...dinheiroDe(b, id) })),
     todos: () => operar((b) => b.rede.parceiros),
     eu: (id: string) => operar((b) => acharParceiro(b, id)),
-    novo: () =>
+    /** Cadastro de prestador ligado a uma conta, se houver. */
+    daConta: (dono: string) => operar((b) => b.rede.parceiros.find((q) => q.dono === dono) ?? null),
+    /** Uma conta tem um cadastro só. */
+    novo: (dono = '') =>
       operar((b) => {
-        const aberto = b.rede.parceiros.find((q) => q.id.startsWith('novo-') && q.situacao === 'rascunho');
+        const aberto = b.rede.parceiros.find((q) => q.dono === dono);
         if (aberto) return aberto;
         const q: Parceiro = {
-          id: `novo-${dep.novoId()}`, nome: '', sobre: '', cor: b.rede.parceiros.length % 6, bairro: '', x: bairroPadrao.x, y: bairroPadrao.y, alcanceKm: 6,
+          id: `novo-${dep.novoId()}`, dono, nome: '', sobre: '', cor: b.rede.parceiros.length % 6, bairro: '', x: bairroPadrao.x, y: bairroPadrao.y, alcanceKm: 6,
           especialidades: [], equipamentos: [], fator: 1, disponibilidade: { dias: [1, 2, 3, 4, 5], inicio: 480, fim: 1080, bloqueios: [] }, pausado: false,
           situacao: 'rascunho', motivo: null, servicos: 0, resumo: { soma: 0, total: 0 }, avaliacoes: [], portfolio: [],
           indicadores: { convites: 0, aceitos: 0, visitas: 0, pontuais: 0, retornos: 0 },
@@ -290,11 +317,28 @@ export function criarMundoParceiros(dep: Dependencias) {
         if (b.rede.ocorrencias.some((o) => o.pedidoId === pedidoId && o.tipo === 'repasse' && !o.decisao)) return;
         b.rede.ocorrencias.push({ id: dep.novoId(), tipo: 'repasse', pedidoId, parceiroId: id, texto, em: em(), decisao: null });
       }),
-    ganhos: (id: string) => operar((b) => ganhosDe(id, b.pedidos, b.rede)),
+    ganhos: (id: string) => operar((b) => dinheiroDe(b, id).ganhos),
+    carteira: (id: string) => operar((b) => dinheiroDe(b, id).carteira),
+    /** O que aparece logo depois de encerrar a visita. */
+    conclusao: (id: string, pedidoId: string) =>
+      operar((b) => {
+        const { p } = meu(b, id, pedidoId);
+        const { ganhos, carteira } = dinheiroDe(b, id);
+        return { pedido: { numero: p.numero, pecas: p.pecas, situacao: p.situacao }, ganho: ganhos.find((g) => g.id === pedidoId) ?? null, disponivel: carteira.saldos.disponivel };
+      }),
+    /** `chave` nasce na tela de revisão: repetir depois de uma queda devolve o mesmo resgate. */
+    resgatar: (id: string, chave: string, centavos: number) => operar((b) => pedirResgate(b.financeiro, { parceiroId: id, chave, centavos, id: dep.novoId(), agora: em() })),
+    resgate: (id: string, resgateId: string) =>
+      operar((b) => {
+        const r = b.financeiro.resgates.find((x) => (x.id === resgateId || x.chave === resgateId) && x.parceiroId === id);
+        if (!r) throw new ErroApp('NAO_ENCONTRADO');
+        return r;
+      }),
   };
 
   const gestaoParceiros = {
-    painel: () => operar((b) => ({ rede: b.rede, pedidos: b.pedidos.filter((p) => b.rede.atribuicoes[p.id]) })),
+    painel: () => operar((b) => ({ rede: b.rede, pedidos: b.pedidos.filter((p) => b.rede.atribuicoes[p.id]), financeiro: b.financeiro })),
+    contaEcoJato: () => operar((b) => contaEcoJato(b)),
     candidatos: (pedidoId: string) => operar((b, c) => candidatos(b, achar(b, pedidoId), c)),
     decidirCadastro: (id: string, situacao: Extract<SituacaoCadastro, 'aprovado' | 'ajustes' | 'recusado' | 'suspenso'>, motivo: string | null = null) =>
       operar((b, c) => {
@@ -331,13 +375,14 @@ export function criarMundoParceiros(dep: Dependencias) {
         convidar(b, p, q, c, 'gestao');
       }),
     mudarComissao: (pct: number) => operar((b) => void (b.rede.comissaoPct = Math.min(50, Math.max(0, pct)))),
-    pagar: (pedidoId: string) =>
+    /** Só a ida de visita perdida depende da gestão. Serviço feito libera quando o pagamento do cliente é liberado. */
+    liberarIda: (pedidoId: string) =>
       operar((b) => {
         const p = achar(b, pedidoId);
         const a = atribuicaoDe(b, pedidoId);
-        if (!['concluido', 'nao_realizado'].includes(p.situacao)) throw new ErroApp('MUDANCA_NAO_PERMITIDA');
+        if (p.situacao !== 'nao_realizado' || !a.parceiroId || a.pago) throw new ErroApp('MUDANCA_NAO_PERMITIDA');
         if (b.rede.ocorrencias.some((o) => o.pedidoId === pedidoId && !o.decisao && o.tipo !== 'duvida')) throw new ErroApp('REVISAO_PENDENTE');
-        a.pago = true;
+        liberarIda(b, p, a.parceiroId, em());
       }),
     decidirOcorrencia: (id: string, decisao: DecisaoOcorrencia) =>
       operar((b) => {
@@ -403,8 +448,32 @@ export function criarMundoParceiros(dep: Dependencias) {
     },
   };
   const gestao: typeof base.gestao = { ...base.gestao, cancelar: (id) => cancelar(id, 'gestao') };
-  const controle = { vencer: () => operar((b, c) => vencerConvites(b, c, true)) };
+  const pagamento = (pedidoId: string) => operar((b) => pagamentoDoCliente(achar(b, pedidoId, true), b.financeiro));
 
-  return { cliente, gestao, equipe: base.equipe, demo: base.demo, procura, parceiro, gestaoParceiros, controle };
+  /** O que um servidor faria ao receber os avisos do provedor de pagamento. Nenhuma tela chama isto. */
+  const provedor = {
+    cobranca: (pedidoId: string, aviso: AvisoDoProvedor) =>
+      operar((b) => {
+        const c = b.financeiro.cobrancas[pedidoId];
+        if (!c) throw new ErroApp('NAO_ENCONTRADO');
+        avisarCobranca(c, aviso, em());
+      }),
+    resgate: (id: string, estado: EstadoResgate) => operar((b) => responderResgate(b.financeiro, id, estado, em())),
+  };
+  const conta = {
+    /** Lê e atualiza o banco sem depender de rede. */
+    abrir: async () => void (await base.interno.carregar()),
+    /** Pedido feito sem conta passa para a conta do mesmo celular, já confirmado por código. */
+    juntarVisitante: (contaId: string, celular: string) =>
+      operar((b) => {
+        const meus = b.pedidos.filter((p) => p.clienteId === VISITANTE && p.contato.celular === celular);
+        const moveis = new Set(meus.flatMap((p) => p.pecas.map((x) => x.movelId)));
+        meus.forEach((p) => { p.clienteId = contaId; });
+        b.moveis.forEach((m) => { if (m.clienteId === VISITANTE && moveis.has(m.id)) m.clienteId = contaId; });
+        return meus.length;
+      }),
+  };
+
+  return { cliente: { ...cliente, pagamento }, gestao, equipe: base.equipe, demo: base.demo, procura, parceiro, gestaoParceiros, provedor, conta, interno: { operar } };
 }
 export type MundoParceiros = ReturnType<typeof criarMundoParceiros>;

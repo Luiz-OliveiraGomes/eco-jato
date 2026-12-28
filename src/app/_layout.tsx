@@ -9,7 +9,7 @@ import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
-import { apagarArquivos, servidor } from '@/estado/demo';
+import { apagarArquivos, servidor } from '@/estado/servidor';
 import '@/parceiros/estado/mundo';
 import { Abertura } from '@/recursos/Abertura';
 import { useCores } from '@/ui';

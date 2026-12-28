@@ -34,7 +34,7 @@ export function lerReais(texto: string): number | null {
 
 export const textoDoValor = (v: Valor) => (v.tipo === 'definido' ? formatarReais(v.centavos) : 'Sob consulta');
 
-/** FICTÍCIO: só aparece quando ligado no painel de demonstração. */
+/** FICTÍCIO: só os testes usam. */
 export const tabelaDeExemplo: TabelaPrecos = {
   origem: 'exemplo',
   precos: {

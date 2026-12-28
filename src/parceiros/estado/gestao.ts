@@ -1,11 +1,10 @@
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { daGestaoComum, pendencias } from '../dominio/painel';
-import { parceiros, useParceiros } from './mundo';
+import { parceiros } from './mundo';
 
-/** Desligado, devolve a lista como veio. */
+/** Pedido que está com parceiro aparece na tela de parceiros. */
 export async function semParceiros(pedidos: Pedido[]): Promise<Pedido[]> {
-  if (!useParceiros.getState().ligado) return pedidos;
   return daGestaoComum((await parceiros.gestaoParceiros.painel()).rede, pedidos);
 }
 export function usePainel() {

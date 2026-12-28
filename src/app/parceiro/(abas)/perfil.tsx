@@ -7,7 +7,6 @@ import { diasDaSemana, nomeDaSituacao } from '@/parceiros/dominio/nomes';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Estrelas, Nota } from '@/parceiros/ui/Nota';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Cartao, Divisor, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function PerfilDoParceiro() {
@@ -20,7 +19,7 @@ export default function PerfilDoParceiro() {
   const numero = (valor: string, nome: string) => <View accessible accessibilityLabel={`${nome}: ${valor}`} style={{ flex: 1 }}><Texto tipo="secao">{valor}</Texto><Texto tipo="apoio" cor="suave">{nome}</Texto></View>;
   return (
     <Tela
-      aba direita={<SeloDemo />}
+      aba
       palco={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g }}>
           <Monograma nome={eu.nome} cor={eu.cor} lado={76} />

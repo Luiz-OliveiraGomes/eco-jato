@@ -1,4 +1,3 @@
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
@@ -7,9 +6,9 @@ import { textoDoPrazo } from '@/parceiros/dominio/nomes';
 import { descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
+import { useParceiroAtual } from '@/estado/sessao';
 import { acharBairro, bairroPadrao, custos, textoKm } from '@/parceiros/dominio/regras';
-import { parceiros, useParceiros } from '@/parceiros/estado/mundo';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
+import { parceiros } from '@/parceiros/estado/mundo';
 import { Combinados, Conta } from '@/parceiros/ui/Conta';
 import { Folha } from '@/parceiros/ui/Folha';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
@@ -19,9 +18,9 @@ import { Aviso, Botao, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazi
 
 const motivos = ['Já tenho compromisso', 'Fica longe', 'O valor não compensa', 'Não faço esta peça', 'Outro motivo'];
 
-function Convite() {
+export default function Convite() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const eu = useParceiros((s) => s.eu);
+  const eu = useParceiroAtual();
   const { dados, erro, recarregar } = useConsulta(async () => {
     const { eu: pessoa, convites, servicos } = await parceiros.parceiro.inicio(eu);
     return { pessoa, visto: convites.find((c) => c.pedido.id === id) ?? null, servico: servicos.find((s) => s.pedido.id === id) ?? null };
@@ -37,7 +36,7 @@ function Convite() {
   if (!dados.visto) {
     const s = dados.servico;
     return (
-      <Tela voltar direita={<SeloDemo />}>
+      <Tela voltar>
         <Vazio
           titulo={s ? 'Você aceitou' : 'Convite encerrado'} apoio={s ? (s.atribuicao.vez === 'confirmado' ? 'A visita está confirmada.' : 'O endereço aparece quando a visita for confirmada.') : 'Respondido, vencido ou retirado.'}
           acao={{ titulo: s ? 'Abrir visita' : 'Voltar', onPress: () => (s ? router.replace(`/parceiro/visita/${id}` as Href) : router.dismissTo('/parceiro' as Href)) }}>
@@ -140,4 +139,3 @@ function Convite() {
     </Tela>
   );
 }
-export default soComParceiros(Convite);

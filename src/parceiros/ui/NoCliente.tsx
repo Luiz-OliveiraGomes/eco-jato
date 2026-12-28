@@ -11,15 +11,14 @@ import { parceiros, useParceiros } from '../estado/mundo';
 import { MiniMapa } from './MiniMapa';
 import { Monograma } from './Monograma';
 import { Estrelas, Nota } from './Nota';
-import { useOnde } from '../estado/pedido';
+import { useRascunho } from '@/estado/rascunho';
+import { useOnde, useTemQuemAtenda } from '../estado/pedido';
 
 /** Entrada do mapa na tela inicial. */
 export function PertoDeVoce() {
   const cores = useCores();
-  const ligado = useParceiros((s) => s.ligado);
   const { escolha, escolher } = useParceiros();
   const { onde } = useOnde();
-  if (!ligado) return null;
   const pessoa = escolha?.modo === 'escolhido' ? escolha : null;
   return (
     <Entra ordem={3}>
@@ -42,18 +41,14 @@ export function PertoDeVoce() {
     </Entra>
   );
 }
-export function LinhaQueroSerParceiro() {
-  if (!useParceiros((s) => s.ligado)) return null;
-  return <Cartao><Linha testID="quero-prestar" icone="hand-coin-outline" titulo="Quero prestar serviços" apoio="Faça seu cadastro" onPress={() => router.push('/parceiro/cadastro' as Href)} /></Cartao>;
-}
 /** Quem foi escolhido, na revisão do pedido. */
 export function LinhaDoEscolhido({ aoTocar }: { aoTocar: () => void }) {
-  const { ligado, escolha } = useParceiros();
-  if (!ligado) return null;
+  const escolha = useParceiros((s) => s.escolha);
+  const { dados: temAlguem } = useTemQuemAtenda(useRascunho((s) => s.rascunho));
   const pessoa = escolha?.modo === 'escolhido' ? escolha : null;
   return (
     <>
-      <Linha testID="alterar-quem" icone="account-hard-hat-outline" titulo={pessoa?.nome ?? 'A Eco Jato escolhe'} apoio={pessoa ? 'Recebe um convite e confirma' : 'Você aprova o nome antes'} onPress={aoTocar} direita={<Icone nome="pencil-outline" cor="acao" />} />
+      <Linha testID="alterar-quem" icone="account-hard-hat-outline" titulo={pessoa?.nome ?? (temAlguem === false ? 'Equipe da Eco Jato' : 'A Eco Jato escolhe')} apoio={pessoa ? 'Recebe um convite e confirma' : temAlguem === false ? 'Você aprova o valor antes' : 'Você aprova o nome antes'} onPress={aoTocar} direita={<Icone nome="pencil-outline" cor="acao" />} />
       <Divisor />
     </>
   );
@@ -82,15 +77,14 @@ const apoios: Partial<Record<Acompanhamento['vez'], string>> = {
   gestao_confirmar: 'Falta a Eco Jato confirmar a visita.', gestao_distribuir: 'A Eco Jato está cuidando disso.',
 };
 
-/** Parte do parceiro dentro do pedido. Pedido sem parceiro, ou opção desligada, não mostra nada. */
+/** Parte do parceiro dentro do pedido. Pedido da equipe própria não mostra nada. */
 export function ParceiroNoPedido({ pedido, aoMudar }: { pedido: Pedido; aoMudar: () => void }) {
-  const ligado = useParceiros((s) => s.ligado);
-  const { dados: a, carregando, recarregar } = useConsulta(async () => (ligado ? parceiros.procura.acompanhar(pedido.id) : null), `${ligado}${pedido.id}${pedido.situacao}${pedido.horario.data}${pedido.horario.inicio}`);
+  const { dados: a, carregando, recarregar } = useConsulta(() => parceiros.procura.acompanhar(pedido.id), `${pedido.id}${pedido.situacao}${pedido.horario.data}${pedido.horario.inicio}`);
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [falha, setFalha] = useState<unknown>(null);
   const [historia, setHistoria] = useState(false);
-  if (ligado && carregando && !a) return <Esqueleto altura={140} />;
-  if (!ligado || !a || pedido.situacao === 'cancelado') return null;
+  if (carregando && a === undefined) return <Esqueleto altura={140} />;
+  if (!a || pedido.situacao === 'cancelado') return null;
   const agir = async (nome: string, acao: () => Promise<unknown>) => {
     if (ocupado) return;
     setOcupado(nome);

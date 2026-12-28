@@ -5,7 +5,6 @@ import { formatarCelular, soNumeros } from '@/dominio/area';
 import { validarContato } from '@/dominio/rascunho';
 import type { Contato, Endereco } from '@/dominio/tipos';
 import { useRascunho } from '@/estado/rascunho';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, passos } from '@/recursos/pedir';
 import { Botao, Campo, Tela, espaco } from '@/ui';
 
@@ -28,7 +27,6 @@ export default function QuemRecebe() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       passo={de === 'conta' ? undefined : { atual: passos.contato, total: passos.total }}
       titulo="Quem recebe?"
       rodape={<Botao testID="continuar-contato" titulo={de === 'conta' ? 'Salvar' : de === 'revisao' ? 'Voltar à revisão' : 'Continuar'} onPress={seguir} />}>

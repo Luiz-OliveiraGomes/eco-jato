@@ -1,5 +1,4 @@
 import { Tabs } from 'expo-router/js-tabs';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { BarraAbas, type Aba } from '@/recursos/BarraAbas';
 import { useCores } from '@/ui';
@@ -10,7 +9,7 @@ const itens: Aba[] = [
   { nome: 'ganhos', titulo: 'Ganhos', icone: 'wallet-outline', ativo: 'wallet' },
   { nome: 'perfil', titulo: 'Perfil', icone: 'account-outline', ativo: 'account' },
 ];
-function Abas() {
+export default function Abas() {
   const cores = useCores();
   const { dados } = useMeuTrabalho();
   const comAviso = itens.map((a) => (a.nome === 'index' ? { ...a, aviso: dados?.convites.length } : a));
@@ -20,4 +19,3 @@ function Abas() {
     </Tabs>
   );
 }
-export default soComParceiros(Abas);

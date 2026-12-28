@@ -9,15 +9,13 @@ import { formatarReais, lerReais, textoDoValor } from '@/dominio/estimativa';
 import { podeMudar } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { Miniaturas } from '@/recursos/Miniaturas';
-import { useTextoDaSituacao } from '@/parceiros/estado/textos';
-import { SeloDemo } from '@/recursos/SeloDemo';
+import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
 import { nomeDoAssunto } from '@/recursos/assuntos';
 import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function PedidoNaGestao() {
-  const textos = useTextoDaSituacao();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dados: p, erro, recarregar } = useConsulta(async () => (await servidor.gestao.pedidos()).find((x) => x.id === id) ?? null, id);
   const [ocupado, setOcupado] = useState<string | null>(null);
@@ -54,7 +52,6 @@ export default function PedidoNaGestao() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       titulo={textos[p.situacao].titulo}
       rodape={
         revisar ? (

@@ -17,9 +17,18 @@ test('percurso inteiro: do pedido ao dinheiro do parceiro', async () => {
   await m.procura.avaliar(id, { nota: 5, marcas: ['Pontual'], texto: '' });
   await expect(m.procura.avaliar(id, { nota: 1, marcas: [], texto: '' })).rejects.toMatchObject({ codigo: 'MUDANCA_NAO_PERMITIDA' });
   const g = (await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)!;
-  expect(g).toMatchObject({ estado: 'a_receber', bruto: 22000, comissao: 4400, repasse: 17600 });
-  await m.gestaoParceiros.pagar(id);
-  expect((await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)!.estado).toBe('pago');
+  expect(g).toMatchObject({ estado: 'previsto', bruto: 22000, comissao: 4400, repasse: 17600 });
+  const estado = async () => (await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)!.estado;
+  const saldo = async () => (await m.parceiro.carteira('lia')).saldos.disponivel;
+  const antes = await saldo();
+  await m.provedor.cobranca(id, { tipo: 'recebida', meio: 'pix', tarifa: 199, previstaPara: '2026-12-30' });
+  expect(await estado()).toBe('a_receber');
+  expect(await saldo()).toBe(antes);
+  // O aviso pode chegar repetido: o repasse entra uma vez.
+  await m.provedor.cobranca(id, { tipo: 'liberada' });
+  await m.provedor.cobranca(id, { tipo: 'liberada' });
+  expect(await estado()).toBe('disponivel');
+  expect(await saldo()).toBe(antes + 17600);
   const eu = await m.parceiro.eu('lia');
   expect(eu.servicos).toBe(129);
   expect(eu.avaliacoes[0]).toMatchObject({ nota: 5 });
@@ -216,13 +225,15 @@ test('garantia segura o repasse até a gestão decidir e o retorno é pago', asy
   const id = await pedidoConfirmado(m);
   await fazer(m, 'lia', id);
   await m.cliente.pedirAjuda({ pedidoId: id, etapa: 'concluido', assunto: 'Mancha', texto: 'Voltou' });
-  await expect(m.gestaoParceiros.pagar(id)).rejects.toMatchObject({ codigo: 'REVISAO_PENDENTE' });
+  await m.provedor.cobranca(id, { tipo: 'recebida', meio: 'pix', tarifa: 199, previstaPara: null });
+  await m.provedor.cobranca(id, { tipo: 'liberada' });
+  expect((await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)!.estado).toBe('retido');
   const o = (await m.gestaoParceiros.painel()).rede.ocorrencias.find((x) => x.pedidoId === id)!;
   expect(o.tipo).toBe('garantia');
   await m.gestaoParceiros.decidirOcorrencia(o.id, 'retorno_pago');
   const g = (await m.parceiro.ganhos('lia')).filter((x) => x.pedidoId === id);
   expect(g).toHaveLength(2);
-  expect(g.every((x) => x.estado === 'a_receber' && x.repasse > 0)).toBe(true);
+  expect(g.every((x) => x.estado === 'disponivel' && x.repasse > 0)).toBe(true);
 });
 
 test('comissão nova vale só para convites novos', async () => {

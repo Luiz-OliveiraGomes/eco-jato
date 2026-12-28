@@ -7,10 +7,9 @@ import { projetar } from '@/dominio/equipe';
 import { mensagemDe } from '@/dominio/erro';
 import { textoDaSituacao } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { useEquipe } from '@/estado/equipe';
 import { BarraEquipe } from '@/recursos/BarraEquipe';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Cartao, Divisor, Escolha, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
 
 export default function AgendaDaEquipe() {
@@ -29,7 +28,7 @@ export default function AgendaDaEquipe() {
   const lista = doDia && projetar(doDia.pedidos, fila);
 
   return (
-    <Tela voltar titulo="Agenda" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!lista, onRefresh: recarregar }}>
+    <Tela voltar titulo="Agenda" atualizar={{ ocupado: carregando && !!lista, onRefresh: recarregar }}>
       <Escolha itens={dias.map((d) => ({ valor: d, nome: nomeDoDia(d, new Date()).split(',')[0] }))} marcados={[dia]} aoMudar={setDia} />
       {!!erro && (
         <Aviso

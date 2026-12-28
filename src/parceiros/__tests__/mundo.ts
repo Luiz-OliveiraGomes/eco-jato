@@ -1,3 +1,4 @@
+import { sementeParceiros } from '../dados/semente';
 import { criarMundoParceiros } from '../dados/servidor-parceiros';
 import type { EstadoRede } from '@/dados/servidor-demo';
 import { rascunhoPronto, sofa } from '@/dominio/__tests__/exemplos';
@@ -8,12 +9,14 @@ export function preparar() {
   const memoria = new Map<string, string>();
   const rede: { estado: EstadoRede } = { estado: 'normal' };
   const relogio = { agora: new Date(2026, 11, 28, 9, 0) };
+  const quem = { id: 'cliente-demo' };
   let n = 0;
   const abrir = () => criarMundoParceiros({
     guardar: async (v) => void memoria.set('b', v), ler: async () => memoria.get('b') ?? null,
     agora: () => relogio.agora, novoId: () => `id-${++n}`, rede: () => rede.estado, espera: 0,
+    inicial: () => sementeParceiros(relogio.agora), cliente: () => quem.id,
   });
-  return { m: abrir(), abrir, rede, relogio };
+  return { m: abrir(), abrir, rede, relogio, quem, memoria };
 }
 export const emCapimMacio = (mais: Partial<Rascunho> = {}): Rascunho =>
   rascunhoPronto({ pecas: [sofa()], endereco: { ...rascunhoPronto().endereco, bairro: 'Capim Macio' }, ...mais });

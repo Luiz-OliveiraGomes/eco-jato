@@ -7,12 +7,11 @@ import { Animacao } from '@/recursos/Animacao';
 import { Bilhete, Bolhas, Costura, Entra, Pressionavel, Texto, espaco, margem, useCores } from '@/ui';
 
 export default function Enviado() {
-  const { id, numero } = useLocalSearchParams<{ id: string; numero: string }>();
+  const { id, numero, convite } = useLocalSearchParams<{ id: string; numero: string; convite?: string }>();
   const cores = useCores();
   const area = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const [parte, setParte] = useState(0);
-  const parceiros = useParceiros((s) => s.ligado);
   useEffect(() => {
     useParceiros.getState().escolher(null);
     const t = setTimeout(() => setParte(0.125), 1300);
@@ -31,7 +30,7 @@ export default function Enviado() {
       <View style={{ flex: 1, justifyContent: 'center', gap: espaco.gg, width: '100%', maxWidth: 440, alignSelf: 'center' }}>
         <Entra ordem={1}>
           <Texto tipo="titulo" cor="sobrePalco" accessibilityLiveRegion="polite" style={{ textAlign: 'center' }}>Pedido enviado</Texto>
-          <Texto cor="palcoSuave" style={{ textAlign: 'center' }}>{parceiros ? 'O profissional recebeu o convite.' : 'Agora conferimos e enviamos o valor.'}</Texto>
+          <Texto cor="palcoSuave" style={{ textAlign: 'center' }}>{convite ? 'O profissional recebeu o convite.' : 'Agora conferimos e enviamos o valor.'}</Texto>
         </Entra>
         <Entra ordem={3}>
           <Bilhete
@@ -39,7 +38,7 @@ export default function Enviado() {
             canhoto={
               <View style={{ gap: espaco.m }}>
                 <Costura parte={parte} nos={5} rotulo="Primeira de cinco etapas" />
-                <Texto tipo="apoio" cor="suave" style={{ textAlign: 'center' }}>{parceiros ? 'A visita só vale depois da confirmação.' : 'A visita só é confirmada depois do seu aceite.'}</Texto>
+                <Texto tipo="apoio" cor="suave" style={{ textAlign: 'center' }}>{convite ? 'A visita só vale depois da confirmação.' : 'A visita só é confirmada depois do seu aceite.'}</Texto>
               </View>
             }>
             <Animacao nome="enviado" largura={230} descricao="Etiqueta do pedido costurada" />

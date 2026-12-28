@@ -9,13 +9,11 @@ import { diasDaSemana, nomeDaSituacao } from '@/parceiros/dominio/nomes';
 import { porcento } from '@/parceiros/dominio/painel';
 import { precoInicial, reservasDe } from '@/parceiros/dominio/regras';
 import { parceiros } from '@/parceiros/estado/mundo';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { Folha } from '@/parceiros/ui/Folha';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Nota } from '@/parceiros/ui/Nota';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Cartao, Divisor, Escolha, Esqueleto, Linha, Tela, Texto, espaco, raio } from '@/ui';
 
 type Decisao = 'ajustes' | 'recusado' | 'suspenso';
@@ -26,7 +24,7 @@ const motivos: Record<Decisao, string[]> = {
 };
 const titulos: Record<Decisao, string> = { ajustes: 'O que precisa mudar?', recusado: 'Por que não agora?', suspenso: 'Por que suspender?' };
 
-function RevisarCadastro() {
+export default function RevisarCadastro() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dados, erro, recarregar } = useConsulta(async () => {
     const { rede, pedidos } = await parceiros.gestaoParceiros.painel();
@@ -53,7 +51,7 @@ function RevisarCadastro() {
   return (
     <>
       <Tela
-        voltar direita={<SeloDemo />}
+        voltar
         palco={
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g }}>
             <Monograma nome={p.nome} cor={p.cor} lado={72} />
@@ -112,4 +110,3 @@ function RevisarCadastro() {
     </>
   );
 }
-export default soComParceiros(RevisarCadastro);

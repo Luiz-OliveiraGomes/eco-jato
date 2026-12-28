@@ -11,7 +11,6 @@ import { buscar, quantosFiltros, semFiltros, type Profissional, type Resultado }
 import { textoDaNota } from '@/parceiros/dominio/regras';
 import { parceiros, useBusca } from '@/parceiros/estado/mundo';
 import { useOnde } from '@/parceiros/estado/pedido';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { EscolherBairro } from '@/parceiros/ui/EscolherBairro';
 import { FolhaDeFiltros } from '@/parceiros/ui/FolhaDeFiltros';
 import { LinhaProfissional, curto } from '@/parceiros/ui/LinhaProfissional';
@@ -26,7 +25,7 @@ const vazios: Record<NonNullable<Resultado['vazio']>, { titulo: string; apoio: s
   filtros: { titulo: 'Ninguém com estes filtros', apoio: 'Tire um deles para ver mais gente.', acao: 'filtros' },
 };
 
-function Profissionais() {
+export default function Profissionais() {
   const cores = useCores();
   const naFrente = useIsFocused();
   const margens = useSafeAreaInsets();
@@ -148,4 +147,3 @@ function Profissionais() {
     </GestureHandlerRootView>
   );
 }
-export default soComParceiros(Profissionais);

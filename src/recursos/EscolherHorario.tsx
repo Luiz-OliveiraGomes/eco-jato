@@ -4,7 +4,7 @@ import { diaCurto, horaCurta, nomeDoDia, type Dia } from '@/dominio/agenda';
 import { mensagemDe } from '@/dominio/erro';
 import type { Horario } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { Aviso, Esqueleto, Preenche, Pressionavel, Texto, Vazio, espaco, margem, raio, useCores } from '@/ui';
 
 type Props = {

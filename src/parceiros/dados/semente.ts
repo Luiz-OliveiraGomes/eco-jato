@@ -1,6 +1,7 @@
 import { pecaDemo, pedidoDemo, semente } from '@/dados/semente';
 import { dataLocal, somarDias } from '@/dominio/agenda';
 import type { Horario, Peca, Pedido, Situacao, TipoPeca } from '@/dominio/tipos';
+import { financeiroVazio, type Cobranca, type Financeiro } from '@/financeiro/tipos';
 import { acharBairro, calcularCondicoes, distanciaKm, precoDasPecas } from '../dominio/regras';
 import type { Atribuicao, Avaliacao, Mundo, Parceiro, SituacaoCadastro, Trabalho, Vez } from '../dominio/tipos';
 
@@ -61,6 +62,13 @@ export function parceirosDeExemplo(hoje: string): Parceiro[] {
   });
 }
 
+/** Conta, limites e tarifa FICTÍCIOS. Nenhum corresponde a um banco ou provedor. */
+export const financeiroDeExemplo = (): Financeiro => ({
+  ...financeiroVazio(),
+  contas: { lia: { titular: 'Lia Maresia', instituicao: 'Banco Maré', chave: '•••• 1234', verificada: true } },
+  regras: { minimo: 1000, maximo: 500000, tarifa: 0, tarifaPorFora: false },
+});
+
 export function sementeParceiros(agora: Date): Mundo {
   const base = semente(agora);
   const hoje = dataLocal(agora);
@@ -109,10 +117,19 @@ export function sementeParceiros(agora: Date): Mundo {
     criar(1017, 'Vicente', 'Ponta Negra', [sofa('l10', '2')], util(4), 780, 'enviado', 'lia', 'parceiro'),
     criar(1018, 'Clara', 'Regomoleiro', [pecaDemo('l11', 'tapete', { tamanho: 'grande' })], util(3), 780, 'enviado', null, 'gestao_distribuir', { modo: 'eco' }),
   ];
+  const paga = (n: number, liberada: boolean): [string, Cobranca] => {
+    const p = pedidos.find((x) => x.id === `demo-${n}`)!;
+    const em = `${p.horario.data}T15:00:00.000Z`;
+    return [p.id, {
+      id: `cob-${p.id}`, pedidoId: p.id, centavos: p.valor.tipo === 'definido' ? p.valor.centavos : 0, estado: 'recebida', meio: 'pix', tarifa: 199,
+      criadaEm: em, recebidaEm: em, liberadaEm: liberada ? em : null, previstaPara: liberada ? null : util(1), devolvido: 0,
+    }];
+  };
   return {
     ...base,
     pedidos: [...base.pedidos, ...pedidos],
     proximo: 1020,
+    financeiro: { ...financeiroDeExemplo(), cobrancas: Object.fromEntries([paga(1012, true), paga(1013, false), paga(1014, true)]), anteriores: ['demo-1001'] },
     rede: {
       parceiros, atribuicoes, comissaoPct: pct, ajustes: [],
       ocorrencias: [{ id: 'oc-1', tipo: 'garantia', pedidoId: 'demo-1014', parceiroId: 'teo', texto: 'Uma mancha voltou depois de secar.', em: agora.toISOString(), decisao: null }],

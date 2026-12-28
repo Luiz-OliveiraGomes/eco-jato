@@ -3,15 +3,14 @@ import { View } from 'react-native';
 import { descreverPeca } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
-import { SeloDemo } from '@/recursos/SeloDemo';
+import { servidor } from '@/estado/servidor';
 import { Aviso, DesenhoPeca, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';
 
 export default function Casa() {
   const cores = useCores();
   const { dados, erro, carregando, recarregar } = useConsulta(servidor.cliente.moveis);
   return (
-    <Tela aba titulo="Minha Casa" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+    <Tela aba titulo="Minha Casa" atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {!dados && !erro && <><Esqueleto altura={120} /><Esqueleto altura={120} /></>}
       {dados?.length === 0 && (

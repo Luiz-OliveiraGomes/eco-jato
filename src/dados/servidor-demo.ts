@@ -8,7 +8,6 @@ import { duplicadaDe, proximaEtapa } from '@/dominio/rascunho';
 import { encerrado, mudarSituacao, podeRemarcar } from '@/dominio/situacao';
 import { catalogo } from '@/dominio/catalogo';
 import type { Horario, Movel, Ocupacao, Papel, Pedido, Rascunho, Situacao, Valor } from '@/dominio/tipos';
-import { semente } from './semente';
 
 export type EstadoRede = 'normal' | 'sem_rede' | 'resposta_perdida';
 
@@ -45,7 +44,12 @@ export type ControleDemo = {
   limparFotos(): Promise<string[]>;
 };
 
-export type Banco = { pedidos: Pedido[]; bloqueios: Ocupacao[]; moveis: Movel[]; proximo: number };
+export type Banco = {
+  pedidos: Pedido[]; bloqueios: Ocupacao[]; moveis: Movel[]; proximo: number;
+  /** O que já veio de um banco anterior, por origem e id. */
+  importados?: string[];
+};
+export const bancoVazio = (): Banco => ({ pedidos: [], bloqueios: [], moveis: [], proximo: 1001 });
 
 type Dependencias = {
   ler(): Promise<string | null>;
@@ -54,14 +58,19 @@ type Dependencias = {
   novoId(): string;
   rede(): EstadoRede;
   espera: number;
-  semear: boolean;
-  /** Outro mundo de demonstração (parceiros) começa com dados próprios. */
-  inicial?: () => Banco;
+  inicial(): Banco;
+  /** Quem está usando o aparelho como cliente. */
+  cliente?: () => string;
+  /** Roda uma vez, ao abrir o banco, antes de qualquer operação. */
+  preparar?: (b: Banco) => Promise<Banco>;
+  /** Roda depois de cada operação, antes de guardar. */
+  depois?: (b: Banco) => void;
   /** Pedidos que ocupam a equipe própria. Sem isto, todos ocupam. */
   daEquipe?: (b: Banco, p: Pedido) => boolean;
 };
 
-export const CLIENTE_DEMO = 'cliente-demo';
+/** Pedidos feitos sem conta ficam neste aparelho, com este dono. */
+export const VISITANTE = 'cliente-demo';
 
 /**
  * SIMULAÇÃO LOCAL. Imita as respostas de um servidor para testar o app.
@@ -72,10 +81,18 @@ export function criarServidorDemo(dep: Dependencias) {
   let banco: Banco | null = null;
   let fila: Promise<unknown> = Promise.resolve();
   const daEquipe = dep.daEquipe ?? (() => true);
-  const inicial = (): Banco =>
-    dep.inicial ? dep.inicial() : dep.semear ? semente(dep.agora()) : { pedidos: [], bloqueios: [], moveis: [], proximo: 1001 };
+  const eu = () => dep.cliente?.() ?? VISITANTE;
 
-  const carregar = async () => (banco ??= JSON.parse((await dep.ler()) ?? 'null') ?? inicial());
+  const abrir = async (): Promise<Banco> => {
+    const lido: Banco = JSON.parse((await dep.ler()) ?? 'null') ?? dep.inicial();
+    return dep.preparar ? dep.preparar(lido) : lido;
+  };
+  let abrindo: Promise<void> | null = null;
+  /** Abre uma vez só, mesmo com duas chamadas juntas. Se falhar, a próxima tenta de novo. */
+  const carregar = async (): Promise<Banco> => {
+    if (!banco) await (abrindo ??= abrir().then((b) => void (banco ??= b)).finally(() => { abrindo = null; }));
+    return banco!;
+  };
 
   /** Uma operação por vez, para duas pessoas nunca levarem o mesmo horário. */
   function operar<T>(acao: (b: Banco) => T): Promise<T> {
@@ -84,6 +101,7 @@ export function criarServidorDemo(dep: Dependencias) {
       if (dep.rede() === 'sem_rede') throw new ErroApp('SEM_CONEXAO');
       const b = await carregar();
       const resultado = acao(b);
+      dep.depois?.(b);
       await dep.guardar(JSON.stringify(b));
       if (dep.rede() === 'resposta_perdida') throw new ErroApp('SEM_RESPOSTA');
       return structuredClone(resultado);
@@ -101,7 +119,7 @@ export function criarServidorDemo(dep: Dependencias) {
       .map((p) => ocupacaoDe(p.horario, p.duracaoMin)),
   ];
   const achar = (b: Banco, id: string, doCliente = false) => {
-    const p = b.pedidos.find((x) => x.id === id && (!doCliente || x.clienteId === CLIENTE_DEMO));
+    const p = b.pedidos.find((x) => x.id === id && (!doCliente || x.clienteId === eu()));
     if (!p) throw new ErroApp('NAO_ENCONTRADO');
     return p;
   };
@@ -116,7 +134,7 @@ export function criarServidorDemo(dep: Dependencias) {
     id: dep.novoId(),
     numero: `ECO-${b.proximo++}`,
     chave: r.chave,
-    clienteId: CLIENTE_DEMO,
+    clienteId: eu(),
     pecas: r.pecas,
     endereco: r.endereco,
     contato: r.contato,
@@ -151,7 +169,7 @@ export function criarServidorDemo(dep: Dependencias) {
         b.pedidos.push(novo);
         return novo;
       }),
-    pedidos: () => operar((b) => b.pedidos.filter((p) => p.clienteId === CLIENTE_DEMO).reverse()),
+    pedidos: () => operar((b) => b.pedidos.filter((p) => p.clienteId === eu()).reverse()),
     pedido: (id) => operar((b) => achar(b, id, true)),
     cancelar: (id) => mudar(id, 'cancelado', 'cliente'),
     remarcar: (id, h) =>
@@ -168,10 +186,10 @@ export function criarServidorDemo(dep: Dependencias) {
         const p = achar(b, pedidoId, true);
         return trocar(b, { ...p, ajudas: [...p.ajudas, { ...a, id: dep.novoId(), em: em(), respondida: false }] });
       }),
-    moveis: () => operar((b) => b.moveis.filter((m) => m.clienteId === CLIENTE_DEMO)),
+    moveis: () => operar((b) => b.moveis.filter((m) => m.clienteId === eu())),
     renomearMovel: (id, apelido) =>
       operar((b) => {
-        b.moveis = b.moveis.map((m) => (m.id === id && m.clienteId === CLIENTE_DEMO ? { ...m, apelido } : m));
+        b.moveis = b.moveis.map((m) => (m.id === id && m.clienteId === eu() ? { ...m, apelido } : m));
       }),
   };
 
@@ -225,7 +243,8 @@ export function criarServidorDemo(dep: Dependencias) {
   const demo: ControleDemo = {
     ocupar: (h) => operar((b) => void b.bloqueios.push(ocupacaoDe(h, 60))),
     recomecar: async () => {
-      banco = inicial();
+      // O que já foi trazido do banco antigo não volta.
+      banco = { ...dep.inicial(), importados: (await carregar()).importados };
       await dep.guardar(JSON.stringify(banco));
     },
     limparFotos: () =>
@@ -237,7 +256,7 @@ export function criarServidorDemo(dep: Dependencias) {
   };
 
   /** Peças para outro mundo de demonstração montar as próprias operações. */
-  const interno = { operar, achar, trocar, ocupadas, montar, jaEnviado, guardarMoveis, em };
+  const interno = { operar, achar, trocar, ocupadas, montar, jaEnviado, guardarMoveis, em, eu, carregar };
   return { cliente, gestao, equipe, demo, interno };
 }
 export type Servidor = ReturnType<typeof criarServidorDemo>;

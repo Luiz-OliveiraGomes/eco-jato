@@ -8,11 +8,11 @@ import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { textoDoValor } from '@/dominio/estimativa';
 import { faltaFoto, perderHorario, proximaEtapa } from '@/dominio/rascunho';
 import type { Rascunho } from '@/dominio/tipos';
-import { useTabela } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
+import { useSessao } from '@/estado/sessao';
 import { enviarPedido, horarioAindaLivre, useValorDoPedido } from '@/parceiros/estado/pedido';
 import { LinhaDoEscolhido } from '@/parceiros/ui/NoCliente';
-import { SeloDemo } from '@/recursos/SeloDemo';
+import { FolhaDeEntrada } from '@/recursos/Entrada';
 import { passos } from '@/recursos/pedir';
 import { Aviso, Bilhete, Botao, Cartao, Divisor, Icone, Linha, Quadro, Tela, Texto, espaco } from '@/ui';
 
@@ -21,11 +21,12 @@ export default function Revisao() {
   // Depois do envio o rascunho é limpo; a tela segue mostrando o que foi enviado até sair.
   const [enviado, setEnviado] = useState<Rascunho | null>(null);
   const rascunho = enviado ?? atual;
-  const tabela = useTabela();
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
   const [perdeu, setPerdeu] = useState(false);
   const ocupado = useRef(false);
+  const temConta = useSessao((s) => !!s.conta);
+  const [entrando, setEntrando] = useState(false);
   const falta = proximaEtapa(rascunho);
   const valor = useValorDoPedido(rascunho);
   const semFoto = rascunho.pecas.some(faltaFoto);
@@ -35,24 +36,23 @@ export default function Revisao() {
     alterar(perderHorario);
   }, [alterar]);
 
-  // Ao abrir ou voltar, confere se a data continua livre para o tamanho atual do pedido.
-  useFocusEffect(
-    useCallback(() => {
-      const r = useRascunho.getState().rascunho;
-      if (!r.horario) return;
-      setPerdeu(false);
-      // Um envio sem resposta pode ter guardado este mesmo horário para nós.
-      if (r.envio === 'incerto') return;
-      let vivo = true;
-      horarioAindaLivre(r).then(
-        (livre) => vivo && !livre && soltarHorario(),
-        () => undefined,
-      );
-      return () => {
-        vivo = false;
-      };
-    }, [soltarHorario]),
-  );
+  // Ao abrir, voltar ou entrar na conta, confere se a data continua livre para o tamanho atual do pedido.
+  const conferir = useCallback(() => {
+    const r = useRascunho.getState().rascunho;
+    if (!r.horario) return;
+    setPerdeu(false);
+    // Um envio sem resposta pode ter guardado este mesmo horário para nós.
+    if (r.envio === 'incerto') return;
+    let vivo = true;
+    horarioAindaLivre(r).then(
+      (livre) => vivo && !livre && soltarHorario(),
+      () => undefined,
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [soltarHorario]);
+  useFocusEffect(conferir);
 
   const alterarParte = (pathname: '/pedir/pecas' | '/pedir/local' | '/pedir/fotos' | '/pedir/horario' | '/pedir/contato' | '/pedir/quem') =>
     router.push({ pathname, params: { de: 'revisao' } } as Href);
@@ -63,12 +63,12 @@ export default function Revisao() {
     setEnviando(true);
     setErro(null);
     try {
-      const pedido = await enviarPedido(rascunho, tabela);
+      const pedido = await enviarPedido(rascunho);
       setEnviado(rascunho);
       // O visto aparece no botão antes de a tela trocar.
       await new Promise((r) => setTimeout(r, 450));
       router.dismissTo('/');
-      router.push({ pathname: '/pedir/enviado', params: { id: pedido.id, numero: pedido.numero } });
+      router.push({ pathname: '/pedir/enviado', params: { id: pedido.id, numero: pedido.numero, ...(pedido.valor.tipo === 'definido' && { convite: '1' }) } });
       concluir();
     } catch (e) {
       if (e instanceof ErroApp && e.codigo === 'HORARIO_OCUPADO') soltarHorario();
@@ -86,14 +86,13 @@ export default function Revisao() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       passo={{ atual: passos.revisao, total: passos.total }}
       titulo="Tudo certo?"
       rodape={
         <>
           {!!erro && !jaChegou && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} />}
-          <Botao testID="enviar" titulo={erro ? 'Tentar de novo' : 'Enviar pedido'} ocupado={enviando} feito={!!enviado} desligado={falta !== 'revisao'} porque="Falta completar uma parte" onPress={() => void enviar()} />
-          <Texto tipo="apoio" cor="suave" style={{ textAlign: 'center' }}>Enviar ainda não confirma a visita.</Texto>
+          <Botao testID="enviar" titulo={!temConta ? 'Entrar para enviar' : erro ? 'Tentar de novo' : 'Enviar pedido'} ocupado={enviando} feito={!!enviado} desligado={falta !== 'revisao'} porque="Falta completar uma parte" onPress={() => (temConta ? void enviar() : setEntrando(true))} />
+          <Texto tipo="apoio" cor="suave" style={{ textAlign: 'center' }}>{temConta ? 'Enviar ainda não confirma a visita.' : 'Seu pedido continua guardado aqui.'}</Texto>
         </>
       }>
       {jaChegou && (
@@ -141,6 +140,7 @@ export default function Revisao() {
           onPress={() => alterarParte('/pedir/contato')} direita={<Icone nome="pencil-outline" cor="acao" />}
         />
       </Cartao>
+      <FolhaDeEntrada aberta={entrando} porque="Entre para acompanhar seu pedido. Mandamos um código por mensagem, sem senha." aoFechar={() => setEntrando(false)} aoEntrar={conferir} />
     </Tela>
   );
 }

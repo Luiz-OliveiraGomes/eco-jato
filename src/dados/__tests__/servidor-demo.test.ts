@@ -1,4 +1,5 @@
-import { criarServidorDemo, type EstadoRede } from '@/dados/servidor-demo';
+import { semente } from '@/dados/semente';
+import { bancoVazio, criarServidorDemo, type EstadoRede } from '@/dados/servidor-demo';
 import { rascunhoPronto, sofa } from '@/dominio/__tests__/exemplos';
 import { mudarQuantidade } from '@/dominio/rascunho';
 
@@ -13,7 +14,7 @@ function preparar(opcoes: { semear?: boolean } = {}) {
     novoId: () => `id-${++n}`,
     rede: () => rede.estado,
     espera: 0,
-    semear: opcoes.semear ?? false,
+    inicial: () => (opcoes.semear ? semente(new Date(2026, 11, 28, 9, 0)) : bancoVazio()),
   });
   return { s, rede, memoria };
 }

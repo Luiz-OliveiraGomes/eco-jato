@@ -10,7 +10,7 @@ export const nomeDaVez: Record<Vez, string> = {
   parceiro: 'Esperando resposta', cliente_escolher: 'Cliente vai escolher', cliente_aprovar: 'Cliente vai aprovar', gestao_confirmar: 'Falta confirmar',
   gestao_distribuir: 'Sem prestador', confirmado: 'Confirmado', encerrado: 'Encerrado',
 };
-export const nomeDoGanho: Record<EstadoGanho, string> = { previsto: 'Previsto', a_receber: 'A receber', retido: 'Em revisão', pago: 'Pago' };
+export const nomeDoGanho: Record<EstadoGanho, string> = { previsto: 'Previsto', a_receber: 'A receber', retido: 'Em análise', disponivel: 'No seu saldo', pago: 'Pago' };
 export const nomeDaOcorrencia: Record<TipoOcorrencia, string> = { reclamacao: 'Reclamação', garantia: 'Garantia', repasse: 'Divergência de repasse', duvida: 'Dúvida' };
 export const diasDaSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 /** Quem vai é uma pessoa só: os mesmos textos, sem falar em equipe. */

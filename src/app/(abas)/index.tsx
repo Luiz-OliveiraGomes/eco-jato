@@ -4,18 +4,16 @@ import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { encerrado, passosDoPedido } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { useRascunho } from '@/estado/rascunho';
 import { PertoDeVoce } from '@/parceiros/ui/NoCliente';
 import { Cena } from '@/recursos/Cena';
 import { GradePecas } from '@/recursos/GradePecas';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { continuarPedido } from '@/recursos/pedir';
-import { useTextoDaSituacao } from '@/parceiros/estado/textos';
+import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
 import { Cartao, Costura, Entra, Icone, Linha, Marca, Pressionavel, Quadro, Tela, Texto, espaco, margem, raio, sombra, useCores } from '@/ui';
 
 export default function Inicio() {
-  const textos = useTextoDaSituacao();
   const cores = useCores();
   const { width } = useWindowDimensions();
   const pecas = useRascunho((s) => s.rascunho.pecas);
@@ -25,7 +23,7 @@ export default function Inicio() {
   const quando = ativo && `${nomeDoDia(ativo.horario.data, new Date())}, ${textoDaJanela(ativo.horario)}`;
 
   return (
-    <Tela aba topo={<Marca />} direita={<SeloDemo />} titulo="O que vamos limpar?" palco={<View style={{ paddingTop: espaco.m }}><Cena largura={Math.min(width, 460) - margem * 2} /></View>}>
+    <Tela aba topo={<Marca />} titulo="O que vamos limpar?" palco={<View style={{ paddingTop: espaco.m }}><Cena largura={Math.min(width, 460) - margem * 2} /></View>}>
       {ativo && (
         <Entra>
           <Pressionavel

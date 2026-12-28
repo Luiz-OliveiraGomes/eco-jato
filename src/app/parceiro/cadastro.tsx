@@ -4,17 +4,16 @@ import { View } from 'react-native';
 import { horaCurta } from '@/dominio/agenda';
 import { catalogo, tiposDePeca } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
+import { abrirCadastro } from '@/estado/conta';
 import { useConsulta } from '@/estado/consulta';
 import { bairros } from '@/parceiros/dados/bairros';
 import { diasDaSemana } from '@/parceiros/dominio/nomes';
 import { acharBairro, bairroPadrao, precoInicial, type EtapaCadastro } from '@/parceiros/dominio/regras';
 import type { Parceiro } from '@/parceiros/dominio/tipos';
-import { parceiros, useParceiros, verComo } from '@/parceiros/estado/mundo';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
+import { parceiros } from '@/parceiros/estado/mundo';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, BotaoIcone, Campo, Cartao, Divisor, Escolha, Esqueleto, Linha, Pressionavel, Quadro, Tela, Texto, espaco, raio, useCores } from '@/ui';
 
 const ordem: EtapaCadastro[] = ['perfil', 'especialidades', 'area', 'agenda', 'revisao'];
@@ -44,7 +43,6 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
       if (etapa === 'revisao') {
         await parceiros.parceiro.enviarCadastro(d.id);
         setEstado('feito');
-        await verComo(d.id);
         setTimeout(() => { router.dismissTo('/'); router.push('/parceiro' as Href); }, 500);
         return;
       }
@@ -63,7 +61,7 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
 
   return (
     <Tela
-      voltar={soUma || i === 0 ? true : () => setEtapa(ordem[i - 1])} direita={<SeloDemo />} passo={soUma ? undefined : { atual: i + 1, total: ordem.length }} titulo={titulos[etapa]}
+      voltar={soUma || i === 0 ? true : () => setEtapa(ordem[i - 1])} passo={soUma ? undefined : { atual: i + 1, total: ordem.length }} titulo={titulos[etapa]}
       rodape={
         <>
           {!!falha && <Aviso tom="erro" texto={mensagemDe(falha)} />}
@@ -141,18 +139,10 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
   );
 }
 
-function Cadastro() {
+export default function Cadastro() {
   const { parte } = useLocalSearchParams<{ parte?: EtapaCadastro }>();
-  const eu = useParceiros((s) => s.eu);
-  // Quem já está no papel de um cadastro aberto continua nele; vindo da Conta, começa um novo.
-  const [consulta] = useState(() => async () => {
-    const atual = await parceiros.parceiro.eu(eu).catch(() => null);
-    if (parte && atual) return atual;
-    return atual && (atual.situacao === 'rascunho' || atual.situacao === 'ajustes') ? atual : parceiros.parceiro.novo();
-  });
-  const { dados, erro, recarregar } = useConsulta(consulta);
+  const { dados, erro, recarregar } = useConsulta(abrirCadastro);
   if (!dados) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <Esqueleto altura={240} />}</Tela>;
   const local = acharBairro(dados.bairro) ?? bairroPadrao;
   return <Formulario key={dados.id} inicial={dados.bairro ? dados : { ...dados, x: local.x, y: local.y }} parte={parte} />;
 }
-export default soComParceiros(Cadastro);

@@ -6,7 +6,7 @@ import { descreverPeca } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { textoDaSituacao } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { montarPeca } from '@/recursos/pedir';
 import { Aviso, Botao, BotaoIcone, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, espaco, raio, useCorDaPeca } from '@/ui';
 

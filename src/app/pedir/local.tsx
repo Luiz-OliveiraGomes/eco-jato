@@ -1,24 +1,15 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Keyboard } from 'react-native';
 import { consultarCep, formatarCep, trocarCep } from '@/dominio/area';
-import { resumirPecas } from '@/dominio/catalogo';
-import { estimar, textoDoValor } from '@/dominio/estimativa';
-import { useTabela } from '@/estado/demo';
 import { useRascunho } from '@/estado/rascunho';
 import { EnderecoDoCep } from '@/recursos/EnderecoDoCep';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, passos } from '@/recursos/pedir';
-import { useParceiros } from '@/parceiros/estado/mundo';
-import { Botao, Bilhete, Tela, Texto, Campo, Entra, Aviso } from '@/ui';
+import { Aviso, Botao, Campo, Tela } from '@/ui';
 
 export default function Local() {
   const daRevisao = useLocalSearchParams<{ de?: string }>().de === 'revisao';
-  const tabela = useTabela();
   const { rascunho, alterar } = useRascunho();
   const area = consultarCep(rascunho.endereco.cep);
-  const valor = estimar(rascunho.pecas, tabela);
-  // Com parceiros, o preço aparece junto de cada pessoa, no passo seguinte.
-  const comParceiros = useParceiros((s) => s.ligado);
   const podeSeguir = area.estado === 'atende' || area.estado === 'confirmar';
 
   const seguir = () => {
@@ -30,7 +21,6 @@ export default function Local() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       passo={{ atual: passos.local, total: passos.total }}
       titulo="Onde fica?"
       rodape={<Botao testID="continuar-local" titulo={daRevisao ? 'Pronto' : 'Continuar'} desligado={!podeSeguir} porque="Complete o CEP" onPress={seguir} />}>
@@ -46,14 +36,6 @@ export default function Local() {
       />
       {podeSeguir && <EnderecoDoCep cep={rascunho.endereco.cep} />}
       {area.estado === 'confirmar' && <Aviso tom="atencao" texto="Pode seguir. Vamos conferir se atendemos esse endereço." />}
-      {podeSeguir && !comParceiros && (
-        <Entra>
-          <Bilhete canhoto={<Texto tipo="apoio" cor="suave">Você vê o valor e só depois confirma a visita.</Texto>}>
-            <Texto tipo="titulo" testID="valor">{textoDoValor(valor)}</Texto>
-            <Texto>{resumirPecas(rascunho.pecas)}</Texto>
-          </Bilhete>
-        </Entra>
-      )}
     </Tela>
   );
 }

@@ -6,6 +6,7 @@ import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { encerrado } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
+import type { Financeiro } from '@/financeiro/tipos';
 import { ganhosDe, somar } from '@/parceiros/dominio/ganhos';
 import { nomeDaSituacao, nomeDaVez, textoComParceiro } from '@/parceiros/dominio/nomes';
 import { coberturaPorBairro, porcento, simularComissao, type Pendencia } from '@/parceiros/dominio/painel';
@@ -13,16 +14,14 @@ import { acharBairro, bairroPadrao, notaDe, recebeConvites, textoDaNota } from '
 import type { Parceiro, Rede } from '@/parceiros/dominio/tipos';
 import { usePainel } from '@/parceiros/estado/gestao';
 import { parceiros } from '@/parceiros/estado/mundo';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Segmentos } from '@/parceiros/ui/Segmentos';
 import { Monograma } from '@/parceiros/ui/Monograma';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Divisor, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco, raio, useCorDaPeca, useCores } from '@/ui';
 
 type Parte = 'resolver' | 'mapa' | 'pessoas' | 'dinheiro';
-type Dados = { rede: Rede; pedidos: Pedido[] };
+type Dados = { rede: Rede; pedidos: Pedido[]; financeiro: Financeiro };
 const abrir = (rota: string) => router.push(rota as Href);
 
 function Item({ titulo, apoio, detalhe, cor, onPress, esquerda, direita, testID }: { titulo: string; apoio: string; detalhe?: string; cor?: 'atencao' | 'acao' | 'suave'; onPress: () => void; esquerda?: React.ReactNode; direita?: React.ReactNode; testID?: string }) {
@@ -165,7 +164,8 @@ function Dinheiro({ dados, recarregar }: { dados: Dados; recarregar: () => void 
   const [recado, setRecado] = useState<{ tom: 'certo' | 'erro'; texto: string } | null>(null);
   const s = simularComissao(dados.rede, dados.pedidos, pct);
   const agora = simularComissao(dados.rede, dados.pedidos, atual);
-  const repasses = dados.rede.parceiros.map((p) => ({ p, ganhos: ganhosDe(p.id, dados.pedidos, dados.rede).filter((g) => g.estado === 'a_receber' || g.estado === 'retido') })).filter((x) => x.ganhos.length);
+  // Serviço pago libera sozinho quando o pagamento entra. Só a ida de visita perdida espera a gestão.
+  const idas = dados.rede.parceiros.map((p) => ({ p, ganhos: ganhosDe(p.id, dados.pedidos, dados.rede, dados.financeiro).filter((g) => g.estado === 'a_receber' && !g.feito) })).filter((x) => x.ganhos.length);
   const agir = async (chave: string, acao: () => Promise<unknown>, certo: string) => {
     if (ocupado) return;
     setOcupado(chave);
@@ -199,39 +199,31 @@ function Dinheiro({ dados, recarregar }: { dados: Dados; recarregar: () => void 
       </View>
       {pct !== atual && <Botao testID="usar-comissao" tipo="contorno" titulo={`Usar ${pct}% nos próximos convites`} ocupado={ocupado === 'pct'} onPress={() => void agir('pct', () => parceiros.gestaoParceiros.mudarComissao(pct), 'Vale só para convites novos. O combinado antes não muda.')} />}
       <Texto tipo="apoio" cor="suave">Só para comparar. Os pedidos não mudam.</Texto>
-      <View>
-        <Texto tipo="secao">Repasses a liberar</Texto>
-        {!repasses.length && <Texto cor="suave">Nenhum repasse pendente.</Texto>}
-        {repasses.map(({ p, ganhos }, i) => {
-          const livres = [...new Set(ganhos.filter((g) => g.estado === 'a_receber').map((g) => g.pedidoId))];
-          const retidos = ganhos.filter((g) => g.estado === 'retido');
-          return (
+      {idas.length > 0 && (
+        <View>
+          <Texto tipo="secao">Idas para liberar</Texto>
+          {idas.map(({ p, ganhos }, i) => (
             <View key={p.id}>
               {i > 0 && <Divisor />}
               <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: espaco.m, paddingVertical: espaco.m }}>
                 <Monograma nome={p.nome} cor={p.cor} lado={42} />
-                <View style={{ flex: 1, minWidth: 120 }}>
-                  <Texto tipo="forte">{p.nome}</Texto>
-                  <Texto>{curto(somar(ganhos).repasse)}</Texto>
-                  {retidos.length > 0 && <Texto tipo="apoioForte" cor="atencao">{`${curto(somar(retidos).repasse)} em revisão`}</Texto>}
-                </View>
-                {livres.length > 0
-                  ? <Botao testID={`liberar-${p.id}`} tipo="texto" titulo="Liberar" ocupado={ocupado === p.id} onPress={() => void agir(p.id, async () => { for (const id of livres) await parceiros.gestaoParceiros.pagar(id); }, `Repasse de ${p.nome} liberado na simulação.`)} />
-                  : <Botao tipo="texto" titulo="Rever" onPress={() => abrir(`/gestao/parceiros/servico/${retidos[0].pedidoId}`)} />}
+                <View style={{ flex: 1, minWidth: 120 }}><Texto tipo="forte">{p.nome}</Texto><Texto>{`${curto(somar(ganhos).repasse)}, visita não realizada`}</Texto></View>
+                <Botao testID={`liberar-${p.id}`} tipo="texto" titulo="Liberar" ocupado={ocupado === p.id} onPress={() => void agir(p.id, async () => { for (const g of ganhos) await parceiros.gestaoParceiros.liberarIda(g.pedidoId); }, `Ida de ${p.nome} liberada.`)} />
               </View>
             </View>
-          );
-        })}
-      </View>
+          ))}
+        </View>
+      )}
+      <Botao testID="ver-financeiro" tipo="contorno" titulo="Ver a conta da Eco Jato" onPress={() => abrir('/gestao/financeiro')} />
     </>
   );
 }
 
-function GestaoDeParceiros() {
+export default function GestaoDeParceiros() {
   const [parte, setParte] = useState<Parte>('resolver');
   const { dados, erro, carregando, recarregar, pendentes } = usePainel();
   return (
-    <Tela voltar titulo="Parceiros" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+    <Tela voltar titulo="Parceiros" atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
       <Segmentos itens={[{ valor: 'resolver', nome: 'Resolver', conta: pendentes.length }, { valor: 'mapa', nome: 'Mapa' }, { valor: 'pessoas', nome: 'Pessoas' }, { valor: 'dinheiro', nome: 'Dinheiro' }]} valor={parte} aoMudar={setParte} />
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {!dados && !erro && <><Esqueleto altura={88} /><Esqueleto altura={88} /><Esqueleto altura={88} /></>}
@@ -242,4 +234,3 @@ function GestaoDeParceiros() {
     </Tela>
   );
 }
-export default soComParceiros(GestaoDeParceiros);

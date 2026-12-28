@@ -6,7 +6,6 @@ import { catalogo, descreverPeca, faltaEscolher, nomeDoTecido } from '@/dominio/
 import { guardarPeca } from '@/dominio/rascunho';
 import type { Peca, Sinal } from '@/dominio/tipos';
 import { useRascunho } from '@/estado/rascunho';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { passos } from '@/recursos/pedir';
 import { Botao, Campo, Contador, DesenhoPeca, Escolha, Tela, Texto, Vazio, espaco, raio, useCorDaPeca } from '@/ui';
 
@@ -57,7 +56,6 @@ export default function MontarPeca() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       passo={{ atual: passos.pecas, total: passos.total }}
       palco={<PecaNoPalco peca={peca} />}
       rodape={

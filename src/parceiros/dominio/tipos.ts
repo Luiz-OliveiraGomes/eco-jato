@@ -1,5 +1,6 @@
 import type { Banco } from '@/dados/servidor-demo';
 import type { Horario, Ocupacao, TipoPeca } from '@/dominio/tipos';
+import type { Financeiro } from '@/financeiro/tipos';
 
 /** Situação do cadastro e disponibilidade são coisas separadas: aprovado pode pausar sem perder nada. */
 export type SituacaoCadastro = 'rascunho' | 'em_analise' | 'ajustes' | 'aprovado' | 'recusado' | 'suspenso';
@@ -13,6 +14,8 @@ export type Indicadores = { convites: number; aceitos: number; visitas: number; 
 
 export type Parceiro = {
   id: string;
+  /** Conta de quem fez o cadastro. */
+  dono?: string;
   nome: string;
   sobre: string;
   cor: number;
@@ -88,6 +91,7 @@ export type Atribuicao = {
   condicoes: Condicoes | null;
   linha: Passagem[];
   avaliacao: Avaliacao | null;
+  /** Pago antes de existir o financeiro no app. */
   pago: boolean;
 };
 
@@ -114,5 +118,5 @@ export type Rede = {
 
 export type Escolha = { modo: 'eco' } | { modo: 'escolhido'; parceiroId: string };
 
-/** O mesmo banco da demonstração, com a rede de parceiros junto. */
-export type Mundo = Banco & { rede: Rede };
+/** Pedidos, rede de parceiros e dinheiro no mesmo banco. */
+export type Mundo = Banco & { rede: Rede; financeiro: Financeiro };

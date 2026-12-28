@@ -4,11 +4,10 @@ import { View } from 'react-native';
 import { descreverPeca } from '@/dominio/catalogo';
 import { faltaFoto, guardarPeca } from '@/dominio/rascunho';
 import type { Peca } from '@/dominio/tipos';
-import { apagarArquivos } from '@/estado/demo';
+import { apagarArquivos } from '@/estado/servidor';
 import { useRascunho } from '@/estado/rascunho';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { buscarFoto } from '@/recursos/fotos';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, passos } from '@/recursos/pedir';
 import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Escolha, Tela, Texto, espaco } from '@/ui';
 
@@ -77,7 +76,6 @@ export default function Fotos() {
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       passo={{ atual: passos.fotos, total: passos.total }}
       titulo="Quer mostrar?"
       apoio="Foto é opcional. Só a Eco Jato vê."

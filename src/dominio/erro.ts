@@ -11,7 +11,16 @@ export type CodigoErro =
   | 'NAO_ENCONTRADO'
   | 'PARCEIRO_INDISPONIVEL'
   | 'CONVITE_ENCERRADO'
-  | 'CADASTRO_INCOMPLETO';
+  | 'CADASTRO_INCOMPLETO'
+  | 'SEM_SERVIDOR'
+  | 'ENTRADA_INDISPONIVEL'
+  | 'CODIGO_ERRADO'
+  | 'CODIGO_VENCIDO'
+  | 'MUITAS_TENTATIVAS'
+  | 'SEM_CONTA_PARA_RECEBER'
+  | 'SALDO_INSUFICIENTE'
+  | 'VALOR_DO_RESGATE'
+  | 'RESGATE_DIFERENTE';
 
 const mensagens: Record<CodigoErro, string> = {
   SEM_CONEXAO: 'Sem conexão. Nada foi perdido, tente de novo.',
@@ -27,6 +36,15 @@ const mensagens: Record<CodigoErro, string> = {
   PARCEIRO_INDISPONIVEL: 'Esse profissional não está disponível agora. Escolha outro.',
   CONVITE_ENCERRADO: 'Este convite não está mais aberto.',
   CADASTRO_INCOMPLETO: 'Falta completar uma parte do cadastro.',
+  SEM_SERVIDOR: 'O envio ainda não está ligado nesta versão. Seu pedido continua guardado aqui.',
+  ENTRADA_INDISPONIVEL: 'A entrada por código ainda não está disponível. Seus pedidos continuam neste aparelho.',
+  CODIGO_ERRADO: 'Código errado. Confira e tente de novo.',
+  CODIGO_VENCIDO: 'Este código venceu. Peça outro.',
+  MUITAS_TENTATIVAS: 'Muitas tentativas. Peça outro código.',
+  SEM_CONTA_PARA_RECEBER: 'Ainda não há uma conta verificada para receber.',
+  SALDO_INSUFICIENTE: 'O valor é maior que o disponível.',
+  VALOR_DO_RESGATE: 'Confira o valor do resgate.',
+  RESGATE_DIFERENTE: 'Este resgate já foi pedido com outro valor. Veja no extrato.',
 };
 
 export class ErroApp extends Error {

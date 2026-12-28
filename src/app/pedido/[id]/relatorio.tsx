@@ -6,7 +6,7 @@ import { mensagemDe } from '@/dominio/erro';
 import { textoDoValor } from '@/dominio/estimativa';
 import type { FotoExecucao } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { repetirPecas } from '@/recursos/pedir';
 import { Aviso, Botao, Cartao, Divisor, Esqueleto, Icone, Linha, Quadro, Tela, Texto, espaco } from '@/ui';

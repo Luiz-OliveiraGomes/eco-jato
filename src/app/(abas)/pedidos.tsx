@@ -6,15 +6,13 @@ import { mensagemDe } from '@/dominio/erro';
 import { encerrado, passosDoPedido } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { useRascunho } from '@/estado/rascunho';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { continuarPedido } from '@/recursos/pedir';
-import { useTextoDaSituacao } from '@/parceiros/estado/textos';
+import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
 import { Aviso, Bilhete, Cartao, Costura, DesenhoPeca, Entra, Esqueleto, Icone, Linha, Pressionavel, Quadro, Tela, Texto, Vazio, espaco } from '@/ui';
 
 function Item({ pedido }: { pedido: Pedido }) {
-  const textos = useTextoDaSituacao();
   const quando = `${nomeDoDia(pedido.horario.data, new Date())}, ${textoDaJanela(pedido.horario)}`;
   const s = textos[pedido.situacao];
   const aberto = !encerrado(pedido.situacao);
@@ -51,7 +49,7 @@ export default function Pedidos() {
     { nome: 'Anteriores', itens: dados.filter((p) => encerrado(p.situacao)) },
   ];
   return (
-    <Tela aba titulo="Pedidos" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+    <Tela aba titulo="Pedidos" atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {rascunho.pecas.length > 0 && (
         <Cartao>

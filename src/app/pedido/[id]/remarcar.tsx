@@ -4,7 +4,7 @@ import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { mensagemDe } from '@/dominio/erro';
 import type { Horario } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { EscolherHorario } from '@/recursos/EscolherHorario';
 import { Aviso, Botao, Esqueleto, Tela, Texto } from '@/ui';
 

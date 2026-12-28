@@ -4,7 +4,7 @@ import { View } from 'react-native';
 import { mensagemDe } from '@/dominio/erro';
 import { textoDaSituacao } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
-import { servidor } from '@/estado/demo';
+import { servidor } from '@/estado/servidor';
 import { assuntos, nomeDoAssunto } from '@/recursos/assuntos';
 import { Aviso, Botao, Campo, Cartao, Divisor, Escolha, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
 

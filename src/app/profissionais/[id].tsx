@@ -10,7 +10,6 @@ import { useRascunho } from '@/estado/rascunho';
 import { precoInicial, textoKm } from '@/parceiros/dominio/regras';
 import { parceiros, useBusca, useParceiros } from '@/parceiros/estado/mundo';
 import { escolhaServe, useOnde } from '@/parceiros/estado/pedido';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { AntesDepois } from '@/parceiros/ui/AntesDepois';
 import { curto, precoDe, proximaTexto } from '@/parceiros/ui/LinhaProfissional';
 import { Mapa } from '@/parceiros/ui/Mapa';
@@ -18,10 +17,9 @@ import { Monograma } from '@/parceiros/ui/Monograma';
 import { Estrelas, Nota } from '@/parceiros/ui/Nota';
 import { continuarPedido } from '@/recursos/pedir';
 import { EscolherHorario } from '@/recursos/EscolherHorario';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Divisor, Esqueleto, Quadro, Tela, Texto, espaco, margem, raio } from '@/ui';
 
-function Perfil() {
+export default function Perfil() {
   const { id, pedido } = useLocalSearchParams<{ id: string; pedido?: string }>();
   const { width } = useWindowDimensions();
   const { rascunho, alterar } = useRascunho();
@@ -73,7 +71,7 @@ function Perfil() {
 
   return (
     <Tela
-      voltar direita={<SeloDemo />}
+      voltar
       palco={
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.g, paddingBottom: espaco.p }}>
           <Monograma nome={p.nome} cor={p.cor} lado={84} />
@@ -156,4 +154,3 @@ function Perfil() {
     </Tela>
   );
 }
-export default soComParceiros(Perfil);

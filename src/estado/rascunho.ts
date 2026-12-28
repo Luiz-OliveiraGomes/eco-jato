@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { rascunhoVazio } from '@/dominio/rascunho';
 import type { Peca, Rascunho } from '@/dominio/tipos';
-import { apagarArquivos, novoId } from './demo';
+import { apagarArquivos, novoId } from './servidor';
 
 type Loja = {
   rascunho: Rascunho;

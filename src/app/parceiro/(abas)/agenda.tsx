@@ -9,7 +9,6 @@ import { textoComParceiro } from '@/parceiros/dominio/nomes';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { Segmentos } from '@/parceiros/ui/Segmentos';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { Aviso, Botao, Divisor, Esqueleto, Icone, Preenche, Pressionavel, Tela, Texto, espaco, margem, raio, useCores } from '@/ui';
 
 const HORA = 52;
@@ -84,7 +83,7 @@ export default function Agenda() {
     recarregar();
   };
   return (
-    <Tela aba titulo="Agenda" direita={<SeloDemo />} atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
+    <Tela aba titulo="Agenda" atualizar={{ ocupado: carregando && !!dados, onRefresh: recarregar }}>
       <Segmentos itens={[{ valor: 'dia', nome: 'Dia' }, { valor: 'semana', nome: 'Semana' }]} valor={modo} aoMudar={setModo} />
       {!!(falha ?? erro) && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(falha ?? erro)} acao={{ titulo: 'Tentar de novo', onPress: () => { setFalha(null); recarregar(); } }} />}
       {!dados && !erro && <Esqueleto altura={360} />}

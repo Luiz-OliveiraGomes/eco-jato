@@ -7,16 +7,16 @@ import { mensagemDe } from '@/dominio/erro';
 import { projetar } from '@/dominio/equipe';
 import { encerrado } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
-import { parceiros, useParceiros, useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
+import { useParceiroAtual } from '@/estado/sessao';
+import { parceiros, useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
 import { Conta } from '@/parceiros/ui/Conta';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
 import { ExecutarVisita } from '@/recursos/ExecutarVisita';
 import { Aviso, Botao, Cartao, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
 
-function Visita() {
+export default function Visita() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const eu = useParceiros((s) => s.eu);
+  const eu = useParceiroAtual();
   const copia = useVisitas((s) => s.copia);
   const fila = useVisitas((s) => s.fila);
   const [conta, setConta] = useState(false);
@@ -65,10 +65,9 @@ function Visita() {
   if (!naCopia) return <Tela voltar><Esqueleto altura={180} /></Tela>;
   return (
     <ExecutarVisita
-      id={id} usarLoja={useVisitas} buscar={visitasConfirmadas}
+      id={id} papel="parceiro" usarLoja={useVisitas} buscar={visitasConfirmadas}
       extra={<>{parteDaConta}{antesDeSair && <Texto cor="suave">{`${nomeDoDia(p.horario.data, new Date())}, chegada ${textoDaJanela(p.horario)}.`}</Texto>}</>}
       fim={antesDeSair && <Botao testID="desistir" tipo="perigo" titulo="Não posso ir" onPress={desistir} />}
     />
   );
 }
-export default soComParceiros(Visita);

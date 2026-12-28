@@ -3,9 +3,8 @@ import { ScrollView, View } from 'react-native';
 import Animated, { FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { catalogo, descreverPeca, resumirPecas, tiposDePeca } from '@/dominio/catalogo';
 import { mudarQuantidade, removerPeca } from '@/dominio/rascunho';
-import { apagarArquivos } from '@/estado/demo';
+import { apagarArquivos } from '@/estado/servidor';
 import { useRascunho } from '@/estado/rascunho';
-import { SeloDemo } from '@/recursos/SeloDemo';
 import { avancar, corrigirPeca, montarPeca, passos } from '@/recursos/pedir';
 import { Botao, BotaoIcone, Contador, DesenhoPeca, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, margem, raio, sombra, useCorDaPeca, useCores } from '@/ui';
 
@@ -20,7 +19,6 @@ export default function Pecas() {
   return (
     <Tela
       voltar={daRevisao ? true : () => router.dismissTo('/')}
-      direita={<SeloDemo />}
       passo={{ atual: passos.pecas, total: passos.total }}
       titulo="Suas peças"
       rodape={pecas.length > 0 && (

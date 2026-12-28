@@ -1,16 +1,18 @@
 import { useState, type ReactNode } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { textoDaJanela } from '@/dominio/agenda';
 import { catalogo, descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
 import { projetar } from '@/dominio/equipe';
 import type { Peca, Pedido, Situacao } from '@/dominio/tipos';
+import { abrirConclusao } from '@/estado/conclusoes';
 import { useConsulta } from '@/estado/consulta';
 import type { LojaDeVisitas } from '@/estado/equipe';
+import type { Papel } from '@/financeiro/conclusao';
+import { Folha } from '@/parceiros/ui/Folha';
 import { BarraEquipe } from './BarraEquipe';
 import { Miniaturas } from './Miniaturas';
-import { SeloDemo } from './SeloDemo';
 import { buscarFoto } from './fotos';
-import { useTextoDaSituacao } from '@/parceiros/estado/textos';
+import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
 import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Escolha, Linha, Tela, Texto, Vazio, espaco } from '@/ui';
 
 const proximo: Partial<Record<Situacao, { para: Situacao; titulo: string; icone: 'truck-outline' | 'map-marker-check-outline' | 'play' | 'check' }>> = {
@@ -20,20 +22,23 @@ const proximo: Partial<Record<Situacao, { para: Situacao; titulo: string; icone:
   em_andamento: { para: 'concluido', titulo: 'Concluir serviço', icone: 'check' },
 };
 
+const motivos = ['Ninguém no local', 'Endereço não encontrado', 'Cliente desistiu', 'Imprevisto meu'];
+
 type Props = {
   id: string;
+  papel: Papel;
   usarLoja: LojaDeVisitas;
   buscar: (dia: string) => Promise<Pedido[]>;
   /** Conteúdo próprio de quem está usando, abaixo do endereço. */
   extra?: ReactNode;
   fim?: ReactNode;
 };
-/** Execução de uma visita: igual para a equipe própria e para o parceiro da demonstração. */
-export function ExecutarVisita({ id, usarLoja, buscar, extra, fim }: Props) {
-  const textos = useTextoDaSituacao();
+/** Execução de uma visita: igual para a equipe própria e para o parceiro. */
+export function ExecutarVisita({ id, papel, usarLoja, buscar, extra, fim }: Props) {
   const { copia, fila, registrar, guardarCopia, sincronizar } = usarLoja();
   const [diferente, setDiferente] = useState<{ peca: Peca; opcoes: Record<string, string> } | null>(null);
   const [semFoto, setSemFoto] = useState(false);
+  const [naoDeu, setNaoDeu] = useState(false);
   const [obs, setObs] = useState<string | null>(null);
   const dia = copia?.data ?? '';
   // Atualiza em segundo plano: é por aqui que chega a resposta da gestão ou do cliente.
@@ -55,23 +60,26 @@ export function ExecutarVisita({ id, usarLoja, buscar, extra, fim }: Props) {
     if ('fotos' in r) r.fotos.forEach((foto) => registrar({ tipo: 'foto', pedidoId: id, pecaId, momento, foto }));
     setSemFoto('motivo' in r && r.motivo !== 'cancelou');
   };
-  const naoDeu = () =>
-    Alert.alert('A visita não vai acontecer?', 'A gestão combina outra data com o cliente.', [
-      { text: 'Voltar', style: 'cancel' },
-      { text: 'Encerrar visita', style: 'destructive', onPress: () => registrar({ tipo: 'situacao', pedidoId: id, para: 'nao_realizado' }) },
-    ]);
+  const mudar = (para: Situacao) => {
+    if (para === 'concluido' || para === 'nao_realizado') abrirConclusao(papel, id, para);
+    registrar({ tipo: 'situacao', pedidoId: id, para });
+  };
+  const encerrar = (motivo: string) => {
+    setNaoDeu(false);
+    registrar({ tipo: 'observacao', pedidoId: id, texto: [p.execucao.observacao, motivo].filter(Boolean).join('\n') });
+    mudar('nao_realizado');
+  };
 
   return (
     <Tela
       voltar
-      direita={<SeloDemo />}
       titulo={textos[p.situacao].titulo}
       atualizar={{ ocupado: carregando, onRefresh: recarregar }}
       rodape={passo && !diferente && (
         <Botao
           testID="avancar-visita" grande icone={passo.icone} desligado={travado}
           titulo={limpando && faltam > 0 ? (faltam === 1 ? 'Falta 1 peça' : `Faltam ${faltam} peças`) : esperando && p.situacao === 'no_local' ? 'Aguardando revisão' : passo.titulo}
-          onPress={() => registrar({ tipo: 'situacao', pedidoId: id, para: passo.para })}
+          onPress={() => mudar(passo.para)}
         />
       )}>
       <BarraEquipe usarLoja={usarLoja} />
@@ -141,8 +149,13 @@ export function ExecutarVisita({ id, usarLoja, buscar, extra, fim }: Props) {
           onBlur={() => obs !== null && obs.trim() !== p.execucao.observacao && registrar({ tipo: 'observacao', pedidoId: id, texto: obs.trim() })}
         />
       )}
-      {(p.situacao === 'a_caminho' || p.situacao === 'no_local') && <Botao tipo="perigo" titulo="Não deu para atender" onPress={naoDeu} />}
+      {(p.situacao === 'a_caminho' || p.situacao === 'no_local') && <Botao tipo="perigo" titulo="Não deu para atender" onPress={() => setNaoDeu(true)} />}
       {fim}
+      <Folha aberta={naoDeu} titulo="O que aconteceu?" aoFechar={() => setNaoDeu(false)}>
+        <Texto cor="suave">A visita é encerrada e a gestão combina outra data com o cliente.</Texto>
+        <View style={{ gap: espaco.p }}>{motivos.map((m) => <Botao key={m} testID={`motivo-${m}`} tipo="contorno" titulo={m} onPress={() => encerrar(m)} />)}</View>
+        <Botao tipo="texto" titulo="Continuar a visita" onPress={() => setNaoDeu(false)} />
+      </Folha>
     </Tela>
   );
 }

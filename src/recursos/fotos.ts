@@ -2,7 +2,7 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 import { reduzirFoto } from '@/dominio/fotos';
 import type { Foto } from '@/dominio/tipos';
-import { apagarArquivos, novoId } from '@/estado/demo';
+import { apagarArquivos, novoId } from '@/estado/servidor';
 
 export type RespostaFoto = { fotos: Foto[] } | { motivo: 'cancelou' | 'sem_permissao' | 'falhou' };
 

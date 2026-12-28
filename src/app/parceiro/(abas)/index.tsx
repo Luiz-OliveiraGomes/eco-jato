@@ -12,9 +12,8 @@ import type { SituacaoCadastro } from '@/parceiros/dominio/tipos';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { curto } from '@/parceiros/ui/LinhaProfissional';
-import { TrocarPessoa } from '@/parceiros/ui/TrocarPessoa';
-import { SeloDemo } from '@/recursos/SeloDemo';
-import { Aviso, Botao, Divisor, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';
+import { Monograma } from '@/parceiros/ui/Monograma';
+import { Aviso, Botao, BotaoIcone, Divisor, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';
 
 const recado: Record<Exclude<SituacaoCadastro, 'aprovado'>, string> = {
   rascunho: 'Complete para mandar à Eco Jato.', em_analise: 'A Eco Jato está conferindo. Convites chegam depois da aprovação.',
@@ -25,7 +24,7 @@ export default function Hoje() {
   const cores = useCores();
   const { dados, erro, carregando, recarregar, id } = useMeuTrabalho();
   const [pausando, setPausando] = useState(false);
-  if (!dados) return <Tela aba topo={<TrocarPessoa nome="" cor={0} />} direita={<SeloDemo />}>{erro ? <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <><Esqueleto altura={150} /><Esqueleto altura={96} /></>}</Tela>;
+  if (!dados) return <Tela aba>{erro ? <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <><Esqueleto altura={150} /><Esqueleto altura={96} /></>}</Tela>;
   const { eu, convites, servicos, ganhos } = dados;
   const abertos = servicos.filter((s) => !encerrado(s.pedido.situacao));
   const hoje = abertos.filter((s) => s.pedido.horario.data === dataLocal(new Date()));
@@ -39,7 +38,8 @@ export default function Hoje() {
   };
   return (
     <Tela
-      aba topo={<TrocarPessoa nome={eu.nome} cor={eu.cor} />} direita={<SeloDemo />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
+      aba topo={<View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.p }}><Monograma nome={eu.nome} cor={eu.cor} lado={38} /><Texto tipo="forte" cor="sobrePalco" numberOfLines={1}>{eu.nome || 'Cadastro novo'}</Texto></View>}
+      direita={<BotaoIcone testID="sair-da-area" icone="home-outline" cor="palcoSuave" nome="Voltar ao início do app" onPress={() => router.dismissTo('/')} />} atualizar={{ ocupado: carregando, onRefresh: recarregar }}
       palco={eu.situacao === 'aprovado' && (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, paddingTop: espaco.p }}>
           <View style={{ flex: 1 }}>

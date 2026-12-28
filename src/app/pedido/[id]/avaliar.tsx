@@ -4,7 +4,6 @@ import { View } from 'react-native';
 import { mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
 import { parceiros } from '@/parceiros/estado/mundo';
-import { soComParceiros } from '@/parceiros/estado/so-com-parceiros';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Estrelas } from '@/parceiros/ui/Nota';
 import { Aviso, Botao, Campo, Escolha, Tela, espaco } from '@/ui';
@@ -12,7 +11,7 @@ import { Aviso, Botao, Campo, Escolha, Tela, espaco } from '@/ui';
 const boas = ['Pontual', 'Cuidado', 'Explicou bem', 'Bom resultado'];
 const ruins = ['Atraso', 'Descuido', 'Faltou explicar', 'Resultado ruim'];
 
-function Avaliar() {
+export default function Avaliar() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { dados: a } = useConsulta(() => parceiros.procura.acompanhar(id), id);
   const [nota, setNota] = useState(0);
@@ -50,4 +49,3 @@ function Avaliar() {
     </Tela>
   );
 }
-export default soComParceiros(Avaliar);
