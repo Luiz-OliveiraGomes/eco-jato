@@ -74,7 +74,11 @@ export async function onRequestGet({ request, env, params }: Contexto): Promise<
     if (!ida) return levar(recusado, cookieDaIda(u, ''));
     destino = com(ida.destino, 'rede', 'recusou');
     const codigo = u.searchParams.get('code');
-    if (!codigo) return levar(destino, cookieDaIda(u, ''));
+    if (!codigo) {
+      // Só o nome do motivo (access_denied e afins); nada da pessoa.
+      console.warn('rede', params.acao, /^[a-z_]{1,40}$/.exec(u.searchParams.get('error') ?? '')?.[0] ?? 'sem codigo');
+      return levar(destino, cookieDaIda(u, ''));
+    }
     const conta = await entrada.entrarPelaRede(rede, await conexao.voltar(codigo, ida, volta));
     if (ida.desafio) return levar(com(ida.destino, 'bilhete', await entrada.darBilhete(conta, ida.desafio)), cookieDaIda(u, ''));
     return levar(com(ida.destino, 'rede', 'entrou'), cookie(u, await entrada.abrirSessao(conta), 30), cookieDaIda(u, ''));
