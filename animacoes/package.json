@@ -1,0 +1,20 @@
+{
+  "name": "eco-jato-animacoes",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "abrir": "vite --port 9010",
+    "juntar": "node juntar.mjs"
+  },
+  "dependencies": {
+    "@motion-canvas/2d": "^3.17.2",
+    "@motion-canvas/core": "^3.17.2",
+    "@motion-canvas/ffmpeg": "^3.17.2",
+    "@motion-canvas/ui": "^3.17.2",
+    "@motion-canvas/vite-plugin": "^3.17.2",
+    "sharp": "^0.35.6",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^5.4.21"
+  }
+}
