@@ -2,6 +2,7 @@ import { criarServidorDemo, VISITANTE, type EstadoRede, type ServidorCliente } f
 import { dataLocal, diasDisponiveis, janelaLivre, somarDias, type Dia } from '@/dominio/agenda';
 import { aplicarAcao, type AcaoEquipe } from '@/dominio/equipe';
 import { ErroApp } from '@/dominio/erro';
+import { orcar, valorDe } from '@/dominio/precos';
 import { duracaoMinutos } from '@/dominio/estimativa';
 import { diasDeFoto } from '@/dominio/fotos';
 import { proximaEtapa } from '@/dominio/rascunho';
@@ -17,7 +18,7 @@ import {
   fecharConvite, localDo, soltar, vencerConvites, type Contexto,
 } from '../dominio/convites';
 import { condicoesAtuais, ganhosDe } from '../dominio/ganhos';
-import { acharBairro, bairroPadrao, cobre, diasDoParceiro, distanciaKm, fazTudo, precoDasPecas, proximaDoCadastro, recebeConvites, reservasDe } from '../dominio/regras';
+import { acharBairro, bairroPadrao, cobre, diasDoParceiro, distanciaKm, fazTudo, proximaDoCadastro, recebeConvites, reservasDe } from '../dominio/regras';
 import type { Atribuicao, Convite, DecisaoOcorrencia, Escolha, Mundo, Parceiro, SituacaoCadastro, Vez } from '../dominio/tipos';
 
 type Dependencias = {
@@ -35,7 +36,7 @@ export type Acompanhamento = {
 };
 export type ConviteVisto = { convite: Convite; pedido: Pedido; conflito: boolean };
 export type Servico = { pedido: Pedido; atribuicao: Atribuicao; condicoes: NonNullable<Atribuicao['condicoes']> };
-export type DadosCadastro = Partial<Pick<Parceiro, 'nome' | 'sobre' | 'bairro' | 'alcanceKm' | 'especialidades' | 'equipamentos' | 'fator' | 'disponibilidade'>> & { cidade?: string };
+export type DadosCadastro = Partial<Pick<Parceiro, 'nome' | 'sobre' | 'bairro' | 'alcanceKm' | 'especialidades' | 'equipamentos' | 'disponibilidade'>> & { cidade?: string };
 
 /** Valores de exemplo para as decisões da gestão. */
 const ajusteDe: Record<Exclude<DecisaoOcorrencia, 'sem_mudanca'>, [parte: number, motivo: string]> = {
@@ -71,7 +72,7 @@ export function criarMundoParceiros(dep: Dependencias) {
     const dias = diasDoParceiro(q, reservas(b, q.id), pecas.length ? duracaoMinutos(pecas) : 60, agora);
     return {
       ...visivel, dias, km: distanciaKm(q, onde), atendeArea: cobre(q, onde), atendePecas: fazTudo(q, pecas),
-      centavos: pecas.length ? precoDasPecas(pecas, q.fator) : null, proxima: dias.find((d) => d.janelas.length)?.janelas[0] ?? null,
+      centavos: orcar(pecas).completo ? orcar(pecas).conhecido : null, proxima: dias.find((d) => d.janelas.length)?.janelas[0] ?? null,
     };
   };
   const serve = (b: Mundo, id: string, p: Pick<Pedido, 'endereco' | 'pecas'>) => {
@@ -84,7 +85,8 @@ export function criarMundoParceiros(dep: Dependencias) {
     const a = b.rede.atribuicoes[p.id];
     const q = e.modo === 'escolhido' ? serve(b, e.parceiroId, p) : null;
     if (q && !estaLivre(b, q, p.horario, p.duracaoMin, c.agora, p.id)) throw new ErroApp('HORARIO_OCUPADO');
-    const comValor: Pedido = { ...p, valor: { tipo: 'definido', centavos: precoDasPecas(p.pecas, q?.fator ?? 1), origem: 'exemplo' } };
+    const comValor: Pedido = { ...p, valor: p.valor.tipo === 'definido' ? p.valor : valorDe(p.pecas) };
+    if (comValor.valor.tipo !== 'definido') throw new ErroApp('VALOR_PENDENTE');
     if (!q && !candidatos(b, comValor, c).length) throw new ErroApp(a?.convites.length ? 'PARCEIRO_INDISPONIVEL' : 'HORARIO_OCUPADO');
     b.rede.atribuicoes[p.id] = a ?? { pedidoId: p.id, modo: e.modo, vez: 'parceiro', convites: [], parceiroId: null, condicoes: null, linha: [], avaliacao: null, pago: false };
     b.rede.atribuicoes[p.id].modo = e.modo;
@@ -94,7 +96,8 @@ export function criarMundoParceiros(dep: Dependencias) {
     return comValor;
   };
 
-  const quemAtende = (b: Mundo, onde: { x: number; y: number }, pecas: Peca[]) => b.rede.parceiros.filter((q) => recebeConvites(q) && cobre(q, onde) && fazTudo(q, pecas));
+  /** Sem o preço fechado não há o que combinar com um parceiro: o pedido vai primeiro para a gestão. */
+  const quemAtende = (b: Mundo, onde: { x: number; y: number }, pecas: Peca[]) => (pecas.length > 0 && !orcar(pecas).completo ? [] : b.rede.parceiros).filter((q) => recebeConvites(q) && cobre(q, onde) && fazTudo(q, pecas));
 
   const procura = {
     /** Sem ninguém da rede para o bairro e as peças, quem atende é a equipe própria. */
@@ -128,10 +131,10 @@ export function criarMundoParceiros(dep: Dependencias) {
         const existente = base.interno.jaEnviado(b, r);
         if (existente) return existente;
         if (proximaEtapa(r) !== 'revisao' || !r.horario) throw new ErroApp('PEDIDO_INCOMPLETO');
-        const propria = e.modo === 'eco' && !quemAtende(b, localDo(r), r.pecas).length;
+        const propria = (e.modo === 'eco' || !orcar(r.pecas).completo) && !quemAtende(b, localDo(r), r.pecas).length;
         if (propria && !janelaLivre(r.horario, ocupadas(b), duracaoMinutos(r.pecas), c.agora)) throw new ErroApp('HORARIO_OCUPADO');
         const antes = b.proximo;
-        const novo = base.interno.montar(b, { ...r, horario: r.horario }, { tipo: 'sob_consulta' });
+        const novo = base.interno.montar(b, { ...r, horario: r.horario }, valorDe(r.pecas));
         b.pedidos.push(novo);
         if (propria) return novo;
         try {
@@ -240,7 +243,7 @@ export function criarMundoParceiros(dep: Dependencias) {
         if (aberto) return aberto;
         const q: Parceiro = {
           id: `novo-${dep.novoId()}`, dono, nome: '', sobre: '', cor: b.rede.parceiros.length % 6, bairro: '', x: bairroPadrao.x, y: bairroPadrao.y, alcanceKm: 6,
-          especialidades: [], equipamentos: [], fator: 1, disponibilidade: { dias: [1, 2, 3, 4, 5], inicio: 480, fim: 1080, bloqueios: [] }, pausado: false,
+          especialidades: [], equipamentos: [], disponibilidade: { dias: [1, 2, 3, 4, 5], inicio: 480, fim: 1080, bloqueios: [] }, pausado: false,
           situacao: 'rascunho', motivo: null, servicos: 0, resumo: { soma: 0, total: 0 }, avaliacoes: [], portfolio: [],
           indicadores: { convites: 0, aceitos: 0, visitas: 0, pontuais: 0, retornos: 0 },
         };
@@ -466,6 +469,7 @@ export function criarMundoParceiros(dep: Dependencias) {
     /** Pedido feito sem conta passa para a conta do mesmo celular, já confirmado por código. */
     juntarVisitante: (contaId: string, celular: string) =>
       operar((b) => {
+        if (!celular) return 0;
         const meus = b.pedidos.filter((p) => p.clienteId === VISITANTE && p.contato.celular === celular);
         const moveis = new Set(meus.flatMap((p) => p.pecas.map((x) => x.movelId)));
         meus.forEach((p) => { p.clienteId = contaId; });

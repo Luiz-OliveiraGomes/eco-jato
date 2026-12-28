@@ -5,14 +5,16 @@ import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { encerrado } from '@/dominio/situacao';
+import { podeRemarcar } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { nomeDaCobranca } from '@/financeiro/nomes';
 import { condicoesAtuais, ganhosDe } from '@/parceiros/dominio/ganhos';
 import { nomeDaOcorrencia, nomeDaVez, nomeDoGanho, textoComParceiro } from '@/parceiros/dominio/nomes';
 import { acharBairro, bairroPadrao, distanciaKm, textoKm } from '@/parceiros/dominio/regras';
 import type { DecisaoOcorrencia } from '@/parceiros/dominio/tipos';
+import { ContaDoValor, EscolherCombo, cabeCombo } from '@/recursos/FecharValor';
 import { parceiros } from '@/parceiros/estado/mundo';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { curto } from '@/parceiros/ui/textos';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Nota } from '@/parceiros/ui/Nota';
 import { Aviso, Botao, Cartao, Divisor, Esqueleto, Icone, Linha, Pressionavel, Tela, Texto, espaco } from '@/ui';
@@ -28,6 +30,7 @@ export default function Servico() {
     return { rede, p, a, cobranca: financeiro.cobrancas[id], candidatos: a.vez === 'gestao_distribuir' ? await parceiros.gestaoParceiros.candidatos(id) : [], ganhos: a.parceiroId ? ganhosDe(a.parceiroId, pedidos, rede, financeiro).filter((g) => g.pedidoId === id) : [] };
   }, id);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  const [combo, setCombo] = useState<string[]>([]);
   const [recado, setRecado] = useState<{ tom: 'certo' | 'erro'; texto: string } | null>(null);
   if (!dados) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <Esqueleto altura={260} />}</Tela>;
   const { rede, p, a, candidatos, ganhos, cobranca } = dados;
@@ -76,9 +79,18 @@ export default function Servico() {
         {dono && <Divisor />}
         <Linha icone="sofa-outline" titulo={resumirPecas(p.pecas)} apoio={p.endereco.bairro} />
         {c && <><Divisor /><Linha icone="cash" titulo={`${curto(c.bruto)} do cliente`} apoio={`${curto(c.repasse)} ao parceiro, ${curto(c.comissao)} à Eco Jato (${c.comissaoPct}%)`} /></>}
+        {p.valor.tipo === 'definido' && <ContaDoValor valor={p.valor} />}
         {cobranca && <><Divisor /><Linha icone="credit-card-outline" titulo={nomeDaCobranca[cobranca.estado]} apoio={cobranca.estado === 'recebida' ? (cobranca.liberadaEm ? 'Pagamento liberado' : 'Falta o pagamento ser liberado') : undefined} /></>}
         {ganhos.filter((g) => g.estado !== 'previsto').map((g) => <View key={g.id}><Divisor /><Linha icone="bank-transfer" titulo={`${curto(g.repasse)}: ${nomeDoGanho[g.estado].toLowerCase()}`} apoio={g.motivo ?? 'Repasse do serviço'} /></View>)}
       </Cartao>
+      {p.valor.tipo === 'definido' && !p.valor.desconto && !cobranca && podeRemarcar(p.situacao) && cabeCombo(p.pecas) && (
+        <Cartao>
+          <View style={{ gap: espaco.m, paddingVertical: espaco.m }}>
+            <EscolherCombo pecas={p.pecas} marcadas={combo} aoMudar={setCombo} />
+            {combo.length > 0 && <Botao testID="aplicar-combo" tipo="contorno" titulo="Aplicar o desconto" ocupado={ocupado === 'combo'} onPress={() => void agir('combo', () => parceiros.gestao.aplicarCombo(id, combo), 'Desconto aplicado. O repasse do parceiro não mudou.')} />}
+          </View>
+        </Cartao>
+      )}
 
       {ocorrencias.map((o) => (
         <View key={o.id} style={{ gap: espaco.m }}>

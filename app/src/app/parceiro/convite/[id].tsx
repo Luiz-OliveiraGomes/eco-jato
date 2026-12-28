@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { textoDoPrazo } from '@/parceiros/dominio/nomes';
-import { descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
+import { descreverPeca, nomeDoSinal, nomeDoTecido } from '@/dominio/catalogo';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
 import { useParceiroAtual } from '@/estado/sessao';
@@ -11,7 +11,7 @@ import { acharBairro, bairroPadrao, custos, textoKm } from '@/parceiros/dominio/
 import { parceiros } from '@/parceiros/estado/mundo';
 import { Combinados, Conta } from '@/parceiros/ui/Conta';
 import { Folha } from '@/parceiros/ui/Folha';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { curto } from '@/parceiros/ui/textos';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { Aviso, Botao, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio } from '@/ui';
@@ -108,7 +108,7 @@ export default function Convite() {
             <View style={{ flex: 1 }}>
               <Texto tipo="forte">{`${x.quantidade}× ${descreverPeca(x)}`}</Texto>
               {nomeDoTecido(x) && <Texto tipo="apoio" cor="suave">{nomeDoTecido(x)}</Texto>}
-              {x.sinais.length > 0 && <Texto tipo="apoioForte" cor="atencao">{x.sinais.map((s) => (s === 'mancha' ? 'Mancha' : 'Dano')).join(' e ')}</Texto>}
+              {x.sinais.length > 0 && <Texto tipo="apoioForte" cor="atencao">{x.sinais.map((s) => nomeDoSinal[s]).join(', ')}</Texto>}
               {!!x.descricao && <Texto tipo="apoio">{x.descricao}</Texto>}
             </View>
           </View>

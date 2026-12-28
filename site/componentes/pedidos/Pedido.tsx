@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { dataLocal, horaCurta, horaDe, nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { assuntos, nomeDoAssunto } from '@/dominio/assuntos';
 import { descreverPeca } from '@/dominio/catalogo';
+import { Conta } from '../Valor';
 import { ErroApp } from '@/dominio/erro';
 import { formatarReais, textoDoValor } from '@/dominio/estimativa';
 import { podeMudar, podeRemarcar } from '@/dominio/situacao';
@@ -92,7 +93,8 @@ export function Pedido() {
 
           <section className="cartao">
             <h2>{textoDoValor(p.valor)}</h2>
-            <ul className="linhas-peca">{p.pecas.map((x) => <LinhaDaPeca key={x.id} peca={x} />)}</ul>
+            <ul className="linhas-peca">{p.pecas.map((x) => <LinhaDaPeca key={x.id} peca={x}>{p.valor.tipo === 'definido' && p.valor.itens?.some((i) => i.pecaId === x.id && i.estado === 'cortesia') && <b className="cortesia">Cortesia</b>}</LinhaDaPeca>)}</ul>
+            <Conta valor={p.valor} />
             {p.pecas.some((x) => x.fotos.length) && <div className="fotos-linha">{p.pecas.flatMap((x) => x.fotos.map((f, i) => <Miniatura key={f.id} foto={f} nome={`${descreverPeca(x)}, foto ${i + 1}`} />))}</div>}
           </section>
 

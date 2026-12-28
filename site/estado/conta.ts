@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { ContaConfirmada, PedidoDeCodigo, ProvedorDeEntrada } from '@/dados/entrada';
 import { criarEntradaDoServidor } from '@/dados/entrada-servidor';
+import { redes, type Rede } from '@/dados/redes';
 import { ErroApp } from '@/dominio/erro';
 import { useRascunho } from './rascunho';
 import { servidor } from './servidor';
@@ -30,6 +31,18 @@ export async function criarConta(nome: string) {
   if (!confirmada) throw new ErroApp('CODIGO_VENCIDO');
   const c = await provedor.criarConta(confirmada.id, nome.trim());
   return entrar({ ...c, nome: c.nome ?? nome.trim() });
+}
+/** Publicado, só aparecem as que a empresa já configurou no servidor. */
+export const redesNaTela = async (): Promise<Rede[]> => process.env.NODE_ENV === 'development' ? redes.map((r) => r.rede) : (await provedor.redes?.ligadas()) ?? [];
+export async function irPelaRede(rede: Rede, volta: string) {
+  if (!(await provedor.redes?.ligadas())?.includes(rede)) throw new ErroApp('REDE_DESLIGADA');
+  location.assign(provedor.redes!.endereco(rede, `${location.origin}/entrar?volta=${encodeURIComponent(volta)}`));
+}
+/** A pessoa voltou da rede com a entrada feita. Conta nova ainda pode precisar do nome. */
+export async function voltarDaRede() {
+  const c = await provedor.redes!.eu();
+  if (c.nome) await entrar({ ...c, nome: c.nome });
+  else useEntrada.setState({ confirmada: c });
 }
 /** O pedido montado continua como estava. Entrar nunca envia pedido. */
 async function entrar(c: ContaConfirmada & { nome: string }): Promise<true> {

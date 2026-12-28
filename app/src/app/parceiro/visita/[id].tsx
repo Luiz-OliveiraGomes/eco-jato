@@ -10,7 +10,7 @@ import { useConsulta } from '@/estado/consulta';
 import { useParceiroAtual } from '@/estado/sessao';
 import { parceiros, useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
 import { Conta } from '@/parceiros/ui/Conta';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { curto } from '@/parceiros/ui/textos';
 import { ExecutarVisita } from '@/recursos/ExecutarVisita';
 import { Aviso, Botao, Cartao, Esqueleto, Icone, Pressionavel, Tela, Texto, Vazio, espaco } from '@/ui';
 

@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { catalogo, faltaEscolher, tiposDePeca } from '@/dominio/catalogo';
+import { catalogo, faltaEscolher, gruposDe, limparMedida, naoAtendemos, sinais, tiposDePeca } from '@/dominio/catalogo';
 import { faltaFoto, guardarPeca, mudarQuantidade, removerPeca } from '@/dominio/rascunho';
-import type { Peca, Sinal } from '@/dominio/tipos';
+import type { Peca } from '@/dominio/tipos';
 import { apagarFotos, guardarFoto } from '~/estado/fotos';
 import { juntarPeca } from '~/estado/pedido';
 import { useRascunho } from '~/estado/rascunho';
@@ -12,7 +12,6 @@ import { Icone } from '../Icone';
 import { ImagemDaPeca, Miniatura } from '../Pecas';
 
 const LIMITE = 3;
-const sinais: { valor: Sinal; nome: string }[] = [{ valor: 'mancha', nome: 'Mancha' }, { valor: 'dano', nome: 'Rasgo ou parte solta' }];
 
 export function Pecas({ tentou }: { tentou: boolean }) {
   const pecas = useRascunho((s) => s.rascunho.pecas);
@@ -36,6 +35,7 @@ function Cartao({ peca: p, tentou }: { peca: Peca; tentou: boolean }) {
   const mudar = (v: Partial<Peca>) => alterar((r) => guardarPeca(r, { ...r.pecas.find((x) => x.id === p.id)!, ...v }));
   const falta = faltaEscolher(p);
   const nome = catalogo[p.tipo].nome;
+  const medidas = gruposDe(p).filter((g) => g.metros);
   const buscar = async (arquivos: FileList | null) => {
     setErro('');
     try {
@@ -56,9 +56,11 @@ function Cartao({ peca: p, tentou }: { peca: Peca; tentou: boolean }) {
           <button type="button" className="redondo claro" onClick={tirar} aria-label={`Tirar ${nome}`}><Icone nome="lixo" /></button>
         </div>
       </header>
-      {catalogo[p.tipo].grupos.map((g) => <Escolha key={g.chave} titulo={g.nome} itens={g.opcoes} marcados={p.opcoes[g.chave] ? [p.opcoes[g.chave]] : []} aoMudar={(v) => mudar({ opcoes: { ...p.opcoes, [g.chave]: v } })} />)}
+      {gruposDe(p).filter((g) => !g.metros).map((g) => <Escolha key={g.chave} titulo={g.nome} itens={g.opcoes} marcados={p.opcoes[g.chave] ? [p.opcoes[g.chave]] : []} aoMudar={(v) => mudar({ opcoes: { ...p.opcoes, [g.chave]: v } })} />)}
+      {medidas.length > 0 && <div className="medidas">{medidas.map((g) => <Campo key={g.chave} rotulo={g.nome} inputMode="decimal" placeholder="2,20" value={p.opcoes[g.chave] ?? ''} aoMudar={(t) => mudar({ opcoes: { ...p.opcoes, [g.chave]: limparMedida(t) } })} />)}</div>}
+      {naoAtendemos(p) && <Aviso tom="atencao" acao={{ titulo: 'Tirar do pedido', fazer: tirar }}>A gente não limpa tapete peludo.</Aviso>}
       {p.tipo === 'outro' && <Campo rotulo="Qual peça é?" value={p.descricao} aoMudar={(descricao) => mudar({ descricao })} maxLength={80} />}
-      {tentou && falta.length > 0 && <p className="erro" role="alert">{p.tipo === 'outro' ? 'Escreva qual é a peça' : `Falta escolher: ${catalogo[p.tipo].grupos.filter((g) => falta.includes(g.chave)).map((g) => g.nome.toLowerCase()).join(', ')}`}</p>}
+      {tentou && falta.length > 0 && <p className="erro" role="alert">{p.tipo === 'outro' ? 'Escreva qual é a peça' : `Falta escolher: ${gruposDe(p).filter((g) => falta.includes(g.chave)).map((g) => g.nome.toLowerCase()).join(', ')}`}</p>}
       <Escolha titulo="Tem algo assim?" itens={sinais} marcados={p.sinais} aoMudar={(v) => mudar({ sinais: p.sinais.includes(v) ? p.sinais.filter((x) => x !== v) : [...p.sinais, v] })} />
       {p.sinais.length > 0 && (
         <div className="fotos">

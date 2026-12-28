@@ -3,9 +3,8 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { formatarCelular, formatarCep, soNumeros } from '@/dominio/area';
-import { descreverPeca, tiposDePeca } from '@/dominio/catalogo';
+import { descreverPeca, faltaEscolher, tiposDePeca } from '@/dominio/catalogo';
 import { ErroApp } from '@/dominio/erro';
-import { textoDoValor } from '@/dominio/estimativa';
 import { perderHorario, validarContato } from '@/dominio/rascunho';
 import type { Contato as TipoContato, Endereco, TipoPeca } from '@/dominio/tipos';
 import type { Profissional } from '@/parceiros/dominio/busca';
@@ -21,6 +20,7 @@ import { Icone } from '../Icone';
 import { Pagina } from '../Pagina';
 import { ImagemDaPeca } from '../Pecas';
 import { Pessoas } from '../Pessoas';
+import { Valor } from '../Valor';
 import { Local } from './Local';
 import { Pecas } from './Pecas';
 
@@ -47,7 +47,7 @@ export function Agendar() {
   }, [pronto, tipo, router]);
 
   // Sem ninguém da rede por perto, quem vai é a própria Eco Jato: não há o que escolher.
-  const soEco = temAlguem === false;
+  const soEco = temAlguem === false && r.pecas.every((p) => !faltaEscolher(p).length);
   useEffect(() => { if (soEco && escolha?.modo !== 'eco') useRascunho.setState({ escolha: { modo: 'eco' } }); }, [soEco, escolha]);
 
   const lista = passos.filter((p) => p !== 'quem' || !soEco);
@@ -128,7 +128,7 @@ function Resumo() {
         {r.pecas.length ? <ul>{r.pecas.map((p) => <li key={p.id}><ImagemDaPeca tipo={p.tipo} /><span>{descreverPeca(p)}</span>{p.quantidade > 1 && <b>{p.quantidade}×</b>}</li>)}</ul> : <p>Toque nas peças para começar</p>}
       </div>
       {linhas.length > 0 && <div className="resumo-cartao grao barro"><dl>{linhas.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div>}
-      <div className="resumo-valor"><strong>{textoDoValor(valor)}</strong><span>{valor.tipo === 'definido' ? 'Pago só depois da limpeza' : 'A gente confere e manda o valor'}</span></div>
+      <div className="resumo-valor" aria-live="polite"><Valor valor={valor} pecas={r.pecas} /></div>
     </aside>
   );
 }
@@ -139,7 +139,7 @@ function Quem() {
   const conhecido = !!acharBairro(r.endereco.bairro, r.endereco.cidade);
   const escolher = (p: Profissional) => {
     if (escolha?.modo !== 'escolhido' || escolha.parceiroId !== p.id) alterar(perderHorario);
-    useRascunho.setState({ escolha: { modo: 'escolhido', parceiroId: p.id, nome: p.nome, cor: p.cor, fator: p.fator, especialidades: p.especialidades, x: p.x, y: p.y, alcanceKm: p.alcanceKm } });
+    useRascunho.setState({ escolha: { modo: 'escolhido', parceiroId: p.id, nome: p.nome, cor: p.cor, especialidades: p.especialidades, x: p.x, y: p.y, alcanceKm: p.alcanceKm } });
   };
   const eco = () => {
     if (escolha?.modo !== 'eco') alterar(perderHorario);
@@ -236,7 +236,7 @@ function Revisao({ ir }: { ir: (p: Passo) => void }) {
       <ul>
         {linhas.map((l, n) => <li key={n}><span><b>{l.titulo}</b>{l.apoio && <span>{l.apoio}</span>}</span><button type="button" className="redondo claro" onClick={() => ir(l.passo)} aria-label={`Mudar ${nomeDoPasso[l.passo].toLowerCase()}`}><Icone nome="editar" tamanho={20} /></button></li>)}
       </ul>
-      <p className="revisao-valor"><strong>{textoDoValor(valor)}</strong><span>{valor.tipo === 'definido' ? 'Pago só depois da limpeza' : 'A gente confere e manda o valor'}</span></p>
+      <p className="revisao-valor"><Valor valor={valor} pecas={r.pecas} /></p>
       {jaChegou ? <Aviso tom="atencao" acao={{ titulo: 'Ver pedidos', fazer: () => { concluir(); router.push('/pedidos'); } }}>Este pedido já tinha chegado.</Aviso> : <Falha erro={erro} />}
       <button type="button" className="botao largo" disabled={enviando || perdeu} onClick={() => void enviar()}>{enviando ? 'Enviando' : !temConta ? 'Entrar para enviar' : erro ? 'Tentar de novo' : 'Enviar pedido'}</button>
       <p className="espera-texto">{temConta ? 'Enviar ainda não confirma a visita.' : 'Seu pedido continua guardado aqui.'}</p>

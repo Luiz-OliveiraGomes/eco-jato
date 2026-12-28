@@ -1,5 +1,5 @@
-export type TipoPeca = 'sofa' | 'colchao' | 'poltrona' | 'tapete' | 'banco' | 'cadeirinha' | 'outro';
-export type Sinal = 'mancha' | 'dano';
+export type TipoPeca = 'sofa' | 'colchao' | 'poltrona' | 'cadeira' | 'tapete' | 'banco' | 'cadeirinha' | 'puff' | 'outro';
+export type Sinal = 'mancha' | 'dano' | 'urina' | 'mofo' | 'sujeira';
 export type Papel = 'cliente' | 'gestao' | 'equipe';
 
 export type Foto = { id: string; uri: string; em: string };
@@ -32,9 +32,14 @@ export type Horario = { data: string; inicio: number; fim: number };
 /** Tempo tomado da equipe, já com a duração do serviço. */
 export type Ocupacao = { data: string; inicio: number; fim: number };
 
-export type Valor =
-  | { tipo: 'sob_consulta' }
-  | { tipo: 'definido'; centavos: number; origem: 'gestao' | 'exemplo' };
+/** O preço de uma peça, já vezes a quantidade. Em análise, `centavos` é só a parte conhecida. */
+export type ItemDePreco = { pecaId: string; estado: 'preco' | 'analise' | 'indisponivel' | 'cortesia'; centavos: number | null; motivos: string[] };
+/** `centavos` é o que o cliente paga: `subtotal` menos `desconto`. `combo` diz quais peças receberam o desconto. */
+export type ValorDefinido = {
+  tipo: 'definido'; centavos: number; origem: 'gestao' | 'tabela' | 'exemplo';
+  subtotal?: number; desconto?: number; combo?: string[]; itens?: ItemDePreco[]; versao?: string;
+};
+export type Valor = { tipo: 'sob_consulta'; conhecido?: number; itens?: ItemDePreco[]; versao?: string } | ValorDefinido;
 
 export type Situacao =
   | 'enviado'

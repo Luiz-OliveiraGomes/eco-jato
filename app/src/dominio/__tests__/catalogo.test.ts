@@ -2,14 +2,14 @@ import { descreverPeca, faltaEscolher, novaPeca, resumirPecas } from '@/dominio/
 import { poltrona, sofa } from './exemplos';
 
 test('descreve a peça como a pessoa falaria', () => {
-  expect(descreverPeca(sofa())).toBe('Sofá retrátil, 3 lugares');
+  expect(descreverPeca(sofa())).toBe('Sofá retrátil, 2 lugares, 2,20 m');
   expect(descreverPeca(poltrona())).toBe('Poltrona fixa');
 });
 
 test('peça nova começa sem escolhas e aponta o que falta', () => {
   const nova = novaPeca('sofa', 'x');
   expect(nova.quantidade).toBe(1);
-  expect(faltaEscolher(nova)).toEqual(['lugares', 'modelo', 'tecido']);
+  expect(faltaEscolher(nova)).toEqual(['modelo', 'lugares', 'tecido']);
   expect(faltaEscolher(sofa())).toEqual([]);
 });
 

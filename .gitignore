@@ -9,3 +9,6 @@ animacoes/output/
 
 # Cloudflare no computador
 .wrangler/
+
+# Chaves locais do servidor
+.dev.vars

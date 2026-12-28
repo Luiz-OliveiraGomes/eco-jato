@@ -106,7 +106,7 @@ test('do envio ao relatório: o móvel entra em Minha Casa com histórico', asyn
   const { s } = preparar();
   const p = await s.cliente.enviar(rascunhoPronto({ pecas: [sofa()] }));
   await s.gestao.analisar(p.id);
-  await s.gestao.enviarOrcamento(p.id, 15000);
+  await s.gestao.enviarOrcamento(p.id, { p1: 15000 }, []);
   await s.cliente.aceitarOrcamento(p.id);
   const passo = (id: string, para: 'a_caminho' | 'no_local' | 'em_andamento' | 'concluido') =>
     s.equipe.registrar({ id, pedidoId: p.id, em: '2026-12-29T11:00:00.000Z', tipo: 'situacao', para });

@@ -2,7 +2,6 @@
 import { useState } from 'react';
 import { nomeDoDia, horaCurta } from '@/dominio/agenda';
 import { catalogo } from '@/dominio/catalogo';
-import { formatarReais } from '@/dominio/estimativa';
 import type { Peca } from '@/dominio/tipos';
 import { buscar, semFiltros, type Filtros, type Profissional } from '@/parceiros/dominio/busca';
 import { acharBairro, bairroPadrao, notaDe, textoDaNota, textoKm } from '@/parceiros/dominio/regras';
@@ -54,7 +53,7 @@ export function Pessoas({ onde, pecas, escolhida, aoEscolher, menos = [] }: { on
               <button type="button" onClick={() => setVer(p)} data-sim={p.id === escolhida || undefined}>
                 <Monograma nome={p.nome} cor={p.cor} />
                 <span><b>{p.nome}</b><span><Nota p={p} /><span className="km">{textoKm(p.km)}</span></span></span>
-                <span className="direita">{p.centavos !== null && <b>{formatarReais(p.centavos)}</b>}{p.proxima && <span>{nomeDoDia(p.proxima.data, new Date()).split(',')[0]}, {horaCurta(p.proxima.inicio)}</span>}</span>
+                <span className="direita">{p.proxima && <span>{nomeDoDia(p.proxima.data, new Date()).split(',')[0]}, {horaCurta(p.proxima.inicio)}</span>}</span>
               </button>
             </li>
           ))}
@@ -67,7 +66,7 @@ export function Pessoas({ onde, pecas, escolhida, aoEscolher, menos = [] }: { on
             {ver.sobre && <p>{ver.sobre}</p>}
             <p className="etiquetas">{ver.especialidades.map((e) => <span key={e}>{catalogo[e].nome}</span>)}</p>
             {ver.avaliacoes.slice(0, 3).map((a) => <blockquote key={a.id}><p>{a.texto || a.marcas.join(', ')}</p><footer>{a.autor}, nota {a.nota}</footer></blockquote>)}
-            <button type="button" className="botao largo" onClick={() => { aoEscolher(ver); setVer(null); }}>Escolher {ver.nome.split(' ')[0]}{ver.centavos !== null && `, ${formatarReais(ver.centavos)}`}</button>
+            <button type="button" className="botao largo" onClick={() => { aoEscolher(ver); setVer(null); }}>Escolher {ver.nome.split(' ')[0]}</button>
           </div>
         )}
       </Folha>

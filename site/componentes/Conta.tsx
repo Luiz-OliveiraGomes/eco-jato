@@ -21,7 +21,7 @@ export function Conta() {
   if (!conta) return <Pagina titulo="Sua conta"><Espera /></Pagina>;
   const link = (para: string, nome: string) => <Link href={para} className="cartao em-linha"><b>{nome}</b><span className="redondo gira"><Icone nome="seta" /></span></Link>;
   return (
-    <Pagina titulo={conta.nome} apoio={formatarCelular(conta.celular)} classe="estreita">
+    <Pagina titulo={conta.nome} apoio={conta.celular ? formatarCelular(conta.celular) : undefined} classe="estreita">
       {pediu && <Aviso tom="certo">Pedido de exclusão registrado.</Aviso>}
       <div className="conta-lista">{link('/pedidos', 'Pedidos')}{link('/casa', 'Minha casa')}{link('/privacidade', 'Privacidade')}</div>
       <div className="lado-a-lado"><button type="button" className="botao vazado" onClick={() => setFolha('sair')}>Sair</button><button type="button" className="texto-botao cancelar" onClick={() => setFolha('excluir')}>Pedir exclusão da conta</button></div>

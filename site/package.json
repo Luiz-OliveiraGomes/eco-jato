@@ -4,6 +4,7 @@
   "scripts": {
     "dev": "next dev --port 3100",
     "build": "next build",
+    "servidor": "npx -y wrangler pages dev public --port 8788 --ip 0.0.0.0 --d1 BANCO=local --compatibility-date 2026-12-01",
     "tipos": "tsc --noEmit",
     "test": "node --test servidor/*.test.ts"
   },

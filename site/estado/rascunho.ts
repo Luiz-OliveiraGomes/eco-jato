@@ -5,7 +5,7 @@ import type { Horario, Peca, Rascunho } from '@/dominio/tipos';
 import type { Parceiro } from '@/parceiros/dominio/tipos';
 import { apagarFotos } from './fotos';
 
-export type EscolhaFeita = { modo: 'eco' } | ({ modo: 'escolhido'; parceiroId: string } & Pick<Parceiro, 'nome' | 'cor' | 'fator' | 'especialidades' | 'x' | 'y' | 'alcanceKm'>);
+export type EscolhaFeita = { modo: 'eco' } | ({ modo: 'escolhido'; parceiroId: string } & Pick<Parceiro, 'nome' | 'cor' | 'especialidades' | 'x' | 'y' | 'alcanceKm'>);
 type Loja = {
   rascunho: Rascunho;
   /** Dia e hora tocados na página inicial. Só vale se couber no pedido montado. */

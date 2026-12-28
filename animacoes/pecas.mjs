@@ -4,7 +4,7 @@ import sharp from 'sharp';
 
 const destino = '../site/public/pecas';
 mkdirSync(destino, { recursive: true });
-for (const [nome, largura] of [['colchao', 900], ['poltrona', 900], ['tapete', 900], ['banco', 900], ['cadeirinha', 900], ['poltrona-marca', 1000], ['sofa-limpo', 1500], ['sofa-sujo', 1500]]) {
+for (const [nome, largura] of [['colchao', 900], ['poltrona', 900], ['tapete', 900], ['banco', 900], ['cadeirinha', 900], ['cadeira', 900], ['puff', 900], ['poltrona-marca', 1000], ['sofa-limpo', 1500], ['sofa-sujo', 1500]]) {
   const { data, info } = await sharp(`imagens/${nome}.png`).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width: l, height: a } = info, borda = l * 0.13;
   for (let y = 0; y < a; y++) for (let x = 0; x < l; x++) {

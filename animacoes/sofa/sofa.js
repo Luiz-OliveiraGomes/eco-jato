@@ -19,6 +19,7 @@ const cam = new THREE.PerspectiveCamera(20.5, L / A, 0.1, 60);
 const olhar = {
   sofa: [-2.7, 2.7, 10.9, 0.74], poltrona: [-3.1, 2.5, 7.1, 0.76], colchao: [-6.2, 5.6, 9.6, 0.3],
   tapete: [-5.4, 5.6, 8.4, 0.24], banco: [-3.9, 2.5, 7.0, 1.0], cadeirinha: [-2.9, 1.9, 5.1, 0.62],
+  cadeira: [-3.4, 2.4, 6.6, 0.98], puff: [-2.6, 2.7, 5.6, 0.4],
 }[PECA];
 cam.position.set(...olhar.slice(0, 3));
 cam.lookAt(0, olhar[3], 0);
@@ -186,6 +187,23 @@ const montar = {
     for (const y of [0.98, 1.3]) por(liga(new THREE.Mesh(new THREE.CapsuleGeometry(0.0095, 0.6, 4, 10), vies)), [0, y, -0.36 - (y - 0.98) * 0.24], [0, 0, Math.PI / 2]);
     for (const s of [-1, 1]) por(liga(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.3, 20), metal)), [s * 0.11, 1.82, -0.7], [-0.24, 0, 0]);
     por(almofada(0.54, 0.32, 0.2, { estufa: 0.05, raio: 0.09, semente: 7, mat: escuro }), [0, 2.02, -0.73], [-0.18, 0, 0]);
+  },
+  cadeira() {
+    por(almofada(0.94, 0.2, 0.92, { estufa: 0.03, raio: 0.085, semente: 3, viesado: false }), [0, 0.94, 0.04]);
+    por(almofada(0.9, 0.98, 0.17, { estufa: 0.03, raio: 0.08, semente: 6 }), [0, 1.55, -0.46], [-0.16, 0, 0]);
+    por(almofada(0.86, 0.07, 0.84, { estufa: 0, raio: 0.03, mat: escuro, viesado: false }), [0, 0.82, 0.04]);
+    for (const x of [-1, 1]) {
+      for (const z of [-1, 1]) {
+        const pe = liga(new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.022, 0.84, 28), madeira));
+        por(pe, [x * 0.4, 0.41, z * 0.38 + 0.04], [z * -0.09, 0, x * 0.07]);
+      }
+      por(liga(new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.03, 0.5, 24), madeira)), [x * 0.3, 1.0, -0.42], [-0.16, 0, 0]);
+    }
+  },
+  puff() {
+    por(almofada(1.3, 0.62, 1.3, { estufa: 0.02, raio: 0.2, semente: 2, viesado: false, mat: escuro }), [0, 0.42, 0]);
+    por(almofada(1.24, 0.24, 1.24, { estufa: 0.035, raio: 0.1, semente: 5, viesado: false }), [0, 0.8, 0]);
+    pes([[-0.46, 0.46], [0.46, 0.46], [-0.46, -0.46], [0.46, -0.46]]);
   },
   cadeirinha() {
     por(almofada(0.86, 0.3, 0.92, { estufa: 0, raio: 0.12, mat: plastico, viesado: false }), [0, 0.16, 0.06]);

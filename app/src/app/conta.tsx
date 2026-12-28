@@ -32,7 +32,7 @@ export default function Conta() {
       { text: 'Pedir exclusão', style: 'destructive', onPress: () => void pedirExclusao().catch(setFalha) },
     ]);
   return (
-    <Tela voltar titulo={conta.nome} apoio={formatarCelular(conta.celular)}>
+    <Tela voltar titulo={conta.nome} apoio={conta.celular ? formatarCelular(conta.celular) : undefined}>
       {!!falha && <Aviso tom="erro" texto={mensagemDe(falha)} />}
       {conta.exclusaoPedida && <Aviso texto="Exclusão pedida. A conta segue aberta até a Eco Jato responder." />}
       <Cartao><Linha icone="shield-check-outline" titulo="Privacidade" apoio="O que guardamos e por quanto tempo" onPress={() => router.push('/privacidade')} /></Cartao>

@@ -3,13 +3,15 @@ import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { formatarCelular } from '@/dominio/area';
-import { descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
+import { descreverPeca, nomeDoSinal, nomeDoTecido } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { formatarReais, lerReais, textoDoValor } from '@/dominio/estimativa';
+import { valorDe } from '@/dominio/precos';
 import { podeMudar } from '@/dominio/situacao';
 import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/servidor';
+import { ContaDoValor, FecharValor, useFecharValor } from '@/recursos/FecharValor';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
 import { nomeDoAssunto } from '@/dominio/assuntos';
@@ -21,6 +23,7 @@ export default function PedidoNaGestao() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [falha, setFalha] = useState<unknown>(null);
   const [valor, setValor] = useState('');
+  const fechar = useFecharValor(p);
   if (!p) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <Esqueleto altura={240} />}</Tela>;
 
   const agir = async (nome: string, acao: () => Promise<Pedido>) => {
@@ -40,6 +43,7 @@ export default function PedidoNaGestao() {
   const d = p.divergencia;
   const diferente = d && p.pecas.find((x) => x.id === d.pecaId);
   const revisar = d?.estado === 'aguardando_gestao' && diferente;
+  const pelaTabela = revisar ? valorDe(p.pecas.map((x) => (x.id === d.pecaId ? { ...x, opcoes: d.opcoes } : x))) : null;
   const campoValor = (rotulo: string) => (
     <Campo testID="valor-gestao" grande rotulo={rotulo} placeholder="0,00" keyboardType="decimal-pad" value={valor} onChangeText={(t) => setValor(t.replace(/[^\d.,]/g, ''))} maxLength={10} />
   );
@@ -62,17 +66,18 @@ export default function PedidoNaGestao() {
         ) : p.situacao === 'enviado' ? (
           <Botao testID="analisar" titulo="Começar análise" ocupado={ocupado === 'analisar'} onPress={() => void agir('analisar', () => servidor.gestao.analisar(id))} />
         ) : p.situacao === 'em_analise' ? (
-          <Botao testID="enviar-valor" titulo={centavos ? `Enviar ${formatarReais(centavos)}` : 'Enviar valor'} desligado={!centavos} ocupado={ocupado === 'valor'} onPress={() => centavos && void agir('valor', () => servidor.gestao.enviarOrcamento(id, centavos))} />
+          <Botao testID="enviar-valor" titulo={fechar.valor ? `Enviar ${formatarReais(fechar.valor.centavos)}` : 'Enviar valor'} desligado={!fechar.valor} ocupado={ocupado === 'valor'} onPress={() => fechar.valor && void agir('valor', () => servidor.gestao.enviarOrcamento(id, fechar.dados, fechar.feito.combo))} />
         ) : undefined
       }>
       {!!falha && <Aviso tom="erro" texto={mensagemDe(falha)} />}
       {revisar && (
         <>
           <Aviso tom="atencao" texto={`Pedido: ${descreverPeca(diferente)}. No local: ${descreverPeca({ ...diferente, opcoes: d.opcoes })}.`} />
+          {pelaTabela && pelaTabela.tipo === 'definido' && <Texto cor="suave">{`Pela tabela: ${formatarReais(pelaTabela.centavos)}`}</Texto>}
           {campoValor('Novo total, se mudar')}
         </>
       )}
-      {p.situacao === 'em_analise' && campoValor('Valor do serviço')}
+      {p.situacao === 'em_analise' && <FecharValor pecas={p.pecas} estado={fechar} />}
       {p.situacao === 'orcamento_enviado' && <Aviso texto="Esperando o cliente aceitar." />}
       {p.ajudas.filter((a) => !a.respondida).map((a) => (
         <Cartao key={a.id}>
@@ -93,7 +98,7 @@ export default function PedidoNaGestao() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Texto tipo="forte">{`${x.quantidade}× ${descreverPeca(x)}`}</Texto>
                 {nomeDoTecido(x) && <Texto tipo="apoio" cor="suave">{nomeDoTecido(x)}</Texto>}
-                {x.sinais.length > 0 && <Texto tipo="apoioForte" cor="atencao">{x.sinais.map((s) => (s === 'mancha' ? 'Mancha' : 'Dano')).join(' e ')}{x.semFoto === 'pessoa' ? ', avaliar na visita' : ''}</Texto>}
+                {x.sinais.length > 0 && <Texto tipo="apoioForte" cor="atencao">{x.sinais.map((s) => nomeDoSinal[s]).join(', ')}{x.semFoto === 'pessoa' ? ', avaliar na visita' : ''}</Texto>}
                 {!!x.descricao && x.tipo !== 'outro' && <Texto tipo="apoio">{x.descricao}</Texto>}
               </View>
             </View>
@@ -109,6 +114,7 @@ export default function PedidoNaGestao() {
         <Linha icone="account-outline" titulo={p.contato.nome} apoio={formatarCelular(p.contato.celular)} />
         <Divisor />
         <Linha icone="cash" titulo={textoDoValor(p.valor)} apoio={p.numero} />
+        {p.valor.tipo === 'definido' && <ContaDoValor valor={p.valor} />}
       </Cartao>
       {podeMudar(p.situacao, 'cancelado', 'gestao') && <Botao tipo="perigo" titulo="Cancelar pedido" ocupado={ocupado === 'cancelar'} onPress={cancelar} />}
     </Tela>

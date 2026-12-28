@@ -14,7 +14,7 @@ import { acharBairro, bairroPadrao, notaDe, recebeConvites, textoDaNota } from '
 import type { Parceiro, Rede } from '@/parceiros/dominio/tipos';
 import { usePainel } from '@/parceiros/estado/gestao';
 import { parceiros } from '@/parceiros/estado/mundo';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { curto } from '@/parceiros/ui/textos';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Segmentos } from '@/parceiros/ui/Segmentos';
 import { Monograma } from '@/parceiros/ui/Monograma';

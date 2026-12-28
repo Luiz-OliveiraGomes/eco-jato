@@ -2,7 +2,8 @@ import { dataLocal, diasDisponiveis, janelaLivre, ocupacaoDe, somarDias, type Di
 import { decidirDivergencia, responderDivergencia } from '@/dominio/divergencia';
 import { aplicarAcao, type AcaoEquipe } from '@/dominio/equipe';
 import { ErroApp } from '@/dominio/erro';
-import { duracaoMinutos, estimar, type TabelaPrecos } from '@/dominio/estimativa';
+import { duracaoMinutos } from '@/dominio/estimativa';
+import { aplicarCombo, fecharOrcamento, valorDe, type PrecoDado } from '@/dominio/precos';
 import { descartarFotosVencidas, diasDeFoto } from '@/dominio/fotos';
 import { duplicadaDe, proximaEtapa } from '@/dominio/rascunho';
 import { encerrado, mudarSituacao, podeRemarcar } from '@/dominio/situacao';
@@ -15,7 +16,7 @@ export type ServidorCliente = {
   /** `remarcando`: pedido cuja visita atual não conta como ocupada. */
   dias(duracaoMin: number, remarcando?: string): Promise<Dia[]>;
   horarioLivre(h: Horario, duracaoMin: number): Promise<boolean>;
-  enviar(r: Rascunho, tabela?: TabelaPrecos | null): Promise<Pedido>;
+  enviar(r: Rascunho): Promise<Pedido>;
   pedidos(): Promise<Pedido[]>;
   pedido(id: string): Promise<Pedido>;
   cancelar(id: string): Promise<Pedido>;
@@ -29,7 +30,10 @@ export type ServidorCliente = {
 export type ServidorGestao = {
   pedidos(): Promise<Pedido[]>;
   analisar(id: string): Promise<Pedido>;
-  enviarOrcamento(id: string, centavos: number): Promise<Pedido>;
+  /** `precos`: o que a gestão definiu, por peça. `combo`: peças que recebem o desconto. */
+  enviarOrcamento(id: string, precos: Record<string, PrecoDado>, combo: string[]): Promise<Pedido>;
+  /** Desconto em um pedido que já tem valor, antes da visita. */
+  aplicarCombo(id: string, combo: string[]): Promise<Pedido>;
   cancelar(id: string): Promise<Pedido>;
   decidirDivergencia(id: string, d: Parameters<typeof decidirDivergencia>[1]): Promise<Pedido>;
   responderAjuda(pedidoId: string, ajudaId: string): Promise<Pedido>;
@@ -159,13 +163,13 @@ export function criarServidorDemo(dep: Dependencias) {
   const cliente: ServidorCliente = {
     dias: (duracao, remarcando) => operar((b) => diasDisponiveis(ocupadas(b, remarcando), duracao, dep.agora(), 14)),
     horarioLivre: (h, duracao) => operar((b) => janelaLivre(h, ocupadas(b), duracao, dep.agora())),
-    enviar: (r, tabela = null) =>
+    enviar: (r) =>
       operar((b) => {
         const existente = jaEnviado(b, r);
         if (existente) return existente;
         if (proximaEtapa(r) !== 'revisao' || !r.horario) throw new ErroApp('PEDIDO_INCOMPLETO');
         if (!janelaLivre(r.horario, ocupadas(b), duracaoMinutos(r.pecas), dep.agora())) throw new ErroApp('HORARIO_OCUPADO');
-        const novo = montar(b, { ...r, horario: r.horario }, estimar(r.pecas, tabela));
+        const novo = montar(b, { ...r, horario: r.horario }, valorDe(r.pecas));
         b.pedidos.push(novo);
         return novo;
       }),
@@ -196,8 +200,13 @@ export function criarServidorDemo(dep: Dependencias) {
   const gestao: ServidorGestao = {
     pedidos: () => operar((b) => [...b.pedidos].reverse()),
     analisar: (id) => mudar(id, 'em_analise', 'gestao'),
-    enviarOrcamento: (id, centavos) =>
-      mudar(id, 'orcamento_enviado', 'gestao', (p) => ({ ...p, valor: { tipo: 'definido', centavos, origem: 'gestao' } })),
+    enviarOrcamento: (id, precos, combo) => mudar(id, 'orcamento_enviado', 'gestao', (p) => ({ ...p, valor: fecharOrcamento(p.pecas, precos, combo) })),
+    aplicarCombo: (id, combo) =>
+      operar((b) => {
+        const p = achar(b, id);
+        if (!podeRemarcar(p.situacao) || p.valor.tipo !== 'definido') throw new ErroApp('MUDANCA_NAO_PERMITIDA');
+        return trocar(b, { ...p, valor: aplicarCombo(p.valor, p.pecas, combo) });
+      }),
     cancelar: (id) => mudar(id, 'cancelado', 'gestao'),
     decidirDivergencia: (id, d) => operar((b) => trocar(b, decidirDivergencia(achar(b, id), d))),
     responderAjuda: (pedidoId, ajudaId) =>

@@ -1,6 +1,10 @@
+import * as Crypto from 'expo-crypto';
+import * as Linking from 'expo-linking';
+import * as WebBrowser from 'expo-web-browser';
 import { create } from 'zustand';
 import type { ContaConfirmada, PedidoDeCodigo, ProvedorDeEntrada } from '@/dados/entrada';
 import { criarEntradaDoServidor } from '@/dados/entrada-servidor';
+import { redes, type Rede } from '@/dados/redes';
 import { ErroApp } from '@/dominio/erro';
 import { useGuardado } from '@/parceiros/estado/guardado';
 import { useVisitas } from '@/parceiros/estado/mundo';
@@ -40,6 +44,30 @@ export async function criarConta(nome: string) {
   if (!confirmada) throw new ErroApp('CODIGO_VENCIDO');
   const c = await exigir().criarConta(confirmada.id, nome.trim());
   return entrar({ ...c, nome: c.nome ?? nome.trim() });
+}
+
+/** Distribuído, só aparecem as que a empresa já configurou no servidor. */
+export const redesNaTela = async (): Promise<Rede[]> => (__DEV__ ? redes.map((r) => r.rede) : (await provedor?.redes?.ligadas()) ?? []);
+const paraEndereco = (b64: string) => b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+/**
+ * Abre a página da rede no navegador do aparelho e volta com um bilhete de uso único.
+ * O bilhete só vale com o verificador, que não sai daqui: outro aplicativo que o intercepte não entra.
+ * Falso quando a pessoa desistiu ou ainda falta o nome.
+ */
+export async function entrarPelaRede(rede: Rede): Promise<boolean> {
+  const r = exigir().redes;
+  if (!r || !(await r.ligadas()).includes(rede)) throw new ErroApp('REDE_DESLIGADA');
+  const verificador = Array.from(Crypto.getRandomBytes(32), (b) => b.toString(16).padStart(2, '0')).join('');
+  const desafio = paraEndereco(await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, verificador, { encoding: Crypto.CryptoEncoding.BASE64 }));
+  const volta = Linking.createURL('entrar');
+  const ida = await WebBrowser.openAuthSessionAsync(r.endereco(rede, volta, desafio), volta);
+  if (ida.type !== 'success') return false;
+  const bilhete = Linking.parse(ida.url).queryParams?.bilhete;
+  if (typeof bilhete !== 'string') throw new ErroApp('REDE_RECUSOU');
+  const c = await r.trocar(bilhete, verificador);
+  if (c.nome) return entrar({ ...c, nome: c.nome });
+  useEntrada.setState({ confirmada: c });
+  return false;
 }
 
 export async function entrar(c: Conta): Promise<true> {

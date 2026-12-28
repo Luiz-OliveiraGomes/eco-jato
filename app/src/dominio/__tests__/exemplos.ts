@@ -3,7 +3,7 @@ import type { Endereco, Peca, Pedido, Rascunho } from '@/dominio/tipos';
 export const sofa = (mais: Partial<Peca> = {}): Peca => ({
   id: 'p1',
   tipo: 'sofa',
-  opcoes: { lugares: '3', modelo: 'retratil', tecido: 'tecido' },
+  opcoes: { lugares: '2', modelo: 'retratil', largura: '2,20', tecido: 'tecido' },
   quantidade: 1,
   sinais: [],
   fotos: [],

@@ -3,9 +3,10 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { celularValido, lerCelular } from '@/dados/entrada';
+import { nomeDaRede, redes, type Rede } from '@/dados/redes';
 import { formatarCelular, soNumeros } from '@/dominio/area';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
-import { confirmarCodigo, corrigirCelular, criarConta, pedirCodigo, useEntrada } from '~/estado/conta';
+import { confirmarCodigo, corrigirCelular, criarConta, irPelaRede, pedirCodigo, redesNaTela, useEntrada, voltarDaRede } from '~/estado/conta';
 import { useRascunho } from '~/estado/rascunho';
 import { usePronto } from '~/estado/pronto';
 import { useSessao } from '~/estado/sessao';
@@ -18,7 +19,8 @@ const destino = (v: string | null) => (v && /^\/(?![/\\])/.test(v) ? v : '/pedid
 
 export function Entrar() {
   const router = useRouter();
-  const volta = destino(useSearchParams().get('volta'));
+  const busca = useSearchParams();
+  const volta = destino(busca.get('volta')), rede = busca.get('rede');
   const pronto = usePronto();
   const conta = useSessao((s) => s.conta);
   const { celular, pedido, confirmada } = useEntrada();
@@ -26,6 +28,15 @@ export function Entrar() {
   const passo: Passo = !aberto ? 'inicio' : confirmada ? 'nome' : pedido ? 'codigo' : 'celular';
 
   useEffect(() => { if (pronto && conta) router.replace(volta); }, [pronto, conta, router, volta]);
+  const [visiveis, setVisiveis] = useState<Rede[]>([]);
+  const [falhaDaRede, setFalhaDaRede] = useState('');
+  useEffect(() => { void redesNaTela().then(setVisiveis); }, []);
+  useEffect(() => {
+    if (!pronto || !rede) return;
+    history.replaceState(null, '', `/entrar?volta=${encodeURIComponent(volta)}`);
+    setAberto('entrar');
+    (rede === 'entrou' ? voltarDaRede() : Promise.reject(new ErroApp('REDE_RECUSOU'))).catch((e) => setFalhaDaRede(mensagemDe(e)));
+  }, [pronto]);
   // Quem já escreveu o celular no pedido não precisa escrever de novo.
   const abrir = (qual: 'entrar' | 'criar') => {
     const { contato } = useRascunho.getState().rascunho;
@@ -47,15 +58,39 @@ export function Entrar() {
             <button className="botao vazado largo" onClick={() => abrir('criar')}>Criar conta</button>
             <Link className="texto-botao" href={volta === '/pedidos' ? '/' : volta}>Continuar sem conta</Link>
           </section>
-          <Etapa ativa={passo === 'celular'} recuar={recuar} titulo={aberto === 'criar' ? 'Oi! Vamos criar sua conta' : 'Que bom te ver de novo'} apoio="A gente manda um código para o seu celular."
+          <Etapa ativa={passo === 'celular'} recuar={recuar} titulo={aberto === 'criar' ? 'Oi! Vamos criar sua conta' : 'Que bom te ver de novo'}
             botao="Receber código" pode={celularValido(celular)} enviar={pedirCodigo}>
-            <Campo rotulo="Celular com DDD" valor={formatarCelular(celular)} mudar={(t) => useEntrada.setState({ celular: lerCelular(t) })} tipo="tel" completar="tel-national" ativa={passo === 'celular'} />
+            {!!visiveis.length && <Redes visiveis={visiveis} volta={volta} falha={falhaDaRede} avisar={setFalhaDaRede} />}
+            <Campo rotulo="Celular com DDD" valor={formatarCelular(celular)} mudar={(t) => useEntrada.setState({ celular: lerCelular(t) })} tipo="tel" completar="tel-national" ativa={passo === 'celular' && !visiveis.length} />
           </Etapa>
           <Codigo ativa={passo === 'codigo'} recuar={recuar} />
           <Nome ativa={passo === 'nome'} recuar={recuar} />
         </div>
       </div>
     </main>
+  );
+}
+
+function Redes({ visiveis, volta, falha, avisar }: { visiveis: Rede[]; volta: string; falha: string; avisar: (t: string) => void }) {
+  const [indo, setIndo] = useState(false);
+  const ir = async (r: Rede) => {
+    setIndo(true);
+    avisar('');
+    try { await irPelaRede(r, volta); } catch (e) { avisar(e instanceof ErroApp && e.codigo === 'REDE_DESLIGADA' ? `Entrar com ${nomeDaRede(r)} ainda não está ligado. Use o celular.` : mensagemDe(e)); } finally { setIndo(false); }
+  };
+  return (
+    <div className="redes">
+      <div role="group" aria-label="Entrar com uma conta que você já tem">
+        {redes.filter((r) => visiveis.includes(r.rede)).map((r) => (
+          <button key={r.rede} type="button" disabled={indo} onClick={() => void ir(r.rede)} aria-label={`Entrar com ${r.nome}`}>
+            <svg viewBox={r.quadro} width="22" height="22" aria-hidden>{r.tracos.map(([d, cor]) => <path key={d} d={d} fill={cor ?? 'currentColor'} />)}</svg>
+            <span>{r.nome}</span>
+          </button>
+        ))}
+      </div>
+      {falha && <p className="erro" role="alert">{falha}</p>}
+      <p className="ou"><span>ou</span></p>
+    </div>
   );
 }
 
@@ -80,7 +115,8 @@ function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
   );
 }
 function Nome({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
-  const [nome, setNome] = useState(() => useRascunho.getState().rascunho.contato.nome);
+  const [nome, setNome] = useState('');
+  useEffect(() => { if (ativa) setNome((n) => n || useRascunho.getState().rascunho.contato.nome); }, [ativa]);
   return (
     <Etapa ativa={ativa} recuar={recuar} titulo="Como a gente te chama?" botao="Criar conta" pode={nome.trim().length > 1} enviar={() => criarConta(nome)}>
       <Campo rotulo="Seu nome" valor={nome} mudar={setNome} tipo="text" completar="name" ativa={ativa} />

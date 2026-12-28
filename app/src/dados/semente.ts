@@ -54,7 +54,6 @@ export function semente(agora: Date): Banco {
   const horario = (data: string, inicio: number): Horario => ({ data, inicio, fim: inicio + 60 });
   const criar = (n: number, clienteId: string, nome: string, pecas: Peca[], h: Horario, situacao: Situacao, valor?: Valor, mais?: Partial<Pedido>) =>
     pedidoDemo(agora, n, clienteId, nome, pecas, h, situacao, valor, mais);
-  const exemplo = (centavos: number): Valor => ({ tipo: 'definido', centavos, origem: 'exemplo' });
   const sofaFixo = { lugares: '3', modelo: 'fixo', tecido: 'tecido' };
 
   return {
@@ -62,17 +61,17 @@ export function semente(agora: Date): Banco {
     pedidos: [
       criar(1001, 'cliente-demo', 'Marina',
         [pecaDemo('s1', 'sofa', { lugares: '2', modelo: 'fixo', tecido: 'tecido' }, { movelId: 'movel-1' })],
-        horario(somarDias(hoje, -95), 600), 'concluido', exemplo(11100),
+        horario(somarDias(hoje, -95), 600), 'concluido', undefined,
         { execucao: { pecasFeitas: ['s1'], fotos: [], observacao: 'Texto de exemplo da equipe.' } }),
-      criar(1002, 'outro-1', 'Rafael', [pecaDemo('s2', 'sofa', sofaFixo)], horario(hoje, 480), 'confirmado', exemplo(12200)),
+      criar(1002, 'outro-1', 'Rafael', [pecaDemo('s2', 'sofa', sofaFixo)], horario(hoje, 480), 'confirmado'),
       criar(1003, 'outro-2', 'Cecília',
-        [pecaDemo('c1', 'colchao', { tamanho: 'queen', lados: '1' })], horario(hoje, 780), 'confirmado', exemplo(8800)),
+        [pecaDemo('c1', 'colchao', { tamanho: 'queen', cabeceira: 'nao' })], horario(hoje, 780), 'confirmado'),
       criar(1004, 'outro-3', 'Otávio',
-        [pecaDemo('t1', 'tapete', { tamanho: 'medio' }), pecaDemo('p1', 'poltrona', { modelo: 'fixa', tecido: 'couro' }, {
-          sinais: ['mancha'], semFoto: 'pessoa',
+        [pecaDemo('t1', 'tapete', { estilo: 'carpete', largura: '2', comprimento: '1,5' }), pecaDemo('p1', 'poltrona', { modelo: 'fixa', tecido: 'couro' }, {
+          sinais: ['urina'], semFoto: 'pessoa',
         })],
         horario(util(1), 480), 'enviado'),
-      criar(1005, 'outro-4', 'Helena', [pecaDemo('b1', 'banco', { parte: 'todos', tecido: 'tecido' })],
+      criar(1005, 'outro-4', 'Helena', [pecaDemo('b1', 'banco', { veiculo: '7', tecido: 'tecido' })],
         horario(util(2), 780), 'em_analise'),
     ],
     bloqueios: [ocupacaoDe(horario(util(3), 480), 480), ocupacaoDe(horario(util(4), 480), 120)],

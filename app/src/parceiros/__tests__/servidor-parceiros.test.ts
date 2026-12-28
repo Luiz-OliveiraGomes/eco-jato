@@ -1,4 +1,4 @@
-import { sofa } from '@/dominio/__tests__/exemplos';
+import { poltrona, sofa } from '@/dominio/__tests__/exemplos';
 import { emCapimMacio, fazer, pedidoConfirmado, preparar } from './mundo';
 
 const lia = { modo: 'escolhido', parceiroId: 'lia' } as const;
@@ -9,7 +9,7 @@ const abertos = async (m: ReturnType<typeof preparar>['m'], quem: string, pedido
 test('percurso inteiro: do pedido ao dinheiro do parceiro', async () => {
   const { m } = preparar();
   const id = await pedidoConfirmado(m);
-  expect(await m.cliente.pedido(id)).toMatchObject({ situacao: 'confirmado', valor: { centavos: 22000, origem: 'exemplo' } });
+  expect(await m.cliente.pedido(id)).toMatchObject({ situacao: 'confirmado', valor: { centavos: 25000, origem: 'tabela' } });
   await fazer(m, 'lia', id);
   const p = await m.cliente.pedido(id);
   expect(p.situacao).toBe('concluido');
@@ -17,7 +17,7 @@ test('percurso inteiro: do pedido ao dinheiro do parceiro', async () => {
   await m.procura.avaliar(id, { nota: 5, marcas: ['Pontual'], texto: '' });
   await expect(m.procura.avaliar(id, { nota: 1, marcas: [], texto: '' })).rejects.toMatchObject({ codigo: 'MUDANCA_NAO_PERMITIDA' });
   const g = (await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)!;
-  expect(g).toMatchObject({ estado: 'previsto', bruto: 22000, comissao: 4400, repasse: 17600 });
+  expect(g).toMatchObject({ estado: 'previsto', bruto: 25000, comissao: 5000, repasse: 20000 });
   const estado = async () => (await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)!.estado;
   const saldo = async () => (await m.parceiro.carteira('lia')).saldos.disponivel;
   const antes = await saldo();
@@ -28,7 +28,7 @@ test('percurso inteiro: do pedido ao dinheiro do parceiro', async () => {
   await m.provedor.cobranca(id, { tipo: 'liberada' });
   await m.provedor.cobranca(id, { tipo: 'liberada' });
   expect(await estado()).toBe('disponivel');
-  expect(await saldo()).toBe(antes + 17600);
+  expect(await saldo()).toBe(antes + 20000);
   const eu = await m.parceiro.eu('lia');
   expect(eu.servicos).toBe(129);
   expect(eu.avaliacoes[0]).toMatchObject({ nota: 5 });
@@ -51,13 +51,13 @@ test('antes de confirmar, o parceiro vê bairro e conta, mas não rua, nome ou c
   await expect(m.parceiro.servico('davi', p.id)).rejects.toMatchObject({ codigo: 'NAO_ENCONTRADO' });
 });
 
-test('recusa: o cliente escolhe outra pessoa e vê o preço dela', async () => {
+test('recusa: o cliente escolhe outra pessoa e o preço da tabela não muda', async () => {
   const { m } = preparar();
   const p = await m.procura.enviar(emCapimMacio(), lia);
   await m.parceiro.recusar('lia', p.id, (await abertos(m, 'lia', p.id))!.convite.id, 'Horário');
   expect((await m.procura.acompanhar(p.id))!.vez).toBe('cliente_escolher');
   await m.procura.trocar(p.id, { modo: 'escolhido', parceiroId: 'davi' });
-  expect((await m.cliente.pedido(p.id)).valor).toMatchObject({ centavos: 24000 });
+  expect((await m.cliente.pedido(p.id)).valor).toMatchObject({ centavos: 25000 });
   expect(await abertos(m, 'davi', p.id)).toBeTruthy();
 });
 
@@ -259,4 +259,29 @@ test('parceiro que não atende a peça, a área ou o horário é recusado no env
   await expect(manda(emCapimMacio(), 'raul')).rejects.toMatchObject({ codigo: 'PARCEIRO_INDISPONIVEL' });
   await expect(manda(emCapimMacio(), 'igor')).rejects.toMatchObject({ codigo: 'PARCEIRO_INDISPONIVEL' });
   await expect(manda(emCapimMacio({ horario: h('2026-12-28', 480) }), 'lia')).rejects.toMatchObject({ codigo: 'HORARIO_OCUPADO' });
+});
+
+test('preço pendente vai primeiro para a gestão, sem convidar ninguém', async () => {
+  const { m } = preparar();
+  const pecas = [sofa({ sinais: ['urina'], semFoto: 'pessoa' })];
+  expect(await m.procura.temQuemAtenda({ bairro: 'Capim Macio', cidade: 'Natal', pecas })).toBe(false);
+  const dia = (await m.procura.diasDaEco({ bairro: 'Capim Macio', cidade: 'Natal', pecas })).find((d) => d.janelas.length)!;
+  const p = await m.procura.enviar(emCapimMacio({ pecas, horario: dia.janelas[0] }), { modo: 'eco' });
+  expect(p).toMatchObject({ situacao: 'enviado', valor: { tipo: 'sob_consulta', conhecido: 25000 } });
+  expect(await m.procura.acompanhar(p.id)).toBeNull();
+  await m.gestao.analisar(p.id);
+  await expect(m.gestao.enviarOrcamento(p.id, {}, [])).rejects.toMatchObject({ codigo: 'VALOR_PENDENTE' });
+  await m.gestao.enviarOrcamento(p.id, { p1: 28000 }, []);
+  expect(await m.cliente.aceitarOrcamento(p.id)).toMatchObject({ situacao: 'confirmado', valor: { centavos: 28000 } });
+});
+
+test('combo baixa o total do cliente e não mexe no repasse do parceiro', async () => {
+  const { m } = preparar();
+  const id = await pedidoConfirmado(m, emCapimMacio({ pecas: [sofa(), poltrona()] }));
+  await m.gestao.aplicarCombo(id, ['p1', 'p2']);
+  expect((await m.cliente.pedido(id)).valor).toMatchObject({ subtotal: 31000, desconto: 4650, centavos: 26350 });
+  await expect(m.gestao.aplicarCombo(id, ['p1', 'p2'])).rejects.toMatchObject({ codigo: 'MUDANCA_NAO_PERMITIDA' });
+  await fazer(m, 'lia', id);
+  expect((await m.parceiro.ganhos('lia')).find((x) => x.pedidoId === id)).toMatchObject({ bruto: 31000, repasse: 24800 });
+  expect((await m.cliente.pagamento(id)).centavos).toBe(26350);
 });

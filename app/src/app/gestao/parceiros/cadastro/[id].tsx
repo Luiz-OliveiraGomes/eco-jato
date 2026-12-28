@@ -7,10 +7,10 @@ import { mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
 import { diasDaSemana, nomeDaSituacao } from '@/parceiros/dominio/nomes';
 import { porcento } from '@/parceiros/dominio/painel';
-import { precoInicial, reservasDe } from '@/parceiros/dominio/regras';
+import { reservasDe } from '@/parceiros/dominio/regras';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { Folha } from '@/parceiros/ui/Folha';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { curto } from '@/parceiros/ui/textos';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Nota } from '@/parceiros/ui/Nota';
@@ -84,7 +84,7 @@ export default function RevisarCadastro() {
         <Cartao>
           <Linha icone="map-marker-radius-outline" titulo={p.bairro} apoio={`Até ${p.alcanceKm} km`} />
           <Divisor />
-          <Linha icone="sofa-outline" titulo={p.especialidades.map((t) => catalogo[t].nome).join(', ')} apoio={p.especialidades.length ? `Desde ${curto(Math.min(...p.especialidades.map((t) => precoInicial(t, p.fator))))}` : undefined} />
+          <Linha icone="sofa-outline" titulo={p.especialidades.map((t) => catalogo[t].nome).join(', ')} />
           <Divisor />
           <Linha icone="clock-outline" titulo={`${horaCurta(p.disponibilidade.inicio)} às ${horaCurta(p.disponibilidade.fim)}`} apoio={p.disponibilidade.dias.map((x) => diasDaSemana[x]).join(', ')} />
         </Cartao>

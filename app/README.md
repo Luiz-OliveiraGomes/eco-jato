@@ -25,7 +25,7 @@ npm run lint
 
 ## Entrar
 
-Por celular e código. Em desenvolvimento, o código aparece no terminal. As contas de exemplo estão em `src/dev`. Cada conta cai na sua área: gestão, equipe ou parceiro.
+Por celular e código. Em desenvolvimento, o código chega na tela, como uma mensagem de texto. As contas de exemplo estão em `src/dev`. Cada conta cai na sua área: gestão, equipe ou parceiro.
 
 Pessoas, preços, comissão e regras são de exemplo: trocar antes de atender clientes.
 

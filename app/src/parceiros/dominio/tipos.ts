@@ -27,7 +27,6 @@ export type Parceiro = {
   especialidades: TipoPeca[];
   equipamentos: string[];
   /** Multiplica a tabela fictícia da Eco Jato. */
-  fator: number;
   disponibilidade: Disponibilidade;
   pausado: boolean;
   situacao: SituacaoCadastro;

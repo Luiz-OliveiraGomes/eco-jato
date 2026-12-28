@@ -1,5 +1,5 @@
 import { consultarCep, soNumeros } from './area';
-import { faltaEscolher } from './catalogo';
+import { faltaEscolher, naoAtendemos } from './catalogo';
 import type { Contato, Endereco, Peca, Rascunho } from './tipos';
 
 export type Etapa = 'pecas' | 'local' | 'fotos' | 'horario' | 'contato' | 'revisao';
@@ -23,7 +23,7 @@ export function validarContato(c: Contato, e: Endereco) {
 }
 
 export function proximaEtapa(r: Rascunho): Etapa {
-  if (!r.pecas.length || r.pecas.some((p) => faltaEscolher(p).length)) return 'pecas';
+  if (!r.pecas.length || r.pecas.some((p) => naoAtendemos(p) || faltaEscolher(p).length)) return 'pecas';
   const area = consultarCep(r.endereco.cep).estado;
   if (area === 'incompleto' || area === 'fora') return 'local';
   if (r.pecas.some(faltaFoto)) return 'fotos';

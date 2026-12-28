@@ -36,6 +36,6 @@ export async function fazer(m: Mundo, quem: string, id: string, ate: 'no_local' 
   await m.parceiro.registrar(quem, { ...base(), tipo: 'situacao', para: 'no_local' });
   if (ate === 'no_local') return;
   await m.parceiro.registrar(quem, { ...base(), tipo: 'situacao', para: 'em_andamento' });
-  await m.parceiro.registrar(quem, { ...base(), tipo: 'peca', pecaId: 'p1', feita: true });
+  for (const { id: pecaId } of (await m.cliente.pedido(id)).pecas) await m.parceiro.registrar(quem, { ...base(), tipo: 'peca', pecaId, feita: true });
   await m.parceiro.registrar(quem, { ...base(), tipo: 'situacao', para: 'concluido' });
 }

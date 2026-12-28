@@ -11,7 +11,7 @@ import { textoKm } from '@/parceiros/dominio/regras';
 import type { SituacaoCadastro } from '@/parceiros/dominio/tipos';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { curto } from '@/parceiros/ui/textos';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { BotaoConta } from '@/recursos/Areas';
 import { Aviso, Botao, Divisor, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';

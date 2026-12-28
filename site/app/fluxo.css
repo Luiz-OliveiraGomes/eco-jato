@@ -85,11 +85,11 @@
 .agendar-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 26px; align-items: start; }
 .agendar-etapa { display: grid; gap: 16px; min-width: 0; }
 .agendar-pe { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding-top: 10px; }
-.tipos { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.tipos { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .tipos button { display: grid; gap: 6px; align-content: end; justify-items: center; padding: 12px 6px 14px; min-height: 168px; border-radius: 22px; background: var(--cartao); font-weight: 500; font-size: 0.97rem; line-height: 1.15; overflow: hidden; transition: transform 0.16s var(--sai), background-color 0.2s ease; }
 .tipos button:active { transform: scale(0.97); }
 .tipos .imagem-peca { width: 100%; height: 96px; background: none; overflow: visible; }
-.tipos .imagem-peca img { width: 112px; } .tipos .imagem-peca.sofa img { width: 124px; } .tipos .imagem-peca.banco img, .tipos .imagem-peca.cadeirinha img { width: 94px; }
+.tipos .imagem-peca img { width: 112px; } .tipos .imagem-peca.sofa img { width: 124px; } .tipos .imagem-peca.banco img, .tipos .imagem-peca.cadeirinha img, .tipos .imagem-peca.cadeira img { width: 94px; }
 .tipos span:last-child { min-height: 2.3em; display: grid; place-items: center; text-align: center; position: relative; }
 .cartao-peca, .cartao { background: var(--cartao); border-radius: var(--raio-m); padding: 24px; display: grid; gap: 22px; }
 .cartao-peca header { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
@@ -107,6 +107,10 @@
 .resumo-cartao .imagem-peca { width: 48px; height: 48px; border-radius: 14px; color: var(--tinta); }
 .resumo-cartao dl { display: grid; gap: 12px; } .resumo-cartao dt { font-size: 0.9rem; color: #fbe9df; } .resumo-cartao dd { margin: 0; font-weight: 500; }
 .resumo-valor { padding: 14px 10px 10px; display: grid; } .resumo-valor strong { font-size: 2.1rem; font-weight: 300; letter-spacing: -0.03em; } .resumo-valor span { color: #c5c8cf; font-size: 0.95rem; }
+.resumo-valor small { font-size: 0.6em; letter-spacing: 0; } .resumo-valor .motivo { margin-top: 6px; }
+.medidas { display: flex; flex-wrap: wrap; gap: 14px; } .medidas .campo { flex: 1 1 180px; max-width: 260px; }
+.conta-valor { display: grid; gap: 6px; } .conta-valor div { display: flex; justify-content: space-between; gap: 14px; } .conta-valor dd { margin: 0; font-variant-numeric: tabular-nums; } .conta-valor div:last-child { font-weight: 600; }
+.cortesia { color: var(--acao); }
 
 .local { display: grid; gap: 18px; } .local .campo-cep input { margin: 0; }
 .local-resposta { min-height: 66px; display: grid; gap: 10px; align-content: start; } .achado b { display: block; font-size: 1.5rem; font-weight: 400; } .achado span { color: var(--suave); }
@@ -169,7 +173,9 @@ blockquote { margin: 0; padding: 16px 20px; border-radius: 20px; background: var
 }
 @media (prefers-reduced-motion: no-preference) { .agendar-etapa { animation: entra 0.45s var(--sai); } @keyframes entra { from { opacity: 0; transform: translateX(22px); } } }
 
-@media (max-width: 1100px) { .tipos { grid-template-columns: repeat(4, 1fr); } .agendar-corpo { grid-template-columns: minmax(0, 1fr) 300px; } .pessoas { grid-template-columns: 1fr; } .pessoas .mapa { min-height: 260px; } }
+@media (max-width: 1100px) { .tipos { grid-template-columns: repeat(4, 1fr); }
+  .tipos button:last-child { grid-column: 1 / -1; min-height: 72px; display: flex; align-items: center; justify-content: center; } .tipos button:last-child .imagem-peca { width: auto; height: auto; }
+  .agendar-corpo { grid-template-columns: minmax(0, 1fr) 300px; } .pessoas { grid-template-columns: 1fr; } .pessoas .mapa { min-height: 260px; } }
 @media (max-width: 860px) {
   .pagina { min-height: calc(100dvh - 180px); } .pagina main { padding: 8px 16px 20px; } .pagina-titulo { margin-bottom: 22px; }
   .fita button { flex-basis: 58px; min-height: 72px; }

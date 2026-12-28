@@ -25,7 +25,7 @@ export const localDo = (p: Pick<Pedido, 'endereco'>) => acharBairro(p.endereco.b
 export const anotar = (a: Atribuicao, ctx: Contexto, por: Passagem['por'], texto: string) => void a.linha.push({ em: ctx.agora.toISOString(), por, texto });
 
 export const condicoesPara = (b: Mundo, parceiro: Parceiro, p: Pedido, pct = b.rede.comissaoPct): Condicoes =>
-  calcularCondicoes(p.valor.tipo === 'definido' ? p.valor.centavos : 0, pct, distanciaKm(parceiro, localDo(p)), p.pecas, p.duracaoMin);
+  calcularCondicoes(p.valor.tipo === 'definido' ? (p.valor.subtotal ?? p.valor.centavos) : 0, pct, distanciaKm(parceiro, localDo(p)), p.pecas, p.duracaoMin);
 
 /** Livre para convite: agenda, bloqueios, reservas e antecedência. */
 export const estaLivre = (b: Mundo, q: Parceiro, h: Horario, duracao: number, agora: Date, menos?: string) =>

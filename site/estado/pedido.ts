@@ -1,11 +1,13 @@
 'use client';
+import { useMemo } from 'react';
 import { diasDisponiveis, type Dia } from '@/dominio/agenda';
 import { novaPeca } from '@/dominio/catalogo';
 import { duracaoMinutos } from '@/dominio/estimativa';
 import { ErroApp } from '@/dominio/erro';
 import { faltaFoto, guardarPeca, proximaEtapa } from '@/dominio/rascunho';
 import type { Peca, Pedido, Rascunho, TipoPeca, Valor } from '@/dominio/tipos';
-import { acharBairro, bairroPadrao, naoServePor, precoDasPecas } from '@/parceiros/dominio/regras';
+import { valorDe } from '@/dominio/precos';
+import { acharBairro, bairroPadrao, naoServePor } from '@/parceiros/dominio/regras';
 import { useConsulta } from './consulta';
 import { useRascunho, type EscolhaFeita } from './rascunho';
 import { enviaPedido, novoId, servidor } from './servidor';
@@ -19,7 +21,7 @@ export const ondeDe = (r: Pick<Rascunho, 'endereco' | 'pecas'>) => {
   const b = acharBairro(r.endereco.bairro, r.endereco.cidade) ?? bairroPadrao;
   return { bairro: b.nome, cidade: b.cidade, pecas: r.pecas };
 };
-export const chaveDe = (r: Pick<Rascunho, 'endereco' | 'pecas'>) => `${r.endereco.bairro}${r.endereco.cidade}${r.pecas.map((p) => p.tipo + p.quantidade).join()}`;
+export const chaveDe = (r: Pick<Rascunho, 'endereco' | 'pecas'>) => `${r.endereco.bairro}${r.endereco.cidade}${JSON.stringify(r.pecas.map((p) => [p.tipo, p.quantidade, p.opcoes, p.sinais]))}`;
 
 /** Até onde o pedido já está completo. Ninguém entra em uma etapa sem ter passado pelas anteriores. */
 export function passoQueFalta(r: Rascunho, e: EscolhaFeita | null): Passo {
@@ -36,13 +38,8 @@ export const diasDaEscolha = (r: Rascunho, e: EscolhaFeita | null): Promise<Dia[
 /** Alguém da rede atende este bairro e estas peças? Nulo enquanto não se sabe. */
 export const useTemQuemAtenda = (r: Rascunho) => useConsulta(() => servidor.procura.temQuemAtenda(ondeDe(r)), chaveDe(r));
 
-/** Sem ninguém da rede, não há tabela aprovada: o valor vem da empresa. */
-export function useValor(r: Rascunho): Valor {
-  const escolha = useRascunho((s) => s.escolha);
-  const { dados } = useTemQuemAtenda(r);
-  if (!r.pecas.length || !r.endereco.cep || !dados) return { tipo: 'sob_consulta' };
-  return { tipo: 'definido', centavos: precoDasPecas(r.pecas, escolha?.modo === 'escolhido' ? escolha.fator : 1), origem: 'exemplo' };
-}
+/** O preço é da tabela, igual para quem quer que vá. */
+export const useValor = (r: Rascunho): Valor => useMemo(() => valorDe(r.pecas), [r.pecas]);
 export async function horarioAindaLivre(r: Rascunho, e: EscolhaFeita | null) {
   const h = r.horario!;
   return (await diasDaEscolha(r, e)).some((d) => d.data === h.data && d.janelas.some((j) => j.inicio === h.inicio));

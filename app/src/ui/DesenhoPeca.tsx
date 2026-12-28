@@ -1,4 +1,5 @@
 import Svg, { Circle, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import { lerMedida } from '@/dominio/catalogo';
 import type { Peca } from '@/dominio/tipos';
 import { useCorDaPeca, useCores } from './tema';
 
@@ -25,7 +26,7 @@ export function DesenhoPeca({ peca, largura }: Props) {
     const braco = 15;
     const dentro = total - braco * 2;
     const passo = dentro / n;
-    const aberto = o.modelo === 'retratil' || o.modelo === 'reclinavel';
+    const aberto = ['retratil', 'reclinavel', 'amamentacao'].includes(o.modelo);
     const canto = o.modelo === 'canto';
     return (
       <G>
@@ -60,7 +61,7 @@ export function DesenhoPeca({ peca, largura }: Props) {
         <Rect x={x} y={64} width={w} height={22} rx={7} fill={b} {...t} />
         <Line x1={x + 8} x2={x + w - 8} y1={75} y2={75} {...t} strokeWidth={2} strokeDasharray="5 5" />
         <Path d={`M${x + 22} 45H${x + w - 22}M${x + 16} 55H${x + w - 16}`} {...t} strokeWidth={2} strokeDasharray="5 5" fill="none" />
-        {o.lados === '2' && <Path d={`M${x + w / 2 - 12} 24a14 9 0 0 1 24 0m0 0l1-8m-1 8l-8-1`} fill="none" {...t} strokeWidth={2.5} />}
+        {o.cabeceira === 'sim' && <Rect x={x + 10} y={12} width={w - 20} height={24} rx={6} fill={b} {...t} />}
       </G>
     );
   };
@@ -70,7 +71,8 @@ export function DesenhoPeca({ peca, largura }: Props) {
     poltrona: assento,
     colchao,
     tapete: () => {
-      const f = { pequeno: 0.72, medio: 0.88, grande: 1 }[o.tamanho ?? 'medio'] ?? 0.88;
+      const m2 = ((lerMedida(o.largura ?? '') ?? 150) * (lerMedida(o.comprimento ?? '') ?? 200)) / 10_000;
+      const f = m2 <= 2 ? 0.72 : m2 <= 5 ? 0.88 : 1;
       return (
         <G transform={`translate(${80 - 80 * f} ${58 - 58 * f}) scale(${f})`}>
           <Path d="M34 32H126L150 84H10Z" fill={a} {...t} />
@@ -90,7 +92,7 @@ export function DesenhoPeca({ peca, largura }: Props) {
           <Rect x={x - 2} y={64} width={46} height={20} rx={8} fill={a} {...t} />
         </G>
       );
-      const xs = o.parte === 'todos' ? [10, 59, 108] : [31, 87];
+      const xs = o.veiculo === '5' ? [31, 87] : [10, 59, 108];
       return <G>{xs.map(um)}<Line x1={xs[0]} x2={xs[xs.length - 1] + 42} y1={91} y2={91} {...t} /></G>;
     },
     cadeirinha: () => (
@@ -102,6 +104,24 @@ export function DesenhoPeca({ peca, largura }: Props) {
         <Rect x={74} y={47} width={12} height={9} rx={3} fill={c.traco} />
       </G>
     ),
+    cadeira: () => (
+      <G>
+        <Path d="M56 60L52 95M104 60L108 95M62 60V88M98 60V88" {...t} strokeWidth={5} fill="none" />
+        <Path d="M56 12Q80 6 104 12L101 54H59Z" fill={a} {...t} />
+        <Path d="M66 20V46M80 18V46M94 20V46" {...t} strokeWidth={2} strokeDasharray="4 5" />
+        <Rect x={48} y={52} width={64} height={14} rx={6} fill={b} {...t} />
+      </G>
+    ),
+    puff: () => {
+      const f = { pequeno: 0.72, medio: 0.86, grande: 1 }[o.tamanho ?? 'medio'] ?? 0.86;
+      return (
+        <G transform={`translate(${80 - 80 * f} ${90 - 90 * f}) scale(${f})`}>
+          <Path d="M36 44V74Q36 90 80 90T124 74V44" fill={b} {...t} />
+          <Ellipse cx={80} cy={42} rx={44} ry={17} fill={a} {...t} />
+          <Path d="M58 60V84M80 63V88M102 60V84" {...t} strokeWidth={2} strokeDasharray="4 5" />
+        </G>
+      );
+    },
     outro: () => (
       <G>
         <Path d="M34 52Q34 32 80 32T126 52V74Q126 90 80 90T34 74Z" fill={b} {...t} />
@@ -115,7 +135,7 @@ export function DesenhoPeca({ peca, largura }: Props) {
   return (
     <Svg width={largura} height={largura * 0.625} viewBox="0 0 160 100">
       {desenhos[tipo]()}
-      {sinais.includes('mancha') && (
+      {sinais.some((s) => s !== 'dano') && (
         <Path d="M70 58q5-8 13-4 9-3 8 5 3 7-6 7-9 4-13-1-7-2-2-7z" fill={c.mancha} opacity={0.85} />
       )}
       {sinais.includes('dano') && <Path d="M98 38l5 6-6 4 6 6" fill="none" stroke={c.erro} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />}

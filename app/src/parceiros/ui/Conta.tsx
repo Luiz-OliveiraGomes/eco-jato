@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { formatarReais } from '@/dominio/estimativa';
 import { Pressionavel, Texto, espaco, useCorDaPeca, useCores } from '@/ui';
 import type { Condicoes } from '../dominio/tipos';
-import { curto } from './LinhaProfissional';
+import { curto } from './textos';
 
 export type Partes = Pick<Condicoes, 'bruto' | 'comissao' | 'deslocamento' | 'insumos' | 'liquido'>;
 /** O valor inteiro em uma faixa: o que fica com a pessoa e para onde vai o resto. */

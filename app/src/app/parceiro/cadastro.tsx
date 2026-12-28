@@ -2,16 +2,16 @@ import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { horaCurta } from '@/dominio/agenda';
-import { catalogo, tiposDePeca } from '@/dominio/catalogo';
+import { catalogo, exemploDe, tiposDePeca } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { abrirCadastro } from '@/estado/conta';
 import { useConsulta } from '@/estado/consulta';
 import { bairros } from '@/parceiros/dados/bairros';
 import { diasDaSemana } from '@/parceiros/dominio/nomes';
-import { acharBairro, bairroPadrao, precoInicial, type EtapaCadastro } from '@/parceiros/dominio/regras';
+import { acharBairro, bairroPadrao, type EtapaCadastro } from '@/parceiros/dominio/regras';
 import type { Parceiro } from '@/parceiros/dominio/tipos';
 import { parceiros } from '@/parceiros/estado/mundo';
-import { curto } from '@/parceiros/ui/LinhaProfissional';
+import { desde } from '@/parceiros/ui/textos';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Aviso, Botao, BotaoIcone, Campo, Cartao, Divisor, Escolha, Esqueleto, Linha, Pressionavel, Quadro, Tela, Texto, espaco, raio, useCores } from '@/ui';
@@ -37,9 +37,9 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
     setEstado('ocupado');
     setFalha(null);
     try {
-      const { nome, sobre, bairro, alcanceKm, especialidades, equipamentos, fator, disponibilidade } = d;
+      const { nome, sobre, bairro, alcanceKm, especialidades, equipamentos, disponibilidade } = d;
       const cidade = bairros.find((b) => b.x === d.x && b.y === d.y)?.cidade;
-      await parceiros.parceiro.salvar(d.id, { nome: nome.trim(), sobre: sobre.trim(), bairro, cidade, alcanceKm, especialidades, equipamentos, fator, disponibilidade });
+      await parceiros.parceiro.salvar(d.id, { nome: nome.trim(), sobre: sobre.trim(), bairro, cidade, alcanceKm, especialidades, equipamentos, disponibilidade });
       if (etapa === 'revisao') {
         await parceiros.parceiro.enviarCadastro(d.id);
         setEstado('feito');
@@ -85,14 +85,13 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
                 <Pressionavel
                   key={tipo} testID={`faz-${tipo}`} vibrar onPress={() => mudar({ especialidades: alternar(d.especialidades, tipo) })} accessibilityRole="checkbox" accessibilityState={{ checked: marcado }} accessibilityLabel={catalogo[tipo].nome}
                   style={{ flexBasis: '30%', flexGrow: 1, alignItems: 'center', gap: 6, paddingVertical: espaco.m, borderRadius: raio.cartao, borderWidth: 2.5, borderColor: marcado ? cores.acao : 'transparent', backgroundColor: cores.superficie }}>
-                  <Quadro peca={{ tipo, opcoes: Object.fromEntries(catalogo[tipo].grupos.map((g) => [g.chave, g.opcoes[0].valor])) }} lado={64} />
+                  <Quadro peca={exemploDe(tipo)} lado={64} />
                   <Texto tipo="apoioForte" style={{ textAlign: 'center' }}>{catalogo[tipo].nome}</Texto>
                 </Pressionavel>
               );
             })}
           </View>
-          <Escolha titulo="Seu preço" itens={[{ valor: '0.9', nome: 'Menor' }, { valor: '1', nome: 'Da tabela' }, { valor: '1.1', nome: 'Maior' }]} marcados={[String(d.fator)]} aoMudar={(v) => mudar({ fator: Number(v) })} />
-          {d.especialidades.length > 0 && <Texto cor="suave">{`${catalogo[d.especialidades[0]].nome} a partir de ${curto(precoInicial(d.especialidades[0], d.fator))}`}</Texto>}
+          {d.especialidades.length > 0 && <Texto cor="suave">{`${catalogo[d.especialidades[0]].nome}: ${desde(d.especialidades[0]).toLowerCase()} para o cliente`}</Texto>}
         </>
       )}
       {etapa === 'area' && (
@@ -126,7 +125,7 @@ function Formulario({ inicial, parte }: { inicial: Parceiro; parte?: EtapaCadast
           <Cartao>
             <Linha icone="account-outline" titulo={d.nome} apoio={d.sobre || 'Sem apresentação'} onPress={() => setEtapa('perfil')} />
             <Divisor />
-            <Linha icone="sofa-outline" titulo={d.especialidades.map((t) => catalogo[t].nome).join(', ')} apoio={d.fator === 1 ? 'Preço da tabela' : d.fator < 1 ? 'Preço menor' : 'Preço maior'} onPress={() => setEtapa('especialidades')} />
+            <Linha icone="sofa-outline" titulo={d.especialidades.map((t) => catalogo[t].nome).join(', ')} onPress={() => setEtapa('especialidades')} />
             <Divisor />
             <Linha icone="map-marker-radius-outline" titulo={d.bairro} apoio={`Até ${d.alcanceKm} km`} onPress={() => setEtapa('area')} />
             <Divisor />

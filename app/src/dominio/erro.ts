@@ -16,6 +16,8 @@ export type CodigoErro =
   | 'ENTRADA_INDISPONIVEL'
   | 'CELULAR_INVALIDO'
   | 'ENVIO_FALHOU'
+  | 'REDE_RECUSOU'
+  | 'REDE_DESLIGADA'
   | 'CODIGO_ERRADO'
   | 'CODIGO_VENCIDO'
   | 'MUITAS_TENTATIVAS'
@@ -42,6 +44,8 @@ const mensagens: Record<CodigoErro, string> = {
   ENTRADA_INDISPONIVEL: 'A entrada por código ainda não está disponível. Seus pedidos continuam neste aparelho.',
   CELULAR_INVALIDO: 'Confira o número com DDD.',
   ENVIO_FALHOU: 'O código não saiu. Tente de novo.',
+  REDE_RECUSOU: 'A entrada não foi concluída. Tente de novo ou use o celular.',
+  REDE_DESLIGADA: 'Esta forma de entrar ainda não está ligada. Use o celular.',
   CODIGO_ERRADO: 'Código errado. Confira e tente de novo.',
   CODIGO_VENCIDO: 'Este código venceu. Peça outro.',
   MUITAS_TENTATIVAS: 'Muitas tentativas. Espere um pouco e peça outro código.',

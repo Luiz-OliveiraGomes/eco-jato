@@ -34,10 +34,12 @@ const pecasClaro: Record<TipoPeca, CorDaPeca> = {
   tapete: { fundo: '#FCEDC4', a: '#F8CC63', b: '#DE9F33' },
   banco: { fundo: '#E3E8F0', a: '#B3C0CF', b: '#7F92A9' },
   cadeirinha: { fundo: '#FBE0E9', a: '#F5AAC1', b: '#D97799' },
+  cadeira: { fundo: '#EFE6DA', a: '#D8BD97', b: '#B08D60' },
+  puff: { fundo: '#EAE3FA', a: '#BBA6EC', b: '#9279CF' },
   outro: { fundo: '#E2F1D7', a: '#B0D696', b: '#7DB060' },
 };
 const fundosEscuros: Record<TipoPeca, string> = {
-  sofa: '#17504F', colchao: '#223F5F', poltrona: '#573A30', tapete: '#4F4424', banco: '#33424F', cadeirinha: '#54333F', outro: '#33502F',
+  sofa: '#17504F', colchao: '#223F5F', poltrona: '#573A30', tapete: '#4F4424', banco: '#33424F', cadeirinha: '#54333F', cadeira: '#4A3D2C', puff: '#3D3460', outro: '#33502F',
 };
 export function useCorDaPeca(): (tipo: TipoPeca) => CorDaPeca {
   const escuroLigado = useColorScheme() === 'dark';

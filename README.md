@@ -10,7 +10,7 @@ As regras do serviço ficam em `app/src/{dominio,dados,financeiro,parceiros}` e 
 
 **Ainda não há servidor.** Site e aplicativo guardam dados no próprio aparelho e não se falam. Fora do modo de desenvolvimento, o site não deixa entrar nem enviar pedido.
 
-Em desenvolvimento, o código de entrada aparece em `/dev/codigo` (site) e no terminal (app).
+Em desenvolvimento, o código de entrada chega na tela, como uma mensagem de texto. Nas versões publicadas isso não existe: lá o código depende do envio por SMS.
 
 Mapa: dados © colaboradores do OpenStreetMap, licença ODbL. O crédito precisa continuar na tela.
 

@@ -1,13 +1,13 @@
 import { useLocalSearchParams } from 'expo-router';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
-import { catalogo } from '@/dominio/catalogo';
+import { catalogo, exemploDe } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
 import { useVinculos } from '@/estado/sessao';
-import { bairroPadrao, precoInicial } from '@/parceiros/dominio/regras';
+import { bairroPadrao } from '@/parceiros/dominio/regras';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { AntesDepois } from '@/parceiros/ui/AntesDepois';
-import { curto, proximaTexto } from '@/parceiros/ui/LinhaProfissional';
+import { desde, proximaTexto } from '@/parceiros/ui/textos';
 import { Mapa } from '@/parceiros/ui/Mapa';
 import { Monograma } from '@/parceiros/ui/Monograma';
 import { Estrelas, Nota } from '@/parceiros/ui/Nota';
@@ -45,10 +45,10 @@ function Perfil({ id }: { id: string }) {
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -margem, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: margem, gap: espaco.g }}>
         {p.especialidades.map((tipo) => (
-          <View key={tipo} accessible accessibilityLabel={`${catalogo[tipo].nome}, desde ${curto(precoInicial(tipo, p.fator))}`} style={{ alignItems: 'center', width: 92 }}>
-            <Quadro peca={{ tipo, opcoes: Object.fromEntries(catalogo[tipo].grupos.map((g) => [g.chave, g.opcoes[0].valor])) }} lado={76} />
+          <View key={tipo} accessible accessibilityLabel={`${catalogo[tipo].nome}, ${desde(tipo)}`} style={{ alignItems: 'center', width: 92 }}>
+            <Quadro peca={exemploDe(tipo)} lado={76} />
             <Texto tipo="apoioForte" style={{ textAlign: 'center', paddingTop: 6 }}>{catalogo[tipo].nome}</Texto>
-            <Texto tipo="apoio" cor="suave">{curto(precoInicial(tipo, p.fator))}</Texto>
+            <Texto tipo="apoio" cor="suave">{desde(tipo)}</Texto>
           </View>
         ))}
       </ScrollView>

@@ -3,7 +3,7 @@ import { bairros } from '../dados/bairros';
 import { parceirosDeExemplo } from '../dados/semente';
 import { textoDoPrazo } from '../dominio/nomes';
 import { buscar, quantosFiltros, semFiltros, type Profissional } from '../dominio/busca';
-import { acharBairro, calcularCondicoes, cobre, diasDoParceiro, distanciaKm, naoServePor, precoDasPecas, proximaDoCadastro, textoDaNota } from '../dominio/regras';
+import { acharBairro, calcularCondicoes, cobre, diasDoParceiro, distanciaKm, naoServePor, proximaDoCadastro, textoDaNota } from '../dominio/regras';
 
 const gente = parceirosDeExemplo('2026-12-28');
 const agora = new Date(2026, 11, 28, 9, 0);
@@ -13,13 +13,6 @@ test('a conta mostrada ao parceiro fecha centavo por centavo', () => {
   expect(c).toMatchObject({ comissao: 4400, repasse: 17600, deslocamento: 850, insumos: 1400, liquido: 15350, estradaMin: 24 });
   expect(c.bruto - c.comissao - c.deslocamento - c.insumos).toBe(c.liquido);
   expect(c.porHora).toBe(Math.round(15350 / (114 / 60)));
-});
-
-test('preço fictício soma peças, quantidade, mancha e fator', () => {
-  expect(precoDasPecas([sofa()])).toBe(22000);
-  expect(precoDasPecas([sofa({ sinais: ['mancha'] })])).toBe(24500);
-  expect(precoDasPecas([sofa(), poltrona({ quantidade: 2 })])).toBe(36000);
-  expect(precoDasPecas([sofa()], 1.1)).toBe(24000);
 });
 
 test('bairro é achado sem acento e a cidade desempata', () => {
@@ -58,7 +51,6 @@ test('a base tem gente bastante e variada, só com bairros do mapa', () => {
   const ativos = gente.filter((p) => p.situacao === 'aprovado');
   expect(ativos.length).toBeGreaterThanOrEqual(15);
   expect(new Set(gente.map((p) => p.nome)).size).toBe(gente.length);
-  expect(new Set(ativos.map((p) => p.fator)).size).toBeGreaterThan(5);
   for (const p of gente) expect(bairros.some((b) => b.nome === p.bairro)).toBe(true);
 });
 

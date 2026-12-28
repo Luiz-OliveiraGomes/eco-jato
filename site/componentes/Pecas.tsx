@@ -5,7 +5,7 @@ import type { Foto, TipoPeca } from '@/dominio/tipos';
 import { lerFoto } from '~/estado/fotos';
 import { Icone } from './Icone';
 
-const imagens: Partial<Record<TipoPeca, string>> = { sofa: 'sofa-limpo', colchao: 'colchao', poltrona: 'poltrona', tapete: 'tapete', banco: 'banco', cadeirinha: 'cadeirinha' };
+const imagens: Partial<Record<TipoPeca, string>> = { sofa: 'sofa-limpo', colchao: 'colchao', poltrona: 'poltrona', tapete: 'tapete', banco: 'banco', cadeirinha: 'cadeirinha', cadeira: 'cadeira', puff: 'puff' };
 export function ImagemDaPeca({ tipo }: { tipo: TipoPeca }) {
   const img = imagens[tipo];
   return <span className={`imagem-peca ${tipo}`} aria-hidden>{img ? <img src={`/pecas/${img}.webp`} alt="" width={900} height={tipo === 'sofa' ? 600 : 900} /> : <Icone nome="mais" tamanho={26} />}</span>;

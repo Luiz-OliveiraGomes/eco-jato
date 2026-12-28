@@ -1,5 +1,5 @@
 import { janelasDoDia, ocupacaoDe, somarDias, dataLocal, type Dia } from '@/dominio/agenda';
-import type { Horario, Ocupacao, Peca, Pedido, TipoPeca } from '@/dominio/tipos';
+import type { Horario, Ocupacao, Peca, Pedido } from '@/dominio/tipos';
 import { bairros, mundo, type Bairro } from '../dados/bairros';
 import type { Atribuicao, Condicoes, Parceiro } from './tipos';
 
@@ -19,28 +19,6 @@ export function acharBairro(nome: string, cidade = ''): Bairro | null {
 export const distanciaKm = (a: Ponto, b: Ponto) => Math.max(1.2, Math.round((Math.hypot(a.x - b.x, a.y - b.y) / mundo.porKm) * 1.3 * 10) / 10);
 export const cobre = (p: Pick<Parceiro, 'x' | 'y' | 'alcanceKm'>, onde: Ponto) => Math.hypot(p.x - onde.x, p.y - onde.y) / mundo.porKm <= p.alcanceKm;
 export const textoKm = (km: number) => `${km < 1 ? 'menos de 1' : String(Math.round(km))} km`;
-
-/** FICTÍCIO: em centavos, só para a simulação de parceiros. */
-const base: Record<TipoPeca, (o: Record<string, string>) => number> = {
-  sofa: (o) => ({ '2': 160, '3': 190, '4': 230, '5': 280 })[o.lugares] ?? 190,
-  colchao: (o) => (({ solteiro: 90, casal: 120, queen: 140, king: 160 })[o.tamanho] ?? 120) * (o.lados === '2' ? 1.6 : 1),
-  poltrona: (o) => (o.modelo === 'reclinavel' ? 85 : 70),
-  tapete: (o) => ({ pequeno: 60, medio: 110, grande: 180 })[o.tamanho] ?? 110,
-  banco: (o) => (o.parte === 'todos' ? 190 : 110),
-  cadeirinha: (o) => (o.modelo === 'carrinho' ? 90 : 60),
-  outro: () => 100,
-};
-const extraDoModelo: Record<string, number> = { retratil: 30, canto: 50 };
-
-/** Preço fechado do pedido, arredondado de 5 em 5 reais por peça. */
-export function precoDasPecas(pecas: Peca[], fator = 1): number {
-  return pecas.reduce((soma, p) => {
-    const reais = base[p.tipo](p.opcoes) + (extraDoModelo[p.opcoes.modelo] ?? 0) + (p.opcoes.tecido === 'couro' ? 20 : 0) + (p.sinais.includes('mancha') ? 25 : 0);
-    return soma + Math.round((reais * fator) / 5) * 500 * p.quantidade;
-  }, 0);
-}
-export const precoInicial = (tipo: TipoPeca, fator: number) =>
-  Math.round((base[tipo]({ lugares: '2', tamanho: tipo === 'tapete' ? 'pequeno' : 'solteiro', lados: '1' }) * fator) / 5) * 500;
 
 /** FICTÍCIO: custos usados só para mostrar a conta inteira. */
 export const custos = { porKm: 85, insumoFixo: 900, insumoPorPeca: 500, visitaPerdida: 3000, minutoPorKm: 2.4 };

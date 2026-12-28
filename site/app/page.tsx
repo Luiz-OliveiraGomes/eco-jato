@@ -6,14 +6,17 @@ import { Datas } from '~/componentes/inicio/Datas';
 import { Limpeza } from '~/componentes/inicio/Limpeza';
 import { Rodape } from '~/componentes/Rodape';
 import { Topo } from '~/componentes/Topo';
+import { desde } from '@/dominio/precos';
 import './inicio.css';
 
 const pecas = [
   { tipo: 'sofa', nome: 'Sofá', img: 'sofa-limpo' }, { tipo: 'colchao', nome: 'Colchão', img: 'colchao' }, { tipo: 'poltrona', nome: 'Poltrona', img: 'poltrona' },
-  { tipo: 'tapete', nome: 'Tapete', img: 'tapete' }, { tipo: 'banco', nome: 'Bancos do carro', img: 'banco' }, { tipo: 'cadeirinha', nome: 'Cadeirinha', img: 'cadeirinha' },
-];
+  { tipo: 'tapete', nome: 'Tapete', img: 'tapete' }, { tipo: 'cadeira', nome: 'Cadeira de jantar', img: 'cadeira' }, { tipo: 'banco', nome: 'Bancos do carro', img: 'banco' },
+  { tipo: 'cadeirinha', nome: 'Cadeira de bebê', img: 'cadeirinha' }, { tipo: 'puff', nome: 'Puff', img: 'puff' },
+] as const;
 const perguntas = [
-  ['Quanto custa?', 'Depende das peças e do estado do tecido. Você manda o pedido, a gente confere e manda o valor. A visita só é confirmada se você aceitar.'],
+  ['Quanto custa?', 'Você vê o valor enquanto escolhe as peças. Urina de pet, mofo, sujeira pesada e medidas fora da tabela a gente avalia antes. Nada é marcado sem você aceitar.'],
+  ['Tem desconto para mais de uma peça?', 'Pode ter 15% nas peças que entram no combo. A gente confirma antes da visita.'],
   ['Quando eu pago?', 'Só depois do serviço. Nada é cobrado antes da limpeza.'],
   ['Preciso mandar foto?', 'Só se a peça tiver mancha ou rasgo. Se preferir, descreva com palavras ou deixe para a gente ver na hora.'],
   ['Posso mudar o dia?', 'Pode, pela página do pedido, até a equipe sair para a sua casa.'],
@@ -46,7 +49,7 @@ export default function Inicio() {
           {pecas.map((p) => (
             <Link key={p.tipo} href={`/agendar?peca=${p.tipo}`} className={`peca ${p.tipo}`}>
               <img src={`/pecas/${p.img}.webp`} alt="" width={900} height={p.tipo === 'sofa' ? 600 : 900} loading="lazy" />
-              <h3>{p.nome}</h3><span className="redondo gira"><Icone nome="seta" /></span>
+              <h3>{p.nome}</h3><p>{desde(p.tipo)}</p><span className="redondo gira"><Icone nome="seta" /></span>
             </Link>
           ))}
           <Link href="/agendar?peca=outro" className="peca outra grao escuro">
@@ -63,8 +66,8 @@ export default function Inicio() {
       <section className="moldura caminho escuro" aria-labelledby="t-caminho">
         <div className="caminho-aba"><h2 id="t-caminho">Do pedido ao relatório</h2></div>
         <ol>
-          <li className="grao petroleo"><h3>Você manda o pedido</h3><div className="recorte"><b>Sofá, 3 lugares</b><span>terça, entre 8h e 9h</span></div></li>
-          <li className="grao oliva"><h3>A gente confere e manda o valor</h3><div className="recorte"><b>Valor pronto</b><span>Aceite para confirmar a visita</span></div></li>
+          <li className="grao petroleo"><h3>Você manda o pedido</h3><div className="recorte"><b>Sofá simples, 3 lugares</b><span>terça, entre 8h e 9h</span></div></li>
+          <li className="grao oliva"><h3>A gente confere e confirma</h3><div className="recorte"><b>R$ 180</b><span>Pago só depois da limpeza</span></div></li>
           <li className="grao barro"><h3>A equipe vai até a sua casa</h3><div className="recorte passos"><b>A caminho</b><b>No local</b><b>Limpando</b></div></li>
           <li className="grao ardosia"><h3>O relatório fica guardado</h3><div className="recorte fotos"><img src="/pecas/sofa-sujo.webp" alt="" loading="lazy" width={1500} height={1000} /><img src="/pecas/sofa-limpo.webp" alt="" loading="lazy" width={1500} height={1000} /><span>Antes</span><span>Depois</span></div></li>
         </ol>

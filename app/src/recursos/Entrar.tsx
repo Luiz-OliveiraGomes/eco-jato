@@ -2,15 +2,16 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, useColorScheme, useWindowDimensions, type TextInputInstance } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, useColorScheme, useWindowDimensions, type TextInputInstance } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
 import { celularValido, lerCelular } from '@/dados/entrada';
+import { nomeDaRede, redes, type Rede } from '@/dados/redes';
 import { formatarCelular } from '@/dominio/area';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
-import { confirmarCodigo, corrigirCelular, criarConta, pedirCodigo, useEntrada } from '@/estado/conta';
+import { confirmarCodigo, corrigirCelular, criarConta, entrarPelaRede, pedirCodigo, redesNaTela, useEntrada } from '@/estado/conta';
 import { Aviso, Botao, BotaoIcone, Campo, Entra, Marca, Texto, espaco, margem, useCores } from '@/ui';
 import { jaAbriu } from './Abertura';
 
@@ -56,6 +57,8 @@ export function Entrar({ aoEscolher }: { aoEscolher: (c: Caminho) => void }) {
   const { width, height } = useWindowDimensions();
   const reduzido = useReducedMotion();
   const [caminho, setCaminho] = useState<Caminho | null>(null);
+  const [visiveis, setVisiveis] = useState<Rede[]>([]);
+  useEffect(() => { void redesNaTela().then(setVisiveis); }, []);
   // Enquanto a abertura cobre a tela, os ícones do topo seguem claros.
   const [livre, setLivre] = useState(jaAbriu);
   useEffect(() => { const t = setTimeout(() => setLivre(true), 1500); return () => clearTimeout(t); }, []);
@@ -91,7 +94,7 @@ export function Entrar({ aoEscolher }: { aoEscolher: (c: Caminho) => void }) {
         </ScrollView>
       </Animated.View>
       {caminho && (
-        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: cores.superficie }, passos]}><Passos caminho={caminho} fechar={fechar} /></Animated.View>
+        <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: cores.superficie }, passos]}><Passos caminho={caminho} visiveis={visiveis} fechar={fechar} /></Animated.View>
       )}
     </View>
   );
@@ -108,27 +111,55 @@ function useFalta(ate?: string) {
   return ate ? Math.max(0, Math.ceil((Date.parse(ate) - agora) / 1000)) : 0;
 }
 
+/** As três marcas lado a lado e o "ou", antes do celular. */
+function Redes({ visiveis, desligado, escolher }: { visiveis: Rede[]; desligado: boolean; escolher: (r: Rede) => void }) {
+  const cores = useCores();
+  return (
+    <View style={{ gap: espaco.g, marginBottom: espaco.p }}>
+      <View style={{ flexDirection: 'row', gap: espaco.m }}>
+        {redes.filter((r) => visiveis.includes(r.rede)).map((r) => (
+          <Pressable
+            key={r.rede} testID={`rede-${r.rede}`} accessibilityRole="button" accessibilityLabel={`Entrar com ${r.nome}`} disabled={desligado} onPress={() => escolher(r.rede)}
+            style={({ pressed }) => ({ flex: 1, minHeight: 58, borderRadius: 18, borderWidth: 1, borderColor: cores.linha, alignItems: 'center', justifyContent: 'center', opacity: desligado ? 0.6 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] })}
+          >
+            <Svg width={24} height={24} viewBox={r.quadro}>{r.tracos.map(([d, cor]) => <Path key={d} d={d} fill={cor ?? cores.texto} />)}</Svg>
+          </Pressable>
+        ))}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
+        <View style={{ flex: 1, height: 1, backgroundColor: cores.linha }} />
+        <Texto tipo="apoio" cor="suave">ou</Texto>
+        <View style={{ flex: 1, height: 1, backgroundColor: cores.linha }} />
+      </View>
+    </View>
+  );
+}
+
 /** Celular, código e, em conta nova, o nome. Sem senha. */
-function Passos({ caminho, fechar }: { caminho: Caminho; fechar: () => void }) {
+function Passos({ caminho, visiveis, fechar }: { caminho: Caminho; visiveis: Rede[]; fechar: () => void }) {
   const area = useSafeAreaInsets();
   const { celular, pedido, confirmada } = useEntrada();
   const [codigo, setCodigo] = useState('');
   const [nome, setNome] = useState('');
-  const [ocupado, setOcupado] = useState<'seguir' | 'reenviar' | null>(null);
+  const [ocupado, setOcupado] = useState<'seguir' | 'reenviar' | 'rede' | null>(null);
   const [erro, setErro] = useState<unknown>(null);
+  const [rede, setRede] = useState<Rede | null>(null);
   const trava = useRef(false);
   const falta = useFalta(pedido?.reenviarEm);
   const etapa = confirmada ? 'nome' : pedido ? 'codigo' : 'celular';
 
   // O teclado sobe depois que o passo chega: junto com o deslize, a tela engasga.
   const campo = useRef<TextInputInstance>(null);
+  const escolhe = etapa === 'celular' && visiveis.length > 0;
   useEffect(() => {
+    if (escolhe) return;
     const t = setTimeout(() => campo.current?.focus(), etapa === 'celular' ? 460 : 120);
     return () => clearTimeout(t);
-  }, [etapa]);
+  }, [etapa, escolhe]);
 
-  const fazer = async (qual: 'seguir' | 'reenviar', acao: () => Promise<unknown>) => {
+  const fazer = async (qual: 'seguir' | 'reenviar' | 'rede', acao: () => Promise<unknown>, comRede: Rede | null = null) => {
     if (trava.current) return;
+    setRede(comRede);
     trava.current = true;
     setOcupado(qual);
     setErro(null);
@@ -160,10 +191,10 @@ function Passos({ caminho, fechar }: { caminho: Caminho; fechar: () => void }) {
     const b = BackHandler.addEventListener('hardwareBackPress', () => { recuar(); return true; });
     return () => b.remove();
   });
-  const texto = erro ? mensagemDe(erro) : undefined;
+  const texto = !erro ? undefined : rede && erro instanceof ErroApp && erro.codigo === 'REDE_DESLIGADA' ? `Entrar com ${nomeDaRede(rede)} ainda não está ligado. Use o celular.` : mensagemDe(erro);
   const novo = caminho === 'parceiro';
   const titulo = { celular: novo ? 'Vamos trabalhar juntos?' : 'Que bom te ver de novo', codigo: 'Qual é o código?', nome: 'Como a gente te chama?' }[etapa];
-  const apoio = { celular: 'A gente manda um código para o seu celular.', codigo: `Enviado para o número com final ${(pedido?.celular ?? '').slice(-4)}.`, nome: undefined }[etapa];
+  const apoio = { celular: undefined, codigo: `Enviado para o número com final ${(pedido?.celular ?? '').slice(-4)}.`, nome: undefined }[etapa];
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
@@ -176,11 +207,13 @@ function Passos({ caminho, fechar }: { caminho: Caminho; fechar: () => void }) {
           </View>
           {etapa === 'celular' && (
             <View style={{ gap: espaco.p }}>
+              {visiveis.length > 0 && <Redes visiveis={visiveis} desligado={!!ocupado} escolher={(r) => void fazer('rede', () => entrarPelaRede(r), r)} />}
+              {!!rede && !!texto && <Aviso tom="erro" texto={texto} />}
               <Campo
                 testID="celular-entrada" ref={campo} cheio grande rotulo="Celular com DDD" placeholder="(84) 90000-0000" keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber" returnKeyType="done"
                 value={formatarCelular(celular)} onChangeText={(t) => { useEntrada.setState({ celular: lerCelular(t) }); setErro(null); }}
               />
-              {!!texto && <Aviso tom="erro" texto={texto} />}
+              {!rede && !!texto && <Aviso tom="erro" texto={texto} />}
               <Botao testID="receber-codigo" tipo="preto" titulo="Receber código" ocupado={ocupado === 'seguir'} desligado={!celularValido(celular)} porque="Confira o DDD e os 9 números" onPress={() => mandar('seguir')} />
             </View>
           )}

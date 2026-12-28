@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { textoDaJanela } from '@/dominio/agenda';
-import { catalogo, descreverPeca, nomeDoTecido } from '@/dominio/catalogo';
+import { catalogo, descreverPeca, faltaEscolher, gruposDe, limparMedida, nomeDoSinal, nomeDoTecido } from '@/dominio/catalogo';
 import { projetar } from '@/dominio/equipe';
 import type { Peca, Pedido, Situacao } from '@/dominio/tipos';
 import { abrirConclusao } from '@/estado/conclusoes';
@@ -108,7 +108,7 @@ export function ExecutarVisita({ id, papel, usarLoja, buscar, extra, fim }: Prop
                 <View style={{ flex: 1 }}>
                   <Texto tipo="forte">{`${x.quantidade}× ${descreverPeca(x)}`}</Texto>
                   {nomeDoTecido(x) && <Texto tipo="apoio" cor="suave">{nomeDoTecido(x)}</Texto>}
-                  {x.sinais.length > 0 && <Texto tipo="apoioForte" cor="atencao">{x.sinais.map((s) => (s === 'mancha' ? 'Mancha' : 'Dano')).join(' e ')}</Texto>}
+                  {x.sinais.length > 0 && <Texto tipo="apoioForte" cor="atencao">{x.sinais.map((s) => nomeDoSinal[s]).join(', ')}</Texto>}
                   {!!x.descricao && x.tipo !== 'outro' && <Texto tipo="apoio">{x.descricao}</Texto>}
                 </View>
               </View>
@@ -118,12 +118,14 @@ export function ExecutarVisita({ id, papel, usarLoja, buscar, extra, fim }: Prop
               )}
               {editando && (
                 <>
-                  {catalogo[x.tipo].grupos.map((g) => (
+                  {gruposDe({ tipo: x.tipo, opcoes: diferente.opcoes }).map((g) => g.metros ? (
+                    <Campo key={g.chave} rotulo={g.nome} placeholder="2,20" keyboardType="decimal-pad" value={diferente.opcoes[g.chave] ?? ''} onChangeText={(v) => setDiferente({ peca: x, opcoes: { ...diferente.opcoes, [g.chave]: limparMedida(v) } })} />
+                  ) : (
                     <Escolha key={g.chave} titulo={g.nome} itens={g.opcoes} marcados={[diferente.opcoes[g.chave]]} aoMudar={(v) => setDiferente({ peca: x, opcoes: { ...diferente.opcoes, [g.chave]: v } })} />
                   ))}
                   <Botao
                     testID="mandar-revisao" titulo="Mandar para a gestão"
-                    desligado={JSON.stringify(diferente.opcoes) === JSON.stringify(x.opcoes)}
+                    desligado={JSON.stringify(diferente.opcoes) === JSON.stringify(x.opcoes) || faltaEscolher({ ...x, opcoes: diferente.opcoes }).length > 0}
                     onPress={() => { registrar({ tipo: 'divergencia', pedidoId: id, pecaId: x.id, opcoes: diferente.opcoes }); setDiferente(null); }}
                   />
                   <Botao tipo="texto" titulo="Está igual ao pedido" onPress={() => setDiferente(null)} />

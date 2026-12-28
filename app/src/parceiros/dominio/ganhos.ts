@@ -21,8 +21,10 @@ export const repasseDaVisita = custos.visitaPerdida;
 /** Se a peça ou o valor mudou no local, a conta do parceiro muda junto. */
 export function condicoesAtuais(p: Pedido, a: Pick<Atribuicao, 'condicoes'>): Condicoes | null {
   const c = a.condicoes;
-  if (!c || p.valor.tipo !== 'definido' || p.valor.centavos === c.bruto) return c;
-  const bruto = p.valor.centavos;
+  if (!c || p.valor.tipo !== 'definido') return c;
+  // O desconto do combo é da Eco Jato: não diminui sozinho o repasse combinado.
+  const bruto = p.valor.subtotal ?? p.valor.centavos;
+  if (bruto === c.bruto) return c;
   const comissao = Math.round((bruto * c.comissaoPct) / 100);
   const liquido = bruto - comissao - c.deslocamento - c.insumos;
   return { ...c, bruto, comissao, repasse: bruto - comissao, liquido, porHora: Math.round(liquido / ((c.servicoMin + c.estradaMin) / 60)) };
