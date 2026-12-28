@@ -2,10 +2,11 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { celularEscondido, celularValido, lerCelular } from '@/dados/entrada';
+import { celularValido, lerCelular } from '@/dados/entrada';
 import { formatarCelular, soNumeros } from '@/dominio/area';
 import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { confirmarCodigo, corrigirCelular, criarConta, pedirCodigo, useEntrada } from '~/estado/conta';
+import { useRascunho } from '~/estado/rascunho';
 import { usePronto } from '~/estado/pronto';
 import { useSessao } from '~/estado/sessao';
 import { Icone, Simbolo } from './Icone';
@@ -25,6 +26,12 @@ export function Entrar() {
   const passo: Passo = !aberto ? 'inicio' : confirmada ? 'nome' : pedido ? 'codigo' : 'celular';
 
   useEffect(() => { if (pronto && conta) router.replace(volta); }, [pronto, conta, router, volta]);
+  // Quem já escreveu o celular no pedido não precisa escrever de novo.
+  const abrir = (qual: 'entrar' | 'criar') => {
+    const { contato } = useRascunho.getState().rascunho;
+    if (!celular && contato.celular) useEntrada.setState({ celular: lerCelular(contato.celular) });
+    setAberto(qual);
+  };
   const recuar = () => { if (passo === 'celular') setAberto(null); else corrigirCelular(); };
 
   return (
@@ -36,8 +43,8 @@ export function Entrar() {
         <div className="trilho" style={{ transform: `translateX(${-100 * ordem.indexOf(passo)}%)` }}>
           <section inert={passo !== 'inicio'} className="boas">
             <h1 className="entrar-marca"><Simbolo altura={66} /><span>Eco Jato</span></h1>
-            <button className="botao largo" onClick={() => setAberto('entrar')}>Entrar</button>
-            <button className="botao vazado largo" onClick={() => setAberto('criar')}>Criar conta</button>
+            <button className="botao largo" onClick={() => abrir('entrar')}>Entrar</button>
+            <button className="botao vazado largo" onClick={() => abrir('criar')}>Criar conta</button>
             <Link className="texto-botao" href={volta === '/pedidos' ? '/' : volta}>Continuar sem conta</Link>
           </section>
           <Etapa ativa={passo === 'celular'} recuar={recuar} titulo={aberto === 'criar' ? 'Oi! Vamos criar sua conta' : 'Que bom te ver de novo'} apoio="A gente manda um código para o seu celular."
@@ -64,7 +71,7 @@ function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
     return () => clearInterval(r);
   }, [pedido]);
   return (
-    <Etapa ativa={ativa} recuar={recuar} titulo="Qual é o código?" apoio={`Enviado para ${celularEscondido(celular)}.`} botao="Confirmar" pode={codigo.length === 6}
+    <Etapa ativa={ativa} recuar={recuar} titulo="Qual é o código?" apoio={`Enviado para o número com final ${celular.slice(-4)}.`} botao="Confirmar" pode={codigo.length === 6}
       enviar={() => confirmarCodigo(codigo).catch((e) => { setCodigo(''); throw e; })}
       depois={falta ? <p className="espera">Outro código em {falta} s</p> : <button type="button" className="texto-botao" onClick={() => { setCodigo(''); void pedirCodigo().catch(() => undefined); }}>Mandar outro código</button>}>
       <Campo rotulo="Código de 6 números" valor={codigo} mudar={(t) => setCodigo(soNumeros(t, 6))} tipo="codigo" completar="one-time-code" ativa={ativa} />
@@ -72,7 +79,7 @@ function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
   );
 }
 function Nome({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
-  const [nome, setNome] = useState('');
+  const [nome, setNome] = useState(() => useRascunho.getState().rascunho.contato.nome);
   return (
     <Etapa ativa={ativa} recuar={recuar} titulo="Como a gente te chama?" botao="Criar conta" pode={nome.trim().length > 1} enviar={() => criarConta(nome)}>
       <Campo rotulo="Seu nome" valor={nome} mudar={setNome} tipo="text" completar="name" ativa={ativa} />

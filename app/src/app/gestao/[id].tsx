@@ -12,7 +12,7 @@ import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/servidor';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
-import { nomeDoAssunto } from '@/recursos/assuntos';
+import { nomeDoAssunto } from '@/dominio/assuntos';
 import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
 
 export default function PedidoNaGestao() {

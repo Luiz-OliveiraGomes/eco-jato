@@ -3,6 +3,7 @@ import { Urbanist } from 'next/font/google';
 import type { ReactNode } from 'react';
 import { Ligar } from '~/estado/pronto';
 import './globals.css';
+import './fluxo.css';
 
 const fonte = Urbanist({ subsets: ['latin'], variable: '--fonte', display: 'swap' });
 export const metadata: Metadata = {

@@ -9,15 +9,12 @@
 .boas { gap: 12px; align-items: stretch; text-align: center; }
 .entrar-marca { display: grid; justify-items: center; gap: 14px; margin-bottom: 54px; font-size: 2.3rem; font-weight: 500; letter-spacing: -0.03em; }
 .boas .texto-botao { display: grid; place-items: center; margin-top: 12px; }
+.trilho .codigo { font-size: 1.9rem; letter-spacing: 0.34em; font-variant-numeric: tabular-nums; }
+.trilho .erro { min-height: 1.45em; }
 .recuar { background: var(--moldura) !important; margin-bottom: 34px; }
 .trilho h2 { font-size: clamp(2.2rem, 3.4vw, 3.1rem); }
 .trilho .apoio { margin-top: 14px; color: var(--suave); }
 .trilho form { margin-top: 30px; display: grid; gap: 14px; }
-.campo { display: grid; gap: 8px; font-weight: 500; }
-.campo input { width: 100%; min-height: 60px; padding: 0 20px; border-radius: 18px; border: 1.5px solid transparent; background: var(--moldura); font-size: 1.18rem; font-weight: 500; transition: border-color 0.2s ease, background-color 0.2s ease; }
-.campo input:focus { outline: none; border-color: var(--acao); background: #fff; }
-.campo input.codigo { font-size: 1.9rem; letter-spacing: 0.34em; font-variant-numeric: tabular-nums; }
-.erro { min-height: 1.45em; color: var(--erro); font-weight: 500; font-size: 0.97rem; }
 .espera { min-height: 44px; display: grid; align-content: center; color: var(--suave); font-size: 0.97rem; }
 .espera a { color: var(--acao); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 form .espera:last-child, form .texto-botao { text-align: center; justify-self: center; }
