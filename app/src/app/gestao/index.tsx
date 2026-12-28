@@ -38,7 +38,7 @@ export default function Gestao() {
       />
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {!dados && !erro && <><Esqueleto altura={88} /><Esqueleto altura={88} /></>}
-      {lista?.length === 0 && <Vazio titulo="Tudo em dia" apoio="Nada esperando por você." />}
+      {dados && lista?.length === 0 && <Vazio titulo="Tudo em dia" apoio="Nada esperando por você." />}
       {!!lista?.length && (
         <Cartao>
           {lista.map((p, i) => (
