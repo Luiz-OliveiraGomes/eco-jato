@@ -2,7 +2,7 @@ import type { Pedido } from '@/dominio/tipos';
 import { bairros, type Bairro } from '../dados/bairros';
 import { condicoesAtuais } from './ganhos';
 import { nomeDaOcorrencia } from './nomes';
-import { cobre, recebeConvites } from './regras';
+import { cobre, doServidor, recebeConvites } from './regras';
 import type { Parceiro, Rede } from './tipos';
 
 export type Pendencia = { id: string; peso: number; titulo: string; apoio: string; rota: string; quando: string };
@@ -23,7 +23,7 @@ export function pendencias(rede: Rede, pedidos: Pedido[]): Pendencia[] {
     if (!o.decisao) lista.push({ id: o.id, peso: 3, titulo: nomeDaOcorrencia[o.tipo], apoio: `${nome(o.parceiroId)}. ${o.texto}`, rota: `/gestao/parceiros/servico/${o.pedidoId}`, quando: o.em });
   }
   for (const p of rede.parceiros) {
-    if (p.situacao === 'em_analise') lista.push({ id: `p-${p.id}`, peso: 4, titulo: `Cadastro de ${p.nome}`, apoio: `${p.bairro}, até ${p.alcanceKm} km`, rota: `/gestao/parceiros/cadastro/${p.id}`, quando: '' });
+    if (p.situacao === 'em_analise' && !doServidor(p)) lista.push({ id: `p-${p.id}`, peso: 4, titulo: `Cadastro de ${p.nome}`, apoio: `${p.bairro}, até ${p.alcanceKm} km`, rota: `/gestao/parceiros/cadastro/${p.id}`, quando: '' });
   }
   return lista.sort((x, y) => x.peso - y.peso || x.quando.localeCompare(y.quando));
 }

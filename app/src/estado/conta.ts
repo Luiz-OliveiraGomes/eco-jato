@@ -7,9 +7,11 @@ import { criarEntradaDoServidor } from '@/dados/entrada-servidor';
 import { redes, type Rede } from '@/dados/redes';
 import { ErroApp } from '@/dominio/erro';
 import { useGuardado } from '@/parceiros/estado/guardado';
+import { acertarCadastro } from '@/parceiros/estado/candidatura';
 import { useVisitas } from '@/parceiros/estado/mundo';
+import { esquecerAvisos } from '@/parceiros/estado/vistos';
 import { useEquipe } from './equipe';
-import { servidor } from './servidor';
+import { candidatura, servidor } from './servidor';
 import { useSessao, type Conta } from './sessao';
 
 /** Quem manda e confere o código. A versão distribuída usa o servidor do site; sem o endereço dele, não há entrada. */
@@ -76,6 +78,8 @@ export async function entrar(c: Conta): Promise<true> {
   useSessao.setState({ conta: { ...c, vinculos: { ...c.vinculos, parceiroId } } });
   assumirFilas();
   useGuardado.setState({ dados: null, em: null });
+  // Quem se cadastrou por outro aparelho é parceiro neste também. Sem resposta, a entrada segue.
+  if (!parceiroId && (await candidatura.minha().catch(() => null))) await abrirCadastro().catch(() => undefined);
   useEntrada.setState(vazia);
   return true;
 }
@@ -88,6 +92,7 @@ export const temRegistroPreso = () => useEquipe.getState().fila.length + useVisi
 /** Tira da frente tudo que é desta pessoa. Registro de visita sem envio espera por ela. */
 export async function sair() {
   await Promise.all([useEquipe.getState().sincronizar(), useVisitas.getState().sincronizar()].map((p) => p.catch(() => false)));
+  await esquecerAvisos();
   useSessao.setState({ conta: null });
   void provedor?.sair?.().catch(() => undefined);
   assumirFilas();
@@ -104,8 +109,9 @@ export async function pedirExclusao() {
 export async function abrirCadastro() {
   const { conta } = useSessao.getState();
   if (!conta) throw new ErroApp('NAO_ENCONTRADO');
-  if (conta.vinculos.parceiroId) return servidor.parceiro.eu(conta.vinculos.parceiroId);
+  if (conta.vinculos.parceiroId) return (await acertarCadastro(conta.vinculos.parceiroId).catch(() => null)) ?? servidor.parceiro.eu(conta.vinculos.parceiroId);
   const q = await servidor.parceiro.novo(conta.id);
   useSessao.setState({ conta: { ...conta, vinculos: { ...conta.vinculos, parceiroId: q.id } } });
-  return q;
+  // Quem já mandou por outro aparelho encontra aqui a resposta.
+  return (await acertarCadastro(q.id).catch(() => null)) ?? q;
 }

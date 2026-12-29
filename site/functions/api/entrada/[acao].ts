@@ -1,39 +1,13 @@
-import { criarEntrada, Recusa, type Banco } from '../../../servidor/entrada.ts';
-import { criarTabelas } from '../../../servidor/esquema.ts';
-import { smsPelaTwilio } from '../../../servidor/sms.ts';
-import { conexaoCom, redes, type ChavesSociais, type Rede } from '../../../servidor/social.ts';
+import { abrirEntrada, cabecalhos, canalDe, comAreas, lerCookie, mandaCodigo, noComputador, nomeDoCookie, origemPermitida, prontas, responderOpcoes, type Contexto } from '../../../servidor/chamada.ts';
+import { Recusa } from '../../../servidor/entrada.ts';
+import { conexaoCom, redes, type Rede } from '../../../servidor/social.ts';
 
-/** Configurado na Cloudflare ou, no computador, em `site/.dev.vars`. Nenhuma chave vai para o site, o app ou o repositório. */
-type Ambiente = ChavesSociais & { BANCO?: Banco; SEGREDO_ENTRADA?: string; TWILIO_SID?: string; TWILIO_TOKEN?: string; TWILIO_SERVICO?: string };
-type Contexto = { request: Request; env: Ambiente; params: { acao: string } };
-
-/** Endereço de rede de casa. Publicado, o endereço nunca é um destes. */
-const noComputador = (u: URL) => u.protocol === 'http:' && /^(localhost|127\.0\.0\.1|10\.|192\.168\.)/.test(u.hostname);
-const nomeDoCookie = (u: URL) => (noComputador(u) ? 'eco' : '__Host-eco');
 const cookie = (u: URL, v: string, dias: number) => `${nomeDoCookie(u)}=${v}; Path=/; Max-Age=${dias * 86_400}; HttpOnly; SameSite=Strict${noComputador(u) ? '' : '; Secure'}`;
 /** Prende a ida à rede ao navegador que começou. Lax: a volta vem de outro site. */
 const cookieDaIda = (u: URL, v: string) => `${nomeDoCookie(u)}-ida=${v}; Path=/; Max-Age=${v ? 600 : 0}; HttpOnly; SameSite=Lax${noComputador(u) ? '' : '; Secure'}`;
-const lerCookie = (request: Request, nome: string) => new RegExp(`(?:^|; )${nome}=([0-9a-f]{64})`).exec(request.headers.get('Cookie') ?? '')?.[1] ?? '';
 const texto = (v: unknown) => (typeof v === 'string' ? v.slice(0, 100) : '');
 
-/** Só páginas deste endereço. No computador, o site e o app em teste usam outra porta. */
-function origemPermitida(request: Request, u: URL): string | null | false {
-  const origem = request.headers.get('Origin');
-  if (!origem || origem === u.origin) return null;
-  return noComputador(u) && URL.canParse(origem) && new URL(origem).hostname === u.hostname ? origem : false;
-}
-const cabecalhos = (origem: string | null | false): Record<string, string> =>
-  origem ? { 'Access-Control-Allow-Origin': origem, 'Access-Control-Allow-Credentials': 'true', 'Access-Control-Allow-Headers': 'Content-Type', Vary: 'Origin' } : {};
-
-export const onRequestOptions = ({ request }: Contexto) => new Response(null, { status: 204, headers: cabecalhos(origemPermitida(request, new URL(request.url))) });
-
-let tabelas: Promise<void> | null = null;
-const prontas = (banco: Banco) => (tabelas ??= criarTabelas(banco).catch((e) => { tabelas = null; throw e; }));
-const temSms = (env: Ambiente) => !!(env.TWILIO_SID && env.TWILIO_TOKEN && env.TWILIO_SERVICO);
-const abrir = (env: Ambiente) =>
-  env.BANCO && env.SEGREDO_ENTRADA && env.SEGREDO_ENTRADA.length >= 32
-    ? criarEntrada({ banco: env.BANCO, segredo: env.SEGREDO_ENTRADA, agora: Date.now, sms: smsPelaTwilio({ sid: env.TWILIO_SID ?? '', token: env.TWILIO_TOKEN ?? '', servico: env.TWILIO_SERVICO ?? '' }) })
-    : null;
+export const onRequestOptions = responderOpcoes;
 
 /** Só devolve a pessoa para este site ou para o nosso app. Nunca para um endereço de fora. */
 function destinoDaRede(u: URL, para: string, desafio: string): string | null {
@@ -55,7 +29,7 @@ export async function onRequestGet({ request, env, params }: Contexto): Promise<
   const recusado = `${u.origin}/entrar?rede=recusou`;
   const [passo, nome] = params.acao.split('-');
   const rede = redes.find((r): r is Rede => r === nome);
-  const entrada = abrir(env), conexao = rede && conexaoCom(rede, env);
+  const entrada = abrirEntrada(env, u), conexao = rede && conexaoCom(rede, env);
   if (!rede || !entrada || !conexao || !['ir', 'volta'].includes(passo)) return levar(recusado);
   const volta = `${u.origin}/api/entrada/volta-${rede}`;
   let destino = recusado;
@@ -95,28 +69,29 @@ export async function onRequestPost({ request, env, params }: Contexto): Promise
     new Response(JSON.stringify(corpo), { status, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...cabecalhos(origem), ...extra } });
   if (origem === false) return responder({ erro: 'ENTRADA_INDISPONIVEL' }, 403);
   if (!request.headers.get('Content-Type')?.startsWith('application/json')) return responder({ erro: 'ENTRADA_INDISPONIVEL' }, 415);
-  if (params.acao === 'formas') return responder({ redes: abrir(env) ? redes.filter((r) => conexaoCom(r, env)) : [] });
-  const entrada = abrir(env);
-  if (!entrada || (params.acao === 'codigo' && !temSms(env))) return responder({ erro: 'ENTRADA_INDISPONIVEL' }, 503);
+  if (params.acao === 'formas') return responder({ redes: abrirEntrada(env, url) ? redes.filter((r) => conexaoCom(r, env)) : [] });
+  const entrada = abrirEntrada(env, url);
+  if (!entrada) return responder({ erro: 'ENTRADA_INDISPONIVEL' }, 503);
   const sessao = lerCookie(request, nomeDoCookie(url));
   try {
     await prontas(env.BANCO!);
     const c = ((await request.json().catch(() => null)) ?? {}) as Record<string, unknown>;
     switch (params.acao) {
-      case 'codigo': return responder(await entrada.pedirCodigo(texto(c.celular), request.headers.get('CF-Connecting-IP') ?? 'sem'));
+      case 'codigo': if (!mandaCodigo(env, url, texto(c.celular))) return responder({ erro: 'ENTRADA_INDISPONIVEL' }, 503);
+        return responder({ ...(await entrada.pedirCodigo(texto(c.celular), request.headers.get('CF-Connecting-IP') ?? 'sem')), canal: canalDe(env) ?? 'sms' });
       case 'confirmar': {
-        const r = await entrada.confirmar(texto(c.id), texto(c.codigo));
-        return responder(r.conta, 200, { 'Set-Cookie': cookie(url, r.sessao, 30) });
+        const r = await entrada.confirmar(texto(c.id), texto(c.codigo), sessao);
+        return responder(comAreas(r.conta, env), 200, { 'Set-Cookie': cookie(url, r.sessao, 30) });
       }
       case 'eu': {
         const conta = await entrada.quem(sessao);
-        return conta ? responder(conta) : responder({ erro: 'REDE_RECUSOU' }, 401);
+        return conta ? responder(comAreas(conta, env)) : responder({ erro: 'REDE_RECUSOU' }, 401);
       }
       case 'bilhete': {
         const r = await entrada.trocarBilhete(texto(c.bilhete), texto(c.verificador));
-        return responder(r.conta, 200, { 'Set-Cookie': cookie(url, r.sessao, 30) });
+        return responder(comAreas(r.conta, env), 200, { 'Set-Cookie': cookie(url, r.sessao, 30) });
       }
-      case 'conta': return responder(await entrada.criarConta(sessao, texto(c.nome)));
+      case 'conta': return responder(comAreas(await entrada.criarConta(sessao, texto(c.nome)), env));
       case 'exclusao': await entrada.pedirExclusao(sessao); return responder({});
       case 'sair': await entrada.sair(sessao); return responder({}, 200, { 'Set-Cookie': cookie(url, '', 0) });
       default: return responder({ erro: 'ENTRADA_INDISPONIVEL' }, 404);

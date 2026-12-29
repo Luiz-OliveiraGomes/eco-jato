@@ -194,7 +194,7 @@ function Passos({ caminho, visiveis, fechar }: { caminho: Caminho; visiveis: Red
   const texto = !erro ? undefined : rede && erro instanceof ErroApp && erro.codigo === 'REDE_DESLIGADA' ? `Entrar com ${nomeDaRede(rede)} ainda não está ligado. Use o celular.` : mensagemDe(erro);
   const novo = caminho === 'parceiro';
   const titulo = { celular: novo ? 'Vamos trabalhar juntos?' : 'Que bom te ver de novo', codigo: 'Qual é o código?', nome: 'Como a gente te chama?' }[etapa];
-  const apoio = { celular: undefined, codigo: `Enviado para o número com final ${(pedido?.celular ?? '').slice(-4)}.`, nome: undefined }[etapa];
+  const apoio = { celular: undefined, codigo: `Enviado ${pedido?.canal === 'whatsapp' ? 'pelo WhatsApp ' : ''}para o número com final ${(pedido?.celular ?? '').slice(-4)}.`, nome: undefined }[etapa];
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>

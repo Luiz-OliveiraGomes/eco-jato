@@ -7,8 +7,8 @@ import { guardarEmCurso, useDinheiro } from '@/estado/dinheiro';
 import { novoId } from '@/estado/servidor';
 import { textoDoImpedimento } from '@/financeiro/nomes';
 import { contaDoResgate, impedimentoDoResgate, maximoDoResgate } from '@/financeiro/resgate';
-import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { LinhaDeValor } from '@/recursos/LinhaDeValor';
 import { Aviso, Botao, Campo, Cartao, Divisor, Esqueleto, Tela, Texto, Vazio, espaco } from '@/ui';
 
@@ -33,7 +33,7 @@ export default function Resgate() {
     trava.current = true;
     setOcupado(true);
     try {
-      abrir((await parceiros.parceiro.resgate(eu, atual.chave)).id);
+      abrir((await trabalho.resgate(eu, atual.chave)).id);
     } catch (e) {
       if (e instanceof ErroApp && e.codigo === 'NAO_ENCONTRADO') {
         guardarEmCurso(eu, null);
@@ -54,7 +54,7 @@ export default function Resgate() {
     setFalha(null);
     guardarEmCurso(eu, revisando);
     try {
-      abrir((await parceiros.parceiro.resgatar(eu, revisando.chave, revisando.centavos)).id);
+      abrir((await trabalho.resgatar(eu, revisando.chave, revisando.centavos)).id);
     } catch (e) {
       // Só apaga a chave quando o servidor respondeu que não fez.
       if (e instanceof ErroApp && e.codigo !== 'SEM_RESPOSTA') guardarEmCurso(eu, null);
@@ -107,7 +107,7 @@ export default function Resgate() {
           <Divisor />
           <LinhaDeValor nome="Saldo depois" valor={formatarReais(saldo - c.total)} />
         </Cartao>
-        <Texto tipo="apoio" cor="suave">Trocar a chave pede uma nova conferência da Eco Jato.</Texto>
+        <Texto tipo="apoio" cor="suave">Confira a chave: é para ela que o Pix vai.</Texto>
       </Tela>
     );
   }

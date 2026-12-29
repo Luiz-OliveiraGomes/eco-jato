@@ -1,15 +1,15 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { nomeDoDia, textoDaJanela } from '@/dominio/agenda';
 import { formatarCelular, formatarCep, soNumeros } from '@/dominio/area';
-import { descreverPeca, faltaEscolher, tiposDePeca } from '@/dominio/catalogo';
+import { descreverPeca, tiposDePeca } from '@/dominio/catalogo';
 import { ErroApp } from '@/dominio/erro';
-import { perderHorario, validarContato } from '@/dominio/rascunho';
-import type { Contato as TipoContato, Endereco, TipoPeca } from '@/dominio/tipos';
+import { perderHorario, removerPeca, validarContato } from '@/dominio/rascunho';
+import type { Contato as TipoContato, Peca, TipoPeca } from '@/dominio/tipos';
 import { bairros } from '@/parceiros/dados/bairros';
 import { acharBairro } from '@/parceiros/dominio/regras';
-import { chaveDe, diasDaEscolha, enviarPedido, escolhaServe, escolherPessoa, horarioAindaLivre, juntarPeca, nomeDoPasso, ondeDe, passoQueFalta, passos, useTemQuemAtenda, useValor, type Passo } from '~/estado/pedido';
+import { chaveDe, diasDaEscolha, enviarPedido, escolhaServe, escolherPessoa, horarioAindaLivre, juntarCombo, nomeDoPasso, ondeDe, passoQueFalta, passos, incompleta, comecarPeca, useTemQuemAtenda, useValor, type Passo } from '~/estado/pedido';
 import { usePronto } from '~/estado/pronto';
 import { useRascunho } from '~/estado/rascunho';
 import { useSessao } from '~/estado/sessao';
@@ -19,12 +19,12 @@ import { Icone } from '../Icone';
 import { Pagina } from '../Pagina';
 import { ImagemDaPeca } from '../Pecas';
 import { Pessoas } from '../Pessoas';
-import { Valor } from '../Valor';
+import { Valor, ValorCurto } from '../Valor';
 import { Local } from './Local';
 import { Pecas } from './Pecas';
 
-const titulos: Record<Passo, string> = { pecas: 'O que vamos limpar?', local: 'Onde fica?', quem: 'Quem vai limpar?', horario: 'Qual horário?', contato: 'Quem recebe a gente?', revisao: 'Tudo certo?' };
-const faltando: Record<Passo, string> = { pecas: 'Complete cada peça', local: 'Complete o CEP', quem: 'Escolha uma opção', horario: 'Escolha um horário', contato: 'Complete os dados', revisao: '' };
+const titulos: Record<Passo, string> = { pecas: 'O que vamos limpar?', local: 'Qual é o endereço?', quem: 'Quem vai limpar?', horario: 'Qual horário?', contato: 'Com quem a gente fala?', revisao: 'Tudo certo?' };
+const faltando: Record<Passo, string> = { pecas: 'Complete cada peça', local: 'Complete o endereço', quem: 'Escolha uma opção', horario: 'Escolha um horário', contato: 'Complete os dados', revisao: '' };
 
 export function Agendar() {
   const router = useRouter();
@@ -32,27 +32,33 @@ export function Agendar() {
   const pronto = usePronto();
   const { rascunho: r, escolha, desejo, alterar } = useRascunho();
   const { dados: temAlguem, erro: semResposta, recarregar } = useTemQuemAtenda(r);
+  // Peça ainda sem resposta não conta no valor nem no resumo.
+  const prontas = useProntas(r.pecas);
+  const valor = useValor({ ...r, pecas: prontas });
   const topo = useRef<HTMLDivElement>(null);
   const [tentou, setTentou] = useState(false);
 
-  // Veio da página inicial tocando em uma peça: ela já entra no pedido, uma vez só.
+  // Veio da página inicial tocando em uma peça ou no combo: já entra no pedido, uma vez só.
   const tipo = busca.get('peca') as TipoPeca | null;
+  const combo = busca.has('combo');
   const juntou = useRef(false);
   useEffect(() => {
-    if (!pronto || !tipo || juntou.current) return;
+    if (!pronto || !(tipo || combo) || juntou.current) return;
     juntou.current = true;
-    if (tiposDePeca.includes(tipo) && !useRascunho.getState().rascunho.pecas.some((p) => p.tipo === tipo)) juntarPeca(tipo);
+    if (combo) juntarCombo();
+    else if (tipo && tiposDePeca.includes(tipo) && !useRascunho.getState().rascunho.pecas.some((p) => p.tipo === tipo)) comecarPeca(tipo);
     router.replace('/agendar', { scroll: false });
-  }, [pronto, tipo, router]);
+  }, [pronto, tipo, combo, router]);
 
   // Sem ninguém da rede por perto, quem vai é a própria Eco Jato: não há o que escolher.
-  const soEco = temAlguem === false && r.pecas.every((p) => !faltaEscolher(p).length);
+  const soEco = temAlguem === false;
   useEffect(() => { if (soEco && escolha?.modo !== 'eco') useRascunho.setState({ escolha: { modo: 'eco' } }); }, [soEco, escolha]);
 
   const lista = passos.filter((p) => p !== 'quem' || !soEco);
   const falta = passoQueFalta(r, escolha);
   const pedido = (busca.get('etapa') as Passo) ?? 'pecas';
-  const quer = lista.includes(pedido) ? pedido : 'pecas';
+  // Já estava na etapa quando a resposta chegou: segue para o horário.
+  const quer = pedido === 'quem' && soEco ? 'horario' : lista.includes(pedido) ? pedido : 'pecas';
   // Não dá para pular uma parte incompleta escrevendo o endereço da página.
   const passo = passos.indexOf(quer) > passos.indexOf(falta) ? falta : quer;
   const i = lista.indexOf(passo);
@@ -70,20 +76,34 @@ export function Agendar() {
     scrollTo({ top: 0 });
     topo.current?.focus({ preventScroll: true });
   }, [passo]);
+  // O que falta pode estar fora da tela: a página vai até lá.
+  const mostrarFalta = () => requestAnimationFrame(() => {
+    const e = document.querySelector<HTMLElement>('.agendar-etapa [aria-invalid="true"], .cartao-peca .erro') ?? document.querySelector<HTMLElement>('.campo-cep input');
+    e?.scrollIntoView({ block: 'center' });
+    if (e instanceof HTMLInputElement) e.focus({ preventScroll: true });
+  });
   const seguir = () => {
-    if (!completo) return setTentou(true);
+    if (!completo) { setTentou(true); return mostrarFalta(); }
     ir(revisando && falta === 'revisao' ? 'revisao' : revisando ? falta : lista[i + 1]);
   };
 
+  /** A peça que ficou pela metade sai, e o pedido anda se o resto estiver completo. */
+  const seguirSem = (id: string) => {
+    alterar((x) => removerPeca(x, id));
+    const f = passoQueFalta(useRascunho.getState().rascunho, escolha);
+    if (f === 'pecas') { setTentou(true); return mostrarFalta(); }
+    ir(revisando ? f : lista[i + 1]);
+  };
+
   const conteudo: Record<Passo, () => ReactNode> = {
-    pecas: () => <Pecas tentou={tentou} />,
-    local: () => <Local />,
+    pecas: () => <Pecas tentou={tentou} seguirSem={seguirSem} />,
+    local: () => <Local tentou={tentou} />,
     quem: () => <Quem />,
     horario: () => (
       <Agenda chave={`${escolha?.modo === 'escolhido' ? escolha.parceiroId : 'eco'}${chaveDe(r)}`} buscar={() => diasDaEscolha(r, escolha)} escolhido={r.horario} desejo={desejo} aoEscolher={(h) => alterar((x) => ({ ...x, horario: h }))} />
     ),
     contato: () => <Contato tentou={tentou} />,
-    revisao: () => <Revisao ir={(p) => ir(p, 'revisao')} />,
+    revisao: () => <Revisao comQuem={!soEco} ir={(p) => ir(p, 'revisao')} />,
   };
 
   return (
@@ -100,34 +120,38 @@ export function Agendar() {
           {!!semResposta && <Falha erro={semResposta} tentar={recarregar} />}
           {passo !== 'revisao' && (
             <div className="agendar-pe">
+              <ValorCurto valor={valor} pecas={prontas} />
               {i > 0 && !revisando && <button type="button" className="botao vazado" onClick={() => ir(lista[i - 1])}>Voltar</button>}
               <button type="button" className="botao" aria-disabled={!completo} onClick={seguir}>{revisando && falta === 'revisao' ? 'Pronto' : 'Continuar'}</button>
               {tentou && !completo && <p className="erro" role="alert">{faltando[passo]}</p>}
             </div>
           )}
         </div>
-        <Resumo />
+        <Resumo comQuem={!soEco} />
       </div>
     </Pagina>
   );
 }
 
+const useProntas = (pecas: Peca[]) => useMemo(() => pecas.filter((p) => !incompleta(p)), [pecas]);
+
 /** O painel preto acompanha o pedido enquanto ele é montado. */
-function Resumo() {
+function Resumo({ comQuem }: { comQuem: boolean }) {
   const { rascunho: r, escolha } = useRascunho();
-  const valor = useValor(r);
+  const prontas = useProntas(r.pecas);
+  const valor = useValor({ ...r, pecas: prontas });
   const linhas: [string, string][] = [];
   if (r.endereco.bairro || r.endereco.cidade) linhas.push(['Onde', [r.endereco.rua, r.endereco.bairro || r.endereco.cidade].filter(Boolean).join(', ')]);
-  if (escolha && r.endereco.cep) linhas.push(['Quem', escolha.modo === 'eco' ? 'Eco Jato escolhe' : escolha.nome]);
+  if (comQuem && escolha && r.endereco.cep) linhas.push(['Quem', escolha.modo === 'eco' ? 'Eco Jato escolhe' : escolha.nome]);
   if (r.horario) linhas.push(['Quando', `${nomeDoDia(r.horario.data, new Date())}, ${textoDaJanela(r.horario)}`]);
   return (
     <aside className="resumo escuro" aria-label="Seu pedido">
       <h2>Seu pedido</h2>
       <div className="resumo-cartao grao petroleo">
-        {r.pecas.length ? <ul>{r.pecas.map((p) => <li key={p.id}><ImagemDaPeca tipo={p.tipo} /><span>{descreverPeca(p)}</span>{p.quantidade > 1 && <b>{p.quantidade}×</b>}</li>)}</ul> : <p>Toque nas peças para começar</p>}
+        {prontas.length ? <ul>{prontas.map((p) => <li key={p.id}><ImagemDaPeca tipo={p.tipo} /><span>{descreverPeca(p)}</span>{p.quantidade > 1 && <b>{p.quantidade}×</b>}</li>)}</ul> : <p>{r.pecas.length ? 'A peça entra aqui quando estiver completa' : 'Toque nas peças para começar'}</p>}
       </div>
       {linhas.length > 0 && <div className="resumo-cartao grao barro"><dl>{linhas.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl></div>}
-      <div className="resumo-valor" aria-live="polite"><Valor valor={valor} pecas={r.pecas} /></div>
+      <div className="resumo-valor" aria-live="polite"><Valor valor={valor} pecas={prontas} /></div>
     </aside>
   );
 }
@@ -136,6 +160,8 @@ function Quem() {
   const { rascunho: r, escolha, alterar } = useRascunho();
   const { dados: temAlguem } = useTemQuemAtenda(r);
   const conhecido = !!acharBairro(r.endereco.bairro, r.endereco.cidade);
+  // Extremoz ainda não está no mapa: sem distância certa, quem escolhe é a Eco Jato.
+  const foraDoMapa = !!r.endereco.cidade && !bairros.some((b) => b.cidade === r.endereco.cidade);
   const eco = () => {
     if (escolha?.modo !== 'eco') alterar(perderHorario);
     useRascunho.setState({ escolha: { modo: 'eco' } });
@@ -143,7 +169,7 @@ function Quem() {
   if (temAlguem === null) return <Espera altura={360} />;
   return (
     <div className="quem-vai">
-      {!conhecido && (
+      {!conhecido && !foraDoMapa && (
         <div className="campo"><label htmlFor="bairro">Seu bairro não está no nosso mapa. Qual é o mais perto?</label>
           <select id="bairro" value="" onChange={(e) => { const b = bairros[Number(e.target.value)]; alterar((x) => ({ ...x, endereco: { ...x.endereco, bairro: b.nome, cidade: b.cidade } })); }}>
             <option value="" disabled>Escolher bairro</option>
@@ -154,33 +180,32 @@ function Quem() {
       <button type="button" className="eco-escolhe grao escuro petroleo" aria-pressed={escolha?.modo === 'eco'} onClick={eco}>
         <span><b>A Eco Jato escolhe</b><span>Você aprova o nome antes da visita</span></span><span className="redondo claro"><Icone nome={escolha?.modo === 'eco' ? 'certo' : 'mais'} /></span>
       </button>
-      <h2>Ou escolha você</h2>
-      <Pessoas onde={ondeDe(r)} pecas={r.pecas} escolhida={escolha?.modo === 'escolhido' ? escolha.parceiroId : undefined} aoEscolher={escolherPessoa} />
+      {!foraDoMapa && <h2>Ou escolha você</h2>}
+      {!foraDoMapa && <Pessoas onde={ondeDe(r)} pecas={r.pecas} escolhida={escolha?.modo === 'escolhido' ? escolha.parceiroId : undefined} aoEscolher={escolherPessoa} />}
     </div>
   );
 }
 
 function Contato({ tentou }: { tentou: boolean }) {
   const { rascunho: r, alterar } = useRascunho();
+  const confirmado = useSessao((s) => !!s.conta?.celular);
   const { contato, endereco } = r;
   const erros = tentou ? validarContato(contato, endereco) : {};
   const c = (v: Partial<TipoContato>) => alterar((x) => ({ ...x, contato: { ...x.contato, ...v } }));
-  const e = (v: Partial<Endereco>) => alterar((x) => ({ ...x, endereco: { ...x.endereco, ...v } }));
   return (
     <div className="contato">
       <Campo rotulo="Nome" value={contato.nome} aoMudar={(nome) => c({ nome })} erro={erros.nome} autoComplete="name" maxLength={60} />
-      <Campo rotulo="Celular" type="tel" inputMode="numeric" value={formatarCelular(contato.celular)} aoMudar={(t) => c({ celular: soNumeros(t, 11) })} erro={erros.celular} autoComplete="tel-national" />
-      <Campo rotulo="Rua" value={endereco.rua} aoMudar={(rua) => e({ rua })} erro={erros.rua} autoComplete="address-line1" maxLength={120} />
-      <Campo rotulo="Número" value={endereco.numero} aoMudar={(numero) => e({ numero })} erro={erros.numero} maxLength={10} />
-      <Campo rotulo="Complemento" value={endereco.complemento} aoMudar={(complemento) => e({ complemento })} placeholder="Opcional" maxLength={60} />
+      <Campo rotulo="Celular com DDD" type="tel" inputMode="numeric" value={formatarCelular(contato.celular)} aoMudar={(t) => c({ celular: soNumeros(t, 11) })} erro={erros.celular} autoComplete="tel-national" />
+      {!confirmado && <p>No fim, a gente manda um código para confirmar este número.</p>}
     </div>
   );
 }
 
-function Revisao({ ir }: { ir: (p: Passo) => void }) {
+function Revisao({ comQuem, ir }: { comQuem: boolean; ir: (p: Passo) => void }) {
   const router = useRouter();
   const { rascunho: r, escolha, alterar, concluir } = useRascunho();
-  const temConta = useSessao((s) => !!s.conta);
+  /** Quem entrou pelo Google ainda pode não ter celular. O servidor também confere. */
+  const confirmado = useSessao((s) => !!s.conta?.celular);
   const valor = useValor(r);
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<unknown>(null);
@@ -193,13 +218,13 @@ function Revisao({ ir }: { ir: (p: Passo) => void }) {
     // Um envio sem resposta pode ter guardado este mesmo horário para nós.
     if (!s.rascunho.horario || s.rascunho.envio === 'incerto') return;
     let vivo = true;
-    horarioAindaLivre(s.rascunho, s.escolha).then((livre) => vivo && !livre && setPerdeu(true), () => undefined);
+    horarioAindaLivre(s.rascunho, s.escolha).then((livre) => vivo && !livre && setPerdeu(true), (e) => { if (vivo && e instanceof ErroApp && e.codigo === 'PARCEIRO_INDISPONIVEL') setErro(e); });
     return () => { vivo = false; };
   }, []);
 
   const enviar = async () => {
     if (ocupado.current) return;
-    if (!temConta) return router.push(`/entrar?volta=${encodeURIComponent('/agendar?etapa=revisao')}`);
+    if (!confirmado) return router.push(`/entrar?volta=${encodeURIComponent('/agendar?etapa=revisao')}`);
     ocupado.current = true;
     setEnviando(true);
     setErro(null);
@@ -217,12 +242,13 @@ function Revisao({ ir }: { ir: (p: Passo) => void }) {
       setEnviando(false);
     }
   };
+  const saiu = erro instanceof ErroApp && erro.codigo === 'PARCEIRO_INDISPONIVEL';
   const jaChegou = erro instanceof ErroApp && erro.codigo === 'PEDIDO_JA_ENVIADO';
   const linhas: { passo: Passo; titulo: string; apoio?: string }[] = [
     { passo: 'pecas', titulo: r.pecas.map((p) => `${p.quantidade > 1 ? `${p.quantidade}× ` : ''}${descreverPeca(p)}`).join('; ') },
-    { passo: 'quem', titulo: escolha?.modo === 'escolhido' ? escolha.nome : 'Eco Jato escolhe quem vai' },
+    ...(comQuem ? [{ passo: 'quem' as const, titulo: escolha?.modo === 'escolhido' ? escolha.nome : 'Eco Jato escolhe quem vai' }] : []),
     { passo: 'horario', titulo: r.horario ? nomeDoDia(r.horario.data, new Date()) : 'Escolha o horário', apoio: r.horario ? `Chegada ${textoDaJanela(r.horario)}` : undefined },
-    { passo: 'contato', titulo: `${r.endereco.rua}, ${r.endereco.numero}`, apoio: [r.endereco.bairro, r.endereco.cidade, formatarCep(r.endereco.cep)].filter(Boolean).join(', ') },
+    { passo: 'local', titulo: `${r.endereco.rua}, ${r.endereco.numero}`, apoio: [r.endereco.bairro, r.endereco.cidade, formatarCep(r.endereco.cep)].filter(Boolean).join(', ') },
     { passo: 'contato', titulo: r.contato.nome, apoio: formatarCelular(r.contato.celular) },
   ];
   return (
@@ -232,9 +258,9 @@ function Revisao({ ir }: { ir: (p: Passo) => void }) {
         {linhas.map((l, n) => <li key={n}><span><b>{l.titulo}</b>{l.apoio && <span>{l.apoio}</span>}</span><button type="button" className="redondo claro" onClick={() => ir(l.passo)} aria-label={`Mudar ${nomeDoPasso[l.passo].toLowerCase()}`}><Icone nome="editar" tamanho={20} /></button></li>)}
       </ul>
       <p className="revisao-valor"><Valor valor={valor} pecas={r.pecas} /></p>
-      {jaChegou ? <Aviso tom="atencao" acao={{ titulo: 'Ver pedidos', fazer: () => { concluir(); router.push('/pedidos'); } }}>Este pedido já tinha chegado.</Aviso> : <Falha erro={erro} />}
-      <button type="button" className="botao largo" disabled={enviando || perdeu} onClick={() => void enviar()}>{enviando ? 'Enviando' : !temConta ? 'Entrar para enviar' : erro ? 'Tentar de novo' : 'Enviar pedido'}</button>
-      <p className="espera-texto">{temConta ? 'Enviar ainda não confirma a visita.' : 'Seu pedido continua guardado aqui.'}</p>
+      {jaChegou ? <Aviso tom="atencao" acao={{ titulo: 'Ver pedidos', fazer: () => { concluir(); router.push('/pedidos'); } }}>Este pedido já tinha chegado.</Aviso> : saiu ? <Aviso tom="atencao" acao={{ titulo: 'Escolher outra pessoa', fazer: () => { alterar(perderHorario); useRascunho.setState({ escolha: null }); ir('quem'); } }}>{escolha?.modo === 'escolhido' ? escolha.nome.split(' ')[0] : 'Quem atende aqui'} não está disponível agora.</Aviso> : <Falha erro={erro} />}
+      <button type="button" className="botao largo" disabled={enviando || perdeu || saiu} onClick={() => void enviar()}>{enviando ? 'Enviando' : !confirmado ? 'Confirmar celular' : erro ? 'Tentar de novo' : 'Enviar pedido'}</button>
+      <p className="espera-texto">{confirmado ? 'Depois do envio, a gente confere e confirma a visita com você.' : 'Falta só confirmar o número. Depois é só enviar.'}</p>
     </div>
   );
 }

@@ -7,7 +7,7 @@ import { useConsulta } from '@/estado/consulta';
 import { useParceiroAtual } from '@/estado/sessao';
 import { nomeDoResgate } from '@/financeiro/nomes';
 import type { EstadoResgate } from '@/financeiro/tipos';
-import { parceiros } from '@/parceiros/estado/mundo';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { LinhaDeValor } from '@/recursos/LinhaDeValor';
 import { Aviso, Botao, Cartao, Divisor, Esqueleto, Icone, Tela, type NomeIcone } from '@/ui';
 
@@ -16,7 +16,7 @@ const icones: Record<EstadoResgate, NomeIcone> = { processando: 'timer-sand', ve
 export default function AcompanharResgate() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const eu = useParceiroAtual();
-  const { dados: r, erro, carregando, recarregar } = useConsulta(() => parceiros.parceiro.resgate(eu, id), id);
+  const { dados: r, erro, carregando, recarregar } = useConsulta(() => trabalho.resgate(eu, id), id);
   if (!r) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <Esqueleto altura={240} />}</Tela>;
   const { titulo, apoio } = nomeDoResgate[r.estado];
   const aberto = r.estado === 'processando' || r.estado === 'verificar';
@@ -32,6 +32,7 @@ export default function AcompanharResgate() {
         : r.estado === 'enviado' ? <Botao testID="comprovante" icone="share-variant-outline" titulo="Enviar comprovante" onPress={comprovante} />
           : <Botao titulo="Tentar outro resgate" onPress={() => router.replace('/parceiro/resgate' as Href)} />}>
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} />}
+      {!!r.motivo && <Aviso tom="atencao" texto={r.motivo} />}
       <Cartao>
         <LinhaDeValor forte nome={r.estado === 'enviado' ? 'Você recebeu' : 'Você recebe'} valor={r.estado === 'falhou' ? formatarReais(0) : formatarReais(r.recebe)} cor="acao" />
         <Divisor />

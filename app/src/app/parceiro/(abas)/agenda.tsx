@@ -6,8 +6,8 @@ import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import type { Servico } from '@/parceiros/dados/servidor-parceiros';
 import { textoComParceiro } from '@/parceiros/dominio/nomes';
-import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { Segmentos } from '@/parceiros/ui/Segmentos';
 import { Aviso, Botao, Divisor, Esqueleto, Icone, Preenche, Pressionavel, Tela, Texto, espaco, margem, raio, useCores } from '@/ui';
 
@@ -77,8 +77,7 @@ export default function Agenda() {
     if (!eu || ocupado) return;
     setOcupado(true);
     setFalha(null);
-    const outros = eu.disponibilidade.bloqueios.filter((b) => b.data !== dia);
-    await parceiros.parceiro.salvar(id, { disponibilidade: { ...eu.disponibilidade, bloqueios: bloqueado ? outros : [...outros, { data: dia, inicio: 0, fim: 1440 }] } }).catch(setFalha);
+    await trabalho.fecharDia(id, dia, !bloqueado).catch(setFalha);
     setOcupado(false);
     recarregar();
   };

@@ -21,29 +21,39 @@ export function Entrar() {
   const router = useRouter();
   const busca = useSearchParams();
   const volta = destino(busca.get('volta')), rede = busca.get('rede');
+  /** Veio do fim do pedido: só falta confirmar o celular que a pessoa já escreveu. */
+  const doPedido = volta.startsWith('/agendar');
   const pronto = usePronto();
   const conta = useSessao((s) => s.conta);
   const { celular, pedido, confirmada } = useEntrada();
   const [aberto, setAberto] = useState<null | 'entrar' | 'criar'>(null);
-  const passo: Passo = !aberto ? 'inicio' : confirmada ? 'nome' : pedido ? 'codigo' : 'celular';
+  // Com o nome do pedido, a conta nasce sem perguntar de novo. Só pergunta se isso falhar.
+  const [pedirNome, setPedirNome] = useState(false);
+  const criando = doPedido && !!pedido && !pedirNome && useRascunho.getState().rascunho.contato.nome.trim().length > 1;
+  /** Entrou pelo Google no meio do pedido: a visita só sai com um celular confirmado. */
+  const faltaCelular = doPedido && !!conta && !conta.celular;
+  const passo: Passo = !aberto ? 'inicio' : confirmada && !criando ? 'nome' : pedido || (doPedido && conta?.celular) ? 'codigo' : 'celular';
 
-  useEffect(() => { if (pronto && conta) router.replace(volta); }, [pronto, conta, router, volta]);
+  useEffect(() => { if (pronto && conta && !faltaCelular) router.replace(volta); }, [pronto, conta, faltaCelular, router, volta]);
   const [visiveis, setVisiveis] = useState<Rede[]>([]);
   const [falhaDaRede, setFalhaDaRede] = useState('');
   useEffect(() => { void redesNaTela().then(setVisiveis); }, []);
   useEffect(() => {
     if (!pronto || !rede) return;
     history.replaceState(null, '', `/entrar?volta=${encodeURIComponent(volta)}`);
-    setAberto('entrar');
+    abrir('entrar');
     (rede === 'entrou' ? voltarDaRede() : Promise.reject(new ErroApp('REDE_RECUSOU'))).catch((e) => setFalhaDaRede(mensagemDe(e)));
   }, [pronto]);
+  useEffect(() => { if (pronto && doPedido && !rede) abrir('criar'); }, [pronto, doPedido]);
   // Quem já escreveu o celular no pedido não precisa escrever de novo.
   const abrir = (qual: 'entrar' | 'criar') => {
     const { contato } = useRascunho.getState().rascunho;
     if (!celular && contato.celular) useEntrada.setState({ celular: lerCelular(contato.celular) });
     setAberto(qual);
   };
-  const recuar = () => { if (passo === 'celular') setAberto(null); else corrigirCelular(); };
+  const recuar = () => { if (passo !== 'celular') corrigirCelular(); else if (doPedido) router.push(volta); else setAberto(null); };
+
+  const comRedes = !!visiveis.length && !conta;
 
   return (
     <main id="conteudo" className="entrar" data-passo={passo}>
@@ -58,12 +68,13 @@ export function Entrar() {
             <button className="botao vazado largo" onClick={() => abrir('criar')}>Criar conta</button>
             <Link className="texto-botao" href={volta === '/pedidos' ? '/' : volta}>Continuar sem conta</Link>
           </section>
-          <Etapa ativa={passo === 'celular'} recuar={recuar} titulo={aberto === 'criar' ? 'Oi! Vamos criar sua conta' : 'Que bom te ver de novo'}
-            botao="Receber código" pode={celularValido(celular)} enviar={pedirCodigo}>
-            {!!visiveis.length && <Redes visiveis={visiveis} volta={volta} falha={falhaDaRede} avisar={setFalhaDaRede} />}
-            <Campo rotulo="Celular com DDD" valor={formatarCelular(celular)} mudar={(t) => useEntrada.setState({ celular: lerCelular(t) })} tipo="tel" completar="tel-national" ativa={passo === 'celular' && !visiveis.length} />
+          <Etapa ativa={passo === 'celular'} recuar={recuar} titulo={faltaCelular ? 'Falta só o seu celular' : doPedido && comRedes ? 'Entre para enviar o pedido' : doPedido ? 'Confirme seu celular' : aberto === 'criar' ? 'Oi! Vamos criar sua conta' : 'Que bom te ver de novo'}
+            apoio={faltaCelular ? 'É por ele que a gente combina a visita. Seu pedido está guardado.' : doPedido && comRedes ? 'Ele está guardado. Escolha como entrar.' : doPedido ? 'A gente manda um código. Seu pedido está guardado.' : undefined} botao="Receber código" pode={celularValido(celular)} enviar={pedirCodigo}>
+            {comRedes && <Redes visiveis={visiveis} volta={volta} falha={falhaDaRede} avisar={setFalhaDaRede} />}
+            <Campo rotulo="Celular com DDD" valor={formatarCelular(celular)} mudar={(t) => useEntrada.setState({ celular: lerCelular(t) })} tipo="tel" completar="tel-national" ativa={passo === 'celular' && !comRedes} />
+            {doPedido && <p className="espera">O número vira sua conta, para acompanhar o pedido. Ao continuar, você aceita como cuidamos dos seus dados. <Link href="/privacidade">Ler</Link></p>}
           </Etapa>
-          <Codigo ativa={passo === 'codigo'} recuar={recuar} />
+          <Codigo ativa={passo === 'codigo'} recuar={recuar} doPedido={doPedido} semNome={() => setPedirNome(true)} />
           <Nome ativa={passo === 'nome'} recuar={recuar} />
         </div>
       </div>
@@ -94,7 +105,7 @@ function Redes({ visiveis, volta, falha, avisar }: { visiveis: Rede[]; volta: st
   );
 }
 
-function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
+function Codigo({ ativa, recuar, doPedido, semNome }: { ativa: boolean; recuar: () => void; doPedido: boolean; semNome: () => void }) {
   const { celular, pedido } = useEntrada();
   const [codigo, setCodigo] = useState('');
   const [falta, setFalta] = useState(0);
@@ -107,10 +118,16 @@ function Codigo({ ativa, recuar }: { ativa: boolean; recuar: () => void }) {
     return () => clearInterval(r);
   }, [pedido]);
   return (
-    <Etapa ativa={ativa} recuar={recuar} titulo="Qual é o código?" apoio={`Enviado para o número com final ${celular.slice(-4)}.`} botao="Confirmar" pode={codigo.length === 6}
-      enviar={() => confirmarCodigo(codigo).catch((e) => { setCodigo(''); throw e; })}
+    <Etapa ativa={ativa} recuar={recuar} titulo="Qual é o código?" apoio={`Enviado ${pedido?.canal === 'whatsapp' ? 'pelo WhatsApp ' : ''}para o número com final ${celular.slice(-4)}.`} botao="Confirmar" pode={codigo.length === 6}
+      enviar={async () => {
+        const entrou = await confirmarCodigo(codigo).catch((e) => { setCodigo(''); throw e; });
+        // No pedido, o nome já foi escrito na etapa de contato.
+        const { nome } = useRascunho.getState().rascunho.contato;
+        if (!entrou && doPedido && nome.trim().length > 1) await criarConta(nome).catch(semNome);
+      }}
       depois={<>{falta ? <p className="espera">Outro código em {falta} s</p> : <button type="button" className="texto-botao" onClick={() => { setCodigo(''); setFalha(''); pedirCodigo().catch((e) => setFalha(mensagemDe(e))); }}>Mandar outro código</button>}{falha && <p className="erro" role="alert">{falha}</p>}</>}>
       <Campo rotulo="Código de 6 números" valor={codigo} mudar={(t) => setCodigo(soNumeros(t, 6))} tipo="codigo" completar="one-time-code" ativa={ativa} />
+      {pedido?.canal === 'whatsapp' && <p className="espera">Não chegou? Veja se este número tem WhatsApp.</p>}
     </Etapa>
   );
 }

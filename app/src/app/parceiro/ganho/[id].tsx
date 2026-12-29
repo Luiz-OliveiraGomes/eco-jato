@@ -6,6 +6,7 @@ import { useValor } from '@/estado/dinheiro';
 import { porQueEspera } from '@/financeiro/saldos';
 import { nomeDoGanho } from '@/parceiros/dominio/nomes';
 import { parceiros } from '@/parceiros/estado/mundo';
+import { doServidor } from '@/parceiros/dominio/regras';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { LinhaDeValor } from '@/recursos/LinhaDeValor';
 import { OlhoDosValores } from '@/recursos/OlhoDosValores';
@@ -58,7 +59,7 @@ export default function DetalheDoGanho() {
         </Cartao>
       )}
       <Texto tipo="apoio" cor="suave">{`${g.bairro}, ${nomeDoDia(g.data, new Date()).toLowerCase()}.`}</Texto>
-      {ehServico && (g.feito || g.motivo) && g.estado !== 'retido' && !recado && <Botao testID="contestar" tipo="texto" titulo="O valor está errado" ocupado={ocupado} onPress={() => void contestar()} />}
+      {ehServico && (g.feito || g.motivo) && g.estado !== 'retido' && !recado && !doServidor(dados.eu) && <Botao testID="contestar" tipo="texto" titulo="O valor está errado" ocupado={ocupado} onPress={() => void contestar()} />}
     </Tela>
   );
 }

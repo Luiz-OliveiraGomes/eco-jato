@@ -1,4 +1,4 @@
-import { somarDias } from '@/dominio/agenda';
+import { dataLocal, somarDias } from '@/dominio/agenda';
 import { ErroApp } from '@/dominio/erro';
 import { diasDeFoto } from '@/dominio/fotos';
 import { encerrado } from '@/dominio/situacao';
@@ -40,13 +40,16 @@ export const candidatos = (b: Mundo, p: Pedido, ctx: Contexto) => {
     .sort((x, y) => Math.floor(distanciaKm(x, onde) / 2) - Math.floor(distanciaKm(y, onde) / 2) || x.servicos - y.servicos);
 };
 
+/** Convite não passa da hora da visita. */
+const minutosAte = (h: Horario, agora: Date) => (Date.parse(h.data) - Date.parse(dataLocal(agora))) / 60_000 + h.inicio - agora.getHours() * 60 - agora.getMinutes();
+
 export function convidar(b: Mundo, p: Pedido, q: Parceiro, ctx: Contexto, origem: Convite['origem'], tipo: Convite['tipo'] = 'novo', horario = p.horario) {
   const a = atribuicaoDe(b, p.id);
   const convite: Convite = {
     id: ctx.novoId(), parceiroId: q.id, tipo, origem, horario,
     condicoes: condicoesPara(b, q, p),
     criadoEm: ctx.agora.toISOString(),
-    venceEm: new Date(ctx.agora.getTime() + regrasConvite.minutos * 60_000).toISOString(),
+    venceEm: new Date(ctx.agora.getTime() + Math.min(regrasConvite.minutos, minutosAte(horario, ctx.agora)) * 60_000).toISOString(),
     estado: 'aberto', motivo: null,
   };
   a.convites.push(convite);

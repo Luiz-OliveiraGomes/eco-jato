@@ -8,7 +8,8 @@ import { ErroApp, mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
 import { useParceiroAtual } from '@/estado/sessao';
 import { acharBairro, bairroPadrao, custos, textoKm } from '@/parceiros/dominio/regras';
-import { parceiros } from '@/parceiros/estado/mundo';
+import { semValor } from '@/parceiros/dominio/ganhos';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { Combinados, Conta } from '@/parceiros/ui/Conta';
 import { Folha } from '@/parceiros/ui/Folha';
 import { curto } from '@/parceiros/ui/textos';
@@ -22,7 +23,7 @@ export default function Convite() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const eu = useParceiroAtual();
   const { dados, erro, recarregar } = useConsulta(async () => {
-    const { eu: pessoa, convites, servicos } = await parceiros.parceiro.inicio(eu);
+    const { eu: pessoa, convites, servicos } = await trabalho.inicio(eu);
     return { pessoa, visto: convites.find((c) => c.pedido.id === id) ?? null, servico: servicos.find((s) => s.pedido.id === id) ?? null };
   }, `${eu}${id}`);
   const [ocupado, setOcupado] = useState<'aceitar' | 'recusar' | null>(null);
@@ -49,7 +50,7 @@ export default function Convite() {
   const k = c.condicoes;
   const onde = acharBairro(p.endereco.bairro, p.endereco.cidade) ?? bairroPadrao;
   const min = Math.ceil((new Date(c.venceEm).getTime() - agora) / 60_000);
-  const mudanca = c.tipo === 'remarcacao';
+  const mudanca = c.tipo === 'remarcacao', aDefinir = semValor(k);
 
   const responder = async (qual: 'aceitar' | 'recusar', motivo = '') => {
     if (ocupado) return;
@@ -58,12 +59,12 @@ export default function Convite() {
     setRecusando(false);
     try {
       if (qual === 'aceitar') {
-        await parceiros.parceiro.aceitar(eu, id, c.id);
+        await trabalho.aceitar(eu, id, c.id);
         setFeito(true);
         await new Promise((r) => setTimeout(r, 500));
         recarregar();
       } else {
-        await parceiros.parceiro.recusar(eu, id, c.id, motivo);
+        await trabalho.recusar(eu, id, c.id, motivo);
         router.dismissTo('/parceiro' as Href);
       }
     } catch (e) {
@@ -79,9 +80,9 @@ export default function Convite() {
       direita={<Texto tipo="apoioForte" cor="palcoSuave" accessibilityLiveRegion="polite">{textoDoPrazo(c.venceEm, new Date(agora))}</Texto>}
       palco={
         <View style={{ gap: espaco.mini }}>
-          <Texto cor="palcoSuave">{mudanca ? 'Novo horário. Você continua com' : 'Você fica com'}</Texto>
-          <Texto testID="liquido" cor="sobrePalco" tipo="titulo" style={{ fontSize: 48, lineHeight: 54 }}>{curto(k.liquido)}</Texto>
-          <Texto cor="palcoSuave">{`Cerca de ${curto(Math.round(k.porHora / 100) * 100)} por hora, com a estrada`}</Texto>
+          <Texto cor="palcoSuave">{aDefinir ? 'Peça fora da tabela' : mudanca ? 'Novo horário. Você continua com' : 'Você fica com'}</Texto>
+          <Texto testID="liquido" cor="sobrePalco" tipo="titulo" style={aDefinir ? undefined : { fontSize: 48, lineHeight: 54 }}>{aDefinir ? 'Valor a definir' : curto(k.liquido)}</Texto>
+          <Texto cor="palcoSuave">{aDefinir ? 'Diga se pode ir. A Eco Jato define o preço e o cliente aprova.' : `Cerca de ${curto(Math.round(k.porHora / 100) * 100)} por hora, com a estrada`}</Texto>
         </View>
       }
       rodape={
@@ -122,9 +123,13 @@ export default function Convite() {
         <Texto>{`${p.endereco.bairro}, a ${textoKm(k.km)} de você`}</Texto>
         <Texto tipo="apoio" cor="suave">Rua e nome aparecem depois da confirmação.</Texto>
       </View>
-      <Texto tipo="secao">A conta inteira</Texto>
-      <Conta c={k} pct={k.comissaoPct} />
-      <Texto tipo="apoio" cor="suave">Deslocamento e produto são estimativas.</Texto>
+      {aDefinir ? <Texto>{`Do preço cheio, ${100 - k.comissaoPct}% ficam com você.`}</Texto> : (
+        <>
+          <Texto tipo="secao">A conta inteira</Texto>
+          <Conta c={k} pct={k.comissaoPct} />
+          <Texto tipo="apoio" cor="suave">Deslocamento e produto são estimativas.</Texto>
+        </>
+      )}
       <Combinados visita={custos.visitaPerdida} />
       <Folha aberta={recusando} titulo="Por que não?" aoFechar={() => setRecusando(false)}>
         <Texto cor="suave">Recusar não tira você da busca. Só a gestão vê o motivo.</Texto>

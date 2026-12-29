@@ -1,9 +1,12 @@
 import Link from 'next/link';
 import { Icone } from '~/componentes/Icone';
-import { AntesDepois } from '~/componentes/inicio/AntesDepois';
 import { Area } from '~/componentes/inicio/Area';
+import { Avaliacoes } from '~/componentes/inicio/Avaliacoes';
+import { Oferta } from '~/componentes/inicio/Combo';
 import { Datas } from '~/componentes/inicio/Datas';
+import { Flutuante } from '~/componentes/inicio/Flutuante';
 import { Limpeza } from '~/componentes/inicio/Limpeza';
+import { Trabalhos } from '~/componentes/inicio/Trabalhos';
 import { Rodape } from '~/componentes/Rodape';
 import { Topo } from '~/componentes/Topo';
 import { desde } from '@/dominio/precos';
@@ -15,9 +18,8 @@ const pecas = [
   { tipo: 'cadeirinha', nome: 'Cadeira de bebê', img: 'cadeirinha' }, { tipo: 'puff', nome: 'Puff', img: 'puff' },
 ] as const;
 const perguntas = [
-  ['Quanto custa?', 'Você vê o valor enquanto escolhe as peças. Urina de pet, mofo, sujeira pesada e medidas fora da tabela a gente avalia antes. Nada é marcado sem você aceitar.'],
-  ['Tem desconto para mais de uma peça?', 'Pode ter 15% nas peças que entram no combo. A gente confirma antes da visita.'],
-  ['Quando eu pago?', 'Só depois do serviço. Nada é cobrado antes da limpeza.'],
+  ['O valor pode mudar?', 'Pode, se tiver urina de pet, mofo, sujeira pesada ou medida fora da tabela. Nesses casos a gente avalia antes, e nada é marcado sem você aceitar.'],
+  ['Tem desconto para mais de uma peça?', 'Tem. Cama de casal com sofá de 2 lugares já sai com 15%. Nas outras combinações, a gente confirma o desconto antes da visita.'],
   ['Preciso mandar foto?', 'Só se a peça tiver mancha ou rasgo. Se preferir, descreva com palavras ou deixe para a gente ver na hora.'],
   ['Posso mudar o dia?', 'Pode, pela página do pedido, até a equipe sair para a sua casa.'],
   ['A mancha sai toda?', 'Depende do tecido, do que caiu e de há quanto tempo está ali. A gente avalia antes de começar.'],
@@ -30,11 +32,12 @@ export default function Inicio() {
         <Topo />
         <main id="conteudo" className="abertura-corpo">
           <div className="abertura-texto">
-            <h1>Seu sofá limpo, sem sair de casa</h1>
-            <p>Limpeza de estofados em Natal. Escolha o dia e a gente vai até você.</p>
+            <h1>Seu estofado merece uma limpeza de verdade!</h1>
+            <p>Higienização profissional de sofás, colchões e outros estofados, na sua casa, em Natal e região.</p>
+            <Link href="/agendar" className="botao orcar" data-orcar>Solicitar orçamento</Link>
           </div>
           <Limpeza />
-          <Datas />
+          <Oferta />
           <Link href="/sos" className="socorro grao escuro">
             <span>Derramou agora?</span>
             <strong>Veja o que fazer antes de esfregar</strong>
@@ -58,37 +61,29 @@ export default function Inicio() {
         </div>
       </section>
 
-      <section className="moldura antes" aria-labelledby="t-antes">
-        <div className="antes-texto"><h2 id="t-antes">Puxe e compare</h2><p>Imagem ilustrativa. O resultado depende do tecido e da mancha.</p></div>
-        <AntesDepois />
-      </section>
+      <Trabalhos />
+
+      <Avaliacoes />
 
       <section className="moldura caminho escuro" aria-labelledby="t-caminho">
-        <div className="caminho-aba"><h2 id="t-caminho">Do pedido ao relatório</h2></div>
+        <div className="caminho-aba"><h2 id="t-caminho">Como funciona</h2></div>
         <ol>
-          <li className="grao petroleo"><h3>Você manda o pedido</h3><div className="recorte"><b>Sofá simples, 3 lugares</b><span>terça, entre 8h e 9h</span></div></li>
-          <li className="grao oliva"><h3>A gente confere e confirma</h3><div className="recorte"><b>R$ 180</b><span>Pago só depois da limpeza</span></div></li>
-          <li className="grao barro"><h3>A equipe vai até a sua casa</h3><div className="recorte passos"><b>A caminho</b><b>No local</b><b>Limpando</b></div></li>
-          <li className="grao ardosia"><h3>O relatório fica guardado</h3><div className="recorte fotos"><img src="/pecas/sofa-sujo.webp" alt="" loading="lazy" width={1500} height={1000} /><img src="/pecas/sofa-limpo.webp" alt="" loading="lazy" width={1500} height={1000} /><span>Antes</span><span>Depois</span></div></li>
+          <li className="grao petroleo"><h3>Você monta o pedido e vê o valor</h3><div className="recorte"><b>Sofá simples, 3 lugares</b><span>R$ 180</span></div></li>
+          <li className="grao barro"><h3>A gente vai até a sua casa</h3><div className="recorte"><b>Terça, entre 9h e 10h</b><span>Você só escolhe o dia</span></div></li>
+          <li className="grao oliva"><h3>Você paga depois da limpeza</h3><div className="recorte"><b>Pix, débito ou crédito</b><span>Nada é marcado sem você aceitar</span></div></li>
         </ol>
       </section>
 
-      <Area />
-
-      <section className="moldura quem" aria-labelledby="t-quem">
-        <h2 id="t-quem">Escolha quem vai, ou deixe com a gente</h2>
-        <div><h3>Você escolhe</h3><p>Veja quem atende perto da sua casa, com notas, agenda e trabalhos feitos.</p></div>
-        <div><h3>A Eco Jato escolhe</h3><p>Diga só o melhor dia. A gente encontra quem está livre.</p></div>
-      </section>
-
       <section className="moldura minha" aria-labelledby="t-minha">
-        <div className="minha-texto"><h2 id="t-minha">Na próxima, é só tocar</h2><p>As peças da sua casa ficam guardadas com nome. Para limpar de novo, escolha a peça e o dia.</p><Link href="/casa" className="botao vazado">Abrir Minha casa</Link></div>
+        <div className="minha-texto"><h2 id="t-minha">Da próxima vez, é só escolher o dia</h2><p>Cada móvel limpo fica guardado em Minha casa, com nome.</p><Link href="/casa" className="botao vazado">Abrir Minha casa</Link></div>
         <ul>
           {[['Sofá da sala', 'sofa-limpo'], ['Cama do quarto', 'colchao'], ['Poltrona da varanda', 'poltrona']].map(([nome, img]) => (
             <li key={nome}><img src={`/pecas/${img}.webp`} alt="" loading="lazy" width={900} height={900} /><b>{nome}</b></li>
           ))}
         </ul>
       </section>
+
+      <Area />
 
       <section className="moldura duvidas" aria-labelledby="t-duvidas">
         <h2 id="t-duvidas">Antes de pedir</h2>
@@ -97,9 +92,10 @@ export default function Inicio() {
 
       <section className="moldura fim grao escuro" aria-labelledby="t-fim">
         <h2 id="t-fim">Qual dia fica bom para você?</h2>
-        <Link href="/agendar" className="botao claro">Agendar visita</Link>
+        <div data-orcar><Datas /></div>
       </section>
       <Rodape />
+      <Flutuante />
     </>
   );
 }

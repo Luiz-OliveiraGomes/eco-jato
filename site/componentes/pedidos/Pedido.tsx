@@ -36,7 +36,7 @@ export function Pedido() {
   const novo = busca.get('novo') === '1';
   const temConta = useSessao((s) => !!s.conta);
   const { dados, erro, recarregar } = useConsulta(async () => {
-    const [p, a, g] = [await servidor.cliente.pedido(id), await servidor.procura.acompanhar(id), await servidor.cliente.pagamento(id)];
+    const [{ pedido: p, pagamento: g }, a] = await Promise.all([servidor.cliente.pedido(id), servidor.procura.acompanhar(id)]);
     return { p, a, g };
   }, id);
   const [aberta, setAberta] = useState<Aberta>(null);
@@ -72,7 +72,7 @@ export function Pedido() {
   const fotos = (pecaId: string, m: FotoExecucao['momento']) => p.execucao.fotos.filter((f) => f.pecaId === pecaId && f.momento === m).map((f) => f.foto);
 
   return (
-    <Pagina classe="um-pedido" titulo={novo && p.situacao === 'enviado' ? 'Pedido enviado' : t.titulo} apoio={novo && p.situacao === 'enviado' ? (a ? 'O profissional recebeu o convite. A visita só vale depois da confirmação.' : 'A gente confere e manda o valor. A visita só é confirmada depois do seu aceite.') : t.apoio}>
+    <Pagina classe="um-pedido" titulo={novo && p.situacao === 'enviado' ? 'Pedido enviado' : t.titulo} apoio={novo && p.situacao === 'enviado' ? (a && p.valor.tipo === 'definido' ? 'A gente confere com quem vai e confirma a visita com você.' : p.valor.tipo === 'definido' ? 'A gente confere e confirma a visita com você.' : 'A gente confere e manda o valor. A visita só é confirmada depois do seu aceite.') : t.apoio}>
       {!aberta && <Falha erro={falha ?? erro} />}
       <div className="pedido-corpo">
         <div className="pedido-quando grao escuro petroleo">
@@ -136,16 +136,17 @@ function Profissional({ a, p, ocupado, agir, abrir }: Agir & { a: Acompanhamento
   const [agora, setAgora] = useState(() => Date.now());
   useEffect(() => { const r = setInterval(() => setAgora(Date.now()), 30_000); return () => clearInterval(r); }, []);
   const min = a.convite ? Math.max(0, Math.round((Date.parse(a.convite.venceEm) - agora) / 60_000)) : 0;
-  const prazo = min > 90 ? `Responde até as ${horaDe(a.convite!.venceEm)}` : min ? `Responde em até ${min} min` : 'Prazo encerrado';
+  const limite = a.convite && nomeDoDia(dataLocal(new Date(a.convite.venceEm)), new Date()).toLowerCase();
+  const prazo = min ? `A resposta aparece aqui até ${limite}, ${horaDe(a.convite!.venceEm)}.` : 'Prazo encerrado';
   const falas: Record<Acompanhamento['vez'], [string, string?]> = {
-    parceiro: [`${nome} recebeu seu convite`, prazo], cliente_escolher: ['Escolha outra pessoa', 'Esta visita ficou sem profissional. Seu pedido está guardado.'], cliente_aprovar: [`${nome} pode atender`, 'Aprove para a Eco Jato confirmar.'],
-    gestao_confirmar: [`${nome} aceitou`, 'Falta a Eco Jato confirmar a visita.'], gestao_distribuir: ['Procurando alguém para você', 'A Eco Jato está cuidando disso.'], confirmado: [q?.nome ?? ''], encerrado: [q?.nome ?? ''],
+    parceiro: [`Falta a resposta de ${nome}`, prazo], cliente_escolher: ['Escolha outra pessoa', 'Esta visita ficou sem profissional. Seu pedido está guardado.'], cliente_aprovar: [`${nome} pode atender`, 'Aprove para a Eco Jato confirmar.'],
+    gestao_confirmar: [`${nome} aceitou`, p.situacao === 'orcamento_enviado' ? 'Aceite o valor para confirmar a visita.' : p.valor.tipo === 'definido' ? 'Falta a Eco Jato confirmar a visita.' : 'Falta a Eco Jato mandar o valor.'], gestao_distribuir: ['Procurando alguém para você', 'A Eco Jato está cuidando disso.'], confirmado: [q?.nome ?? ''], encerrado: [q?.nome ?? ''],
   };
   const [titulo, apoio] = falas[a.vez];
   const mudanca = a.convite?.tipo === 'remarcacao' ? a.convite : null;
   return (
     <section className="cartao profissional">
-      <div className="perfil-linha">{q && <Monograma nome={q.nome} cor={q.cor} />}<div><h2>{titulo}</h2>{apoio && <p>{apoio}</p>}{q && ['confirmado', 'encerrado', 'cliente_aprovar'].includes(a.vez) && <Nota p={q} />}</div></div>
+      <div className="perfil-linha">{q && <Monograma nome={q.nome} cor={q.cor} foto={q.foto} />}<div><h2>{titulo}</h2>{apoio && <p>{apoio}</p>}{q && ['confirmado', 'encerrado', 'cliente_aprovar'].includes(a.vez) && <Nota p={q} />}</div></div>
       {mudanca && <Aviso tom="atencao">Novo horário pedido: {nomeDoDia(mudanca.horario.data, new Date()).toLowerCase()}, {textoDaJanela(mudanca.horario)}. Vale o atual até a resposta.</Aviso>}
       {a.vez === 'cliente_aprovar' && <div className="lado-a-lado"><button type="button" className="botao" disabled={ocupado} onClick={() => void agir(() => servidor.procura.aprovar(p.id, true))}>Pode ser</button><button type="button" className="botao vazado" disabled={ocupado} onClick={() => void agir(() => servidor.procura.aprovar(p.id, false))}>Quero outra pessoa</button></div>}
       {a.vez === 'cliente_escolher' && <div className="lado-a-lado"><button type="button" className="botao" onClick={() => abrir('trocar')}>Escolher no mapa</button><button type="button" className="botao vazado" disabled={ocupado} onClick={() => void agir(() => servidor.procura.trocar(p.id, { modo: 'eco' }))}>Eco Jato escolhe</button></div>}
@@ -159,7 +160,7 @@ function Remarcar({ p, ocupado, falha, agir }: Agir & { p: TipoPedido }) {
   return (
     <>
       <p>O horário atual só sai quando o novo estiver garantido: {nomeDoDia(p.horario.data, new Date()).toLowerCase()}, {textoDaJanela(p.horario)}.</p>
-      <Agenda chave={`remarcar${p.id}`} buscar={() => servidor.cliente.dias(p.duracaoMin, p.id)} escolhido={novo} aoEscolher={setNovo} /><Falha erro={falha} />
+      <Agenda chave={`remarcar${p.id}`} buscar={() => servidor.cliente.dias(p.id)} escolhido={novo} aoEscolher={setNovo} /><Falha erro={falha} />
       <button type="button" className="botao largo" disabled={!novo || ocupado} onClick={() => void agir(() => servidor.cliente.remarcar(p.id, novo!))}>Trocar horário</button>
     </>
   );
@@ -171,7 +172,7 @@ function Trocar({ p, menos, ocupado, falha, agir }: Agir & { p: TipoPedido; meno
   return (
     <>
       <p>{quem.nome}. Escolha o horário.</p>
-      <Agenda chave={`trocar${quem.id}`} buscar={() => servidor.procura.dias(quem.id, p.duracaoMin, p.id)} escolhido={h} desejo={p.horario} aoEscolher={setH} /><Falha erro={falha} />
+      <Agenda chave={`trocar${quem.id}`} buscar={() => servidor.procura.diasParaTrocar(p.id, quem.id)} escolhido={h} desejo={p.horario} aoEscolher={setH} /><Falha erro={falha} />
       <div className="lado-a-lado"><button type="button" className="botao vazado" onClick={() => { setQuem(null); setH(null); }}>Voltar</button><button type="button" className="botao" disabled={!h || ocupado} onClick={() => void agir(() => servidor.procura.trocar(p.id, { modo: 'escolhido', parceiroId: quem.id }, h!))}>Convidar</button></div>
     </>
   );
@@ -184,7 +185,7 @@ function Ajuda({ p, ocupado, falha, agir }: Agir & { p: TipoPedido }) {
       {p.ajudas.length > 0 && <ul className="ajudas">{p.ajudas.map((x) => <li key={x.id}><b>{nomeDoAssunto(x.assunto)}</b><span>{x.respondida ? 'Respondida' : 'Aguardando resposta'}</span></li>)}</ul>}
       <Escolha titulo="Sobre o quê?" itens={assuntos} marcados={assunto ? [assunto] : []} aoMudar={setAssunto} />
       <Campo longo rotulo="Quer contar mais?" placeholder="Opcional" value={texto} aoMudar={setTexto} maxLength={500} /><Falha erro={falha} />
-      <button type="button" className="botao largo" disabled={!assunto || ocupado} onClick={() => void agir(() => servidor.cliente.pedirAjuda({ pedidoId: p.id, etapa: p.situacao, assunto: assunto!, texto: texto.trim() }))}>Pedir ajuda</button>
+      <button type="button" className="botao largo" disabled={!assunto || ocupado} onClick={() => void agir(() => servidor.cliente.pedirAjuda({ id: p.id, assunto: assunto!, texto: texto.trim() }))}>Pedir ajuda</button>
     </>
   );
 }

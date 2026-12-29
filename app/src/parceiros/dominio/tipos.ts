@@ -19,6 +19,8 @@ export type Parceiro = {
   nome: string;
   sobre: string;
   cor: number;
+  /** Retrato guardado no servidor. Sem ele, aparecem as iniciais. */
+  foto?: string;
   bairro: string;
   /** Centro aproximado da área atendida, no mapa. Nunca é o endereço da pessoa. */
   x: number;

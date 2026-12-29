@@ -8,7 +8,9 @@ import { projetar } from '@/dominio/equipe';
 import { encerrado } from '@/dominio/situacao';
 import { useConsulta } from '@/estado/consulta';
 import { useParceiroAtual } from '@/estado/sessao';
-import { parceiros, useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
+import { semValor } from '@/parceiros/dominio/ganhos';
+import { useVisitas, visitasConfirmadas } from '@/parceiros/estado/mundo';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { Conta } from '@/parceiros/ui/Conta';
 import { curto } from '@/parceiros/ui/textos';
 import { ExecutarVisita } from '@/recursos/ExecutarVisita';
@@ -21,7 +23,7 @@ export default function Visita() {
   const fila = useVisitas((s) => s.fila);
   const [conta, setConta] = useState(false);
   const { dados: s, erro, recarregar } = useConsulta(async () => {
-    const servico = await parceiros.parceiro.servico(eu, id);
+    const servico = await trabalho.servico(eu, id);
     if (!useVisitas.getState().fila.length && (servico.atribuicao.vez === 'confirmado' || servico.atribuicao.vez === 'encerrado')) useVisitas.getState().guardarCopia('todas', await visitasConfirmadas());
     return servico;
   }, `${eu}${id}`);
@@ -30,9 +32,9 @@ export default function Visita() {
   const desistir = () =>
     Alert.alert('Não vai poder ir?', 'O cliente é avisado agora e escolhe outra pessoa. Isso aparece para a gestão.', [
       { text: 'Vou à visita', style: 'cancel' },
-      { text: 'Não posso ir', style: 'destructive', onPress: () => void parceiros.parceiro.desistir(eu, id, 'Imprevisto').then(() => { router.dismissTo('/parceiro' as Href); }, recarregar) },
+      { text: 'Não posso ir', style: 'destructive', onPress: () => void trabalho.desistir(eu, id, 'Imprevisto').then(() => { router.dismissTo('/parceiro' as Href); }, recarregar) },
     ]);
-  const parteDaConta = s && (
+  const parteDaConta = s && semValor(s.condicoes) ? <Texto cor="suave">O valor aparece aqui quando a Eco Jato definir.</Texto> : s && (
     <Cartao>
       <Pressionavel testID="conta-da-visita" onPress={() => setConta(!conta)} accessibilityState={{ expanded: conta }} style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m, minHeight: 56 }}>
         <Texto style={{ flex: 1 }}>Fica com você</Texto><Texto tipo="secao" cor="acao">{curto(s.condicoes.liquido)}</Texto><Icone nome={conta ? 'chevron-up' : 'chevron-down'} cor="suave" />

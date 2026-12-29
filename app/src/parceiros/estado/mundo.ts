@@ -1,12 +1,13 @@
 import type { Pedido } from '@/dominio/tipos';
 import { criarLojaDeVisitas } from '@/estado/equipe';
-import { aoAtualizar, servidor } from '@/estado/servidor';
+import { aoAtualizar, doAparelho } from '@/estado/servidor';
 import { aoLer, parceiroAtual } from '@/estado/sessao';
+import { trabalho } from './trabalho';
 
-export const parceiros = servidor;
-export const useVisitas = criarLojaDeVisitas('ecojato.parceiros.visitas.v1', parceiroAtual, (a) => servidor.parceiro.registrar(parceiroAtual(), a));
+export const parceiros = doAparelho;
+export const useVisitas = criarLojaDeVisitas('ecojato.parceiros.visitas.v1', parceiroAtual, (a) => trabalho.registrar(parceiroAtual(), a));
 export const visitasConfirmadas = async (): Promise<Pedido[]> =>
-  (await servidor.parceiro.servicos(parceiroAtual())).filter((s) => s.atribuicao.vez !== 'gestao_confirmar' && s.atribuicao.vez !== 'cliente_aprovar').map((s) => s.pedido);
+  (await trabalho.servicos(parceiroAtual())).filter((s) => s.atribuicao.vez !== 'gestao_confirmar' && s.atribuicao.vez !== 'cliente_aprovar').map((s) => s.pedido);
 
 aoAtualizar.add(async ({ eraParceiro }) => {
   await aoLer(useVisitas);

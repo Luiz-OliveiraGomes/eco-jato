@@ -47,11 +47,13 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Para fotografar a peça que você quer limpar.",
-          "photosPermission": "Para escolher fotos da peça que você quer limpar.",
+          "cameraPermission": "Para fotografar a peça e, no cadastro de parceiro, seu documento, seu rosto e seus equipamentos.",
+          "photosPermission": "Para escolher fotos da peça, do seu trabalho e do seu documento.",
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-notifications",
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true,

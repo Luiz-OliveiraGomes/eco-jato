@@ -45,6 +45,12 @@ describe('envio da fila', () => {
     expect(registrar).toHaveBeenCalledTimes(2);
   });
 
+  test.each(['SEM_SESSAO', 'SEM_SERVIDOR'] as const)('com %s, nada se perde: a fila espera', async (codigo) => {
+    const r = await esvaziarFila([acao('1'), acao('2')], jest.fn().mockRejectedValue(new ErroApp(codigo)));
+    expect(r.restantes.map((a) => a.id)).toEqual(['1', '2']);
+    expect(r.recusadas).toEqual([]);
+  });
+
   test('ação recusada pela regra sai da fila e é mostrada, sem travar as outras', async () => {
     const registrar = jest.fn().mockRejectedValueOnce(new ErroApp('MUDANCA_NAO_PERMITIDA')).mockResolvedValue(undefined);
     const r = await esvaziarFila([acao('1'), acao('2')], registrar);

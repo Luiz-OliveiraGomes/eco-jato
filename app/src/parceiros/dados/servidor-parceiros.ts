@@ -1,3 +1,4 @@
+import type { Candidatura } from '@/parceiros/dominio/candidatura';
 import { criarServidorDemo, VISITANTE, type EstadoRede, type ServidorCliente } from '@/dados/servidor-demo';
 import { dataLocal, diasDaAgenda, diasDisponiveis, janelaLivre, somarDias, type Dia } from '@/dominio/agenda';
 import { aplicarAcao, type AcaoEquipe } from '@/dominio/equipe';
@@ -7,7 +8,7 @@ import { duracaoMinutos } from '@/dominio/estimativa';
 import { diasDeFoto } from '@/dominio/fotos';
 import { proximaEtapa } from '@/dominio/rascunho';
 import { encerrado, mudarSituacao, podeRemarcar } from '@/dominio/situacao';
-import type { Horario, Peca, Pedido, Rascunho } from '@/dominio/tipos';
+import type { Horario, Peca, Pedido, Rascunho, Valor } from '@/dominio/tipos';
 import { acertar, avisarCobranca, comFinanceiro, liberarIda, pagamentoDoCliente, type AvisoDoProvedor } from '@/financeiro/cobranca';
 import { pedirResgate, responderResgate } from '@/financeiro/resgate';
 import { carteiraDe, contaEcoJato } from '@/financeiro/saldos';
@@ -26,6 +27,12 @@ type Dependencias = {
   inicial(): Mundo; cliente?: () => string; preparar?: (b: Mundo) => Promise<Mundo>;
   /** Financeiro de um banco que ainda não tinha um. */
   financeiro?: () => Financeiro;
+  /** Como o pedido novo recebe preço. Sem isto, a tabela pura. */
+  valor?: (pecas: Peca[]) => Valor;
+  /** O cliente escolhe a pessoa mesmo sem preço fechado: ela responde, a gestão manda o valor e o aceite do cliente confirma tudo. */
+  parceiroAntesDoPreco?: boolean;
+  /** Pedido que não vai para a rede: quem atende é a equipe própria. */
+  daEquipe?: (o: { bairro: string; cidade: string }, pecas: Peca[]) => boolean;
 };
 export type Onde = { bairro: string; cidade: string; pecas: Peca[] };
 /** O que o cliente acompanha: nada sobre a conta do parceiro. */
@@ -48,6 +55,7 @@ const ajusteDe: Record<Exclude<DecisaoOcorrencia, 'sem_mudanca'>, [parte: number
  * de acesso daqui mostram a regra, mas só um servidor de verdade consegue garanti-la.
  */
 export function criarMundoParceiros(dep: Dependencias) {
+  const precificar = dep.valor ?? valorDe;
   const base = criarServidorDemo({
     ...dep,
     preparar: async (b) => {
@@ -70,9 +78,10 @@ export function criarMundoParceiros(dep: Dependencias) {
   const publico = (b: Mundo, q: Parceiro, onde: { x: number; y: number }, pecas: Peca[], agora: Date): Profissional => {
     const { disponibilidade: _d, motivo: _m, indicadores: _i, situacao: _s, pausado: _p, ...visivel } = q;
     const dias = diasDoParceiro(q, reservas(b, q.id), pecas.length ? duracaoMinutos(pecas) : 60, agora);
+    const valor = precificar(pecas);
     return {
       ...visivel, dias, km: distanciaKm(q, onde), atendeArea: cobre(q, onde), atendePecas: fazTudo(q, pecas),
-      centavos: orcar(pecas).completo ? orcar(pecas).conhecido : null, proxima: dias.find((d) => d.janelas.length)?.janelas[0] ?? null,
+      centavos: valor.tipo === 'definido' ? valor.centavos : null, proxima: dias.find((d) => d.janelas.length)?.janelas[0] ?? null,
     };
   };
   const serve = (b: Mundo, id: string, p: Pick<Pedido, 'endereco' | 'pecas'>) => {
@@ -85,8 +94,8 @@ export function criarMundoParceiros(dep: Dependencias) {
     const a = b.rede.atribuicoes[p.id];
     const q = e.modo === 'escolhido' ? serve(b, e.parceiroId, p) : null;
     if (q && !estaLivre(b, q, p.horario, p.duracaoMin, c.agora, p.id)) throw new ErroApp('HORARIO_OCUPADO');
-    const comValor: Pedido = { ...p, valor: p.valor.tipo === 'definido' ? p.valor : valorDe(p.pecas) };
-    if (comValor.valor.tipo !== 'definido') throw new ErroApp('VALOR_PENDENTE');
+    const comValor: Pedido = { ...p, valor: p.valor.tipo === 'definido' ? p.valor : precificar(p.pecas) };
+    if (comValor.valor.tipo !== 'definido' && !dep.parceiroAntesDoPreco) throw new ErroApp('VALOR_PENDENTE');
     if (!q && !candidatos(b, comValor, c).length) throw new ErroApp(a?.convites.length ? 'PARCEIRO_INDISPONIVEL' : 'HORARIO_OCUPADO');
     b.rede.atribuicoes[p.id] = a ?? { pedidoId: p.id, modo: e.modo, vez: 'parceiro', convites: [], parceiroId: null, condicoes: null, linha: [], avaliacao: null, pago: false };
     b.rede.atribuicoes[p.id].modo = e.modo;
@@ -97,11 +106,15 @@ export function criarMundoParceiros(dep: Dependencias) {
   };
 
   /** Sem o preço fechado não há o que combinar com um parceiro: o pedido vai primeiro para a gestão. */
-  const quemAtende = (b: Mundo, onde: { x: number; y: number }, pecas: Peca[]) => (pecas.length > 0 && !orcar(pecas).completo ? [] : b.rede.parceiros).filter((q) => recebeConvites(q) && cobre(q, onde) && fazTudo(q, pecas));
+  const quemAtende = (b: Mundo, o: { bairro: string; cidade: string }, pecas: Peca[]) => {
+    if (dep.daEquipe?.(o, pecas) || (!dep.parceiroAntesDoPreco && pecas.length > 0 && !orcar(pecas).completo)) return [];
+    const onde = acharBairro(o.bairro, o.cidade) ?? bairroPadrao;
+    return b.rede.parceiros.filter((q) => recebeConvites(q) && cobre(q, onde) && fazTudo(q, pecas));
+  };
 
   const procura = {
     /** Sem ninguém da rede para o bairro e as peças, quem atende é a equipe própria. */
-    temQuemAtenda: (o: Onde) => operar((b) => quemAtende(b, acharBairro(o.bairro, o.cidade) ?? bairroPadrao, o.pecas).length > 0),
+    temQuemAtenda: (o: Onde) => operar((b) => quemAtende(b, o, o.pecas).length > 0),
     profissionais: (o: Onde) =>
       operar((b, c) => {
         const onde = acharBairro(o.bairro, o.cidade) ?? bairroPadrao;
@@ -118,8 +131,7 @@ export function criarMundoParceiros(dep: Dependencias) {
     /** Horários em que pelo menos uma pessoa da região atende. Sem ninguém, os da equipe própria. */
     diasDaEco: (o: Onde) =>
       operar((b, c): Dia[] => {
-        const onde = acharBairro(o.bairro, o.cidade) ?? bairroPadrao;
-        const todos = quemAtende(b, onde, o.pecas).map((q) => diasDoParceiro(q, reservas(b, q.id), duracaoMinutos(o.pecas), c.agora));
+        const todos = quemAtende(b, o, o.pecas).map((q) => diasDoParceiro(q, reservas(b, q.id), duracaoMinutos(o.pecas), c.agora));
         if (!todos.length) return diasDisponiveis(ocupadas(b), duracaoMinutos(o.pecas), c.agora, diasDaAgenda);
         return Array.from({ length: diasDaAgenda }, (_, i) => {
           const janelas = new Map(todos.flatMap((d) => d[i].janelas).map((j) => [j.inicio, j]));
@@ -131,10 +143,10 @@ export function criarMundoParceiros(dep: Dependencias) {
         const existente = base.interno.jaEnviado(b, r);
         if (existente) return existente;
         if (proximaEtapa(r) !== 'revisao' || !r.horario) throw new ErroApp('PEDIDO_INCOMPLETO');
-        const propria = (e.modo === 'eco' || !orcar(r.pecas).completo) && !quemAtende(b, localDo(r), r.pecas).length;
+        const propria = (e.modo === 'eco' || (!dep.parceiroAntesDoPreco && !orcar(r.pecas).completo)) && !quemAtende(b, r.endereco, r.pecas).length;
         if (propria && !janelaLivre(r.horario, ocupadas(b), duracaoMinutos(r.pecas), c.agora)) throw new ErroApp('HORARIO_OCUPADO');
         const antes = b.proximo;
-        const novo = base.interno.montar(b, { ...r, horario: r.horario }, valorDe(r.pecas));
+        const novo = base.interno.montar(b, { ...r, horario: r.horario }, precificar(r.pecas));
         b.pedidos.push(novo);
         if (propria) return novo;
         try {
@@ -269,6 +281,18 @@ export function criarMundoParceiros(dep: Dependencias) {
         q.situacao = 'em_analise';
         q.motivo = null;
         return q;
+      }),
+    /** O que os donos decidiram no servidor vale mais que a cópia deste aparelho. Nulo: lá ainda não chegou nada. */
+    acertarCadastro: (id: string, c: Candidatura | null) =>
+      operar((b) => {
+        const q = acharParceiro(b, id);
+        if (!c) return Object.assign(q, { situacao: 'rascunho', motivo: null });
+        if (q.situacao === 'suspenso' && c.situacao === 'aprovado') return q;
+        const mudou = q.situacao !== c.situacao;
+        Object.assign(q, { situacao: c.situacao, motivo: c.motivo });
+        if (!mudou) return q;
+        const { nome, sobre, bairro, cidade, alcanceKm, especialidades, equipamentos, dias, inicio, fim } = c.dados, local = acharBairro(bairro, cidade);
+        return Object.assign(q, { nome, sobre, bairro, alcanceKm, especialidades, equipamentos, disponibilidade: { ...q.disponibilidade, dias, inicio, fim } }, local && { x: local.x, y: local.y });
       }),
     pausar: (id: string, pausado: boolean) => operar((b) => Object.assign(acharParceiro(b, id), { pausado })),
     convites: (id: string) => operar((b) => convitesDe(b, id)),
@@ -414,6 +438,14 @@ export function criarMundoParceiros(dep: Dependencias) {
   const cliente: ServidorCliente = {
     ...base.cliente,
     cancelar: (id) => cancelar(id, 'cliente'),
+    aceitarOrcamento: (id) =>
+      operar((b, c) => {
+        const a = b.rede.atribuicoes[id];
+        if (a && a.vez !== 'gestao_confirmar') throw new ErroApp('MUDANCA_NAO_PERMITIDA');
+        const p = trocar(b, mudarSituacao(achar(b, id, true), 'confirmado', 'cliente', em()));
+        if (a) { a.vez = 'confirmado'; anotar(a, c, 'cliente', 'Cliente aceitou o valor'); }
+        return p;
+      }),
     dias: async (duracao, remarcando) => {
       const doParceiro = remarcando && (await operar((b, c) => {
         const a = b.rede.atribuicoes[remarcando];

@@ -20,9 +20,9 @@ export const nomeDoPagamento: Record<PagamentoDoCliente['estado'], { titulo: str
   cancelado: { titulo: 'Nada a pagar', apoio: 'A visita não aconteceu.' },
 };
 export const nomeDoResgate: Record<EstadoResgate, { titulo: string; apoio: string }> = {
-  processando: { titulo: 'Processando', apoio: 'O valor está reservado até o banco responder.' },
+  processando: { titulo: 'Pedido recebido', apoio: 'A Eco Jato faz o Pix e marca aqui. O valor já está reservado.' },
   verificar: { titulo: 'Conferindo com o banco', apoio: 'Ainda não há resposta. O valor continua reservado; não peça de novo.' },
-  enviado: { titulo: 'Pix enviado', apoio: 'O banco confirmou.' },
+  enviado: { titulo: 'Pix enviado', apoio: 'Confira na sua conta do banco.' },
   falhou: { titulo: 'O Pix não saiu', apoio: 'O valor voltou para o seu saldo.' },
 };
 export const textoDoImpedimento = (i: Impedimento, limites: { minimo: string; maximo: string }) =>

@@ -18,6 +18,8 @@ export type Ganho = {
 };
 export const repasseDaVisita = custos.visitaPerdida;
 
+/** Peça fora da tabela: a empresa ainda vai definir o preço. */
+export const semValor = (c: Pick<Condicoes, 'bruto'>) => c.bruto === 0;
 /** Se a peça ou o valor mudou no local, a conta do parceiro muda junto. */
 export function condicoesAtuais(p: Pedido, a: Pick<Atribuicao, 'condicoes'>): Condicoes | null {
   const c = a.condicoes;
@@ -35,7 +37,7 @@ export function ganhosDe(parceiroId: string, pedidos: Pedido[], rede: Pick<Rede,
   const lista = pedidos.flatMap((p): Ganho[] => {
     const a = rede.atribuicoes[p.id];
     const c = a && condicoesAtuais(p, a);
-    if (!c || a.parceiroId !== parceiroId || p.situacao === 'cancelado' || p.situacao === 'enviado') return [];
+    if (!c || a.parceiroId !== parceiroId || p.situacao === 'cancelado' || p.situacao === 'enviado' || semValor(c)) return [];
     const aberta = rede.ocorrencias.some((o) => o.pedidoId === p.id && !o.decisao && o.tipo !== 'duvida');
     const cobranca = f.cobrancas[p.id];
     const comum = { id: p.id, pedidoId: p.id, numero: p.numero, data: p.horario.data, bairro: p.endereco.bairro, minutos: c.servicoMin + c.estradaMin, feito: p.situacao === 'concluido', tarifa: cobranca?.tarifa ?? 0, ...(cobranca?.recebidaEm && { previstaPara: cobranca.previstaPara }) };

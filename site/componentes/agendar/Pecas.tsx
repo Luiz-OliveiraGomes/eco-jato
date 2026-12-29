@@ -2,9 +2,10 @@
 import { useState } from 'react';
 import { catalogo, faltaEscolher, gruposDe, limparMedida, naoAtendemos, sinais, tiposDePeca } from '@/dominio/catalogo';
 import { faltaFoto, guardarPeca, mudarQuantidade, removerPeca } from '@/dominio/rascunho';
+import type { Grupo } from '@/dominio/catalogo';
 import type { Peca } from '@/dominio/tipos';
 import { apagarFotos, guardarFoto } from '~/estado/fotos';
-import { juntarPeca } from '~/estado/pedido';
+import { comecarPeca } from '~/estado/pedido';
 import { useRascunho } from '~/estado/rascunho';
 import { novoId } from '~/estado/servidor';
 import { Aviso, Campo, Escolha } from '../Campos';
@@ -13,10 +14,24 @@ import { ImagemDaPeca, Miniatura } from '../Pecas';
 
 const LIMITE = 3;
 
-export function Pecas({ tentou }: { tentou: boolean }) {
+/** Uma pergunta por vez: as já respondidas e a próxima. Medidas seguidas aparecem juntas. */
+function perguntasDe(p: Peca): Grupo[][] {
+  const falta = faltaEscolher(p), blocos: Grupo[][] = [];
+  for (const g of gruposDe(p)) {
+    const ultimo = blocos.at(-1);
+    if (g.metros && ultimo?.[0].metros) ultimo.push(g);
+    else if (ultimo?.some((x) => falta.includes(x.chave))) break;
+    else blocos.push([g]);
+  }
+  return blocos;
+}
+
+export function Pecas({ tentou, seguirSem }: { tentou: boolean; seguirSem: (id: string) => void }) {
   const pecas = useRascunho((s) => s.rascunho.pecas);
+  const [terminar, setTerminar] = useState<string | null>(null);
   const juntar = (t: (typeof tiposDePeca)[number]) => {
-    const id = juntarPeca(t);
+    const { id, termineAntes } = comecarPeca(t);
+    setTerminar(termineAntes ? id : null);
     requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
   };
   return (
@@ -24,18 +39,17 @@ export function Pecas({ tentou }: { tentou: boolean }) {
       <div className="tipos">
         {tiposDePeca.map((t) => <button key={t} type="button" onClick={() => juntar(t)} aria-label={`Juntar ${catalogo[t].nome}`}><ImagemDaPeca tipo={t} /><span>{catalogo[t].nome}</span></button>)}
       </div>
-      {pecas.map((p) => <Cartao key={p.id} peca={p} tentou={tentou} />)}
+      {pecas.map((p) => <Cartao key={p.id} peca={p} tentou={tentou} terminar={terminar === p.id} seguirSem={pecas.length > 1 ? () => seguirSem(p.id) : undefined} />)}
     </>
   );
 }
 
-function Cartao({ peca: p, tentou }: { peca: Peca; tentou: boolean }) {
+function Cartao({ peca: p, tentou, terminar, seguirSem }: { peca: Peca; tentou: boolean; terminar: boolean; seguirSem?: () => void }) {
   const alterar = useRascunho((s) => s.alterar);
   const [erro, setErro] = useState('');
   const mudar = (v: Partial<Peca>) => alterar((r) => guardarPeca(r, { ...r.pecas.find((x) => x.id === p.id)!, ...v }));
   const falta = faltaEscolher(p);
   const nome = catalogo[p.tipo].nome;
-  const medidas = gruposDe(p).filter((g) => g.metros);
   const buscar = async (arquivos: FileList | null) => {
     setErro('');
     try {
@@ -56,13 +70,19 @@ function Cartao({ peca: p, tentou }: { peca: Peca; tentou: boolean }) {
           <button type="button" className="redondo claro" onClick={tirar} aria-label={`Tirar ${nome}`}><Icone nome="lixo" /></button>
         </div>
       </header>
-      {gruposDe(p).filter((g) => !g.metros).map((g) => <Escolha key={g.chave} titulo={g.nome} itens={g.opcoes} marcados={p.opcoes[g.chave] ? [p.opcoes[g.chave]] : []} aoMudar={(v) => mudar({ opcoes: { ...p.opcoes, [g.chave]: v } })} />)}
-      {medidas.length > 0 && <div className="medidas">{medidas.map((g) => <Campo key={g.chave} rotulo={g.nome} inputMode="decimal" placeholder="2,20" value={p.opcoes[g.chave] ?? ''} aoMudar={(t) => mudar({ opcoes: { ...p.opcoes, [g.chave]: limparMedida(t) } })} />)}</div>}
+      {perguntasDe(p).map(([g, ...mais]) => g.metros
+        ? <div key={g.chave} className="medidas">{[g, ...mais].map((m) => <Campo key={m.chave} rotulo={m.nome} inputMode="decimal" placeholder="2,20" value={p.opcoes[m.chave] ?? ''} aoMudar={(t) => mudar({ opcoes: { ...p.opcoes, [m.chave]: limparMedida(t) } })} />)}</div>
+        : <Escolha key={g.chave} titulo={g.nome} itens={g.opcoes} marcados={p.opcoes[g.chave] ? [p.opcoes[g.chave]] : []} aoMudar={(v) => mudar({ opcoes: { ...p.opcoes, [g.chave]: v } })} />)}
       {naoAtendemos(p) && <Aviso tom="atencao" acao={{ titulo: 'Tirar do pedido', fazer: tirar }}>A gente não limpa tapete peludo.</Aviso>}
       {p.tipo === 'outro' && <Campo rotulo="Qual peça é?" value={p.descricao} aoMudar={(descricao) => mudar({ descricao })} maxLength={80} />}
-      {tentou && falta.length > 0 && <p className="erro" role="alert">{p.tipo === 'outro' ? 'Escreva qual é a peça' : `Falta escolher: ${gruposDe(p).filter((g) => falta.includes(g.chave)).map((g) => g.nome.toLowerCase()).join(', ')}`}</p>}
-      <Escolha titulo="Tem algo assim?" itens={sinais} marcados={p.sinais} aoMudar={(v) => mudar({ sinais: p.sinais.includes(v) ? p.sinais.filter((x) => x !== v) : [...p.sinais, v] })} />
-      {p.sinais.length > 0 && (
+      {(tentou || terminar) && falta.length > 0 && (
+        <div className="falta-na-peca">
+          <p className="erro" role="alert">{p.tipo === 'outro' ? 'Escreva qual é a peça' : terminar && !tentou ? 'Termine esta peça antes de juntar outra' : 'Falta responder esta pergunta'}</p>
+          {seguirSem && <button type="button" className="texto-botao" onClick={() => { apagarFotos(p.fotos.map((f) => f.uri)); seguirSem(); }}>Tirar {nome.toLowerCase()} e continuar</button>}
+        </div>
+      )}
+      {!falta.length && !naoAtendemos(p) && <Escolha titulo="O móvel tem algum destes problemas? Se não tiver, é só continuar." itens={sinais} marcados={p.sinais} aoMudar={(v) => mudar({ sinais: p.sinais.includes(v) ? p.sinais.filter((x) => x !== v) : [...p.sinais, v] })} />}
+      {!falta.length && p.sinais.length > 0 && (
         <div className="fotos">
           <h3>Mostre de perto</h3>
           <div className="fotos-linha">

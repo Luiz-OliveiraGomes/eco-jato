@@ -40,11 +40,16 @@ const folga = 30;
 export const comEstrada = (o: Ocupacao): Ocupacao => ({ ...o, inicio: o.inicio - folga, fim: o.fim + folga });
 
 const encerrados = ['cancelado', 'nao_realizado', 'concluido'];
-/** Convite não reserva horário; só o aceite reserva. */
+/** No aplicativo, convite não reserva horário: só o aceite reserva. O servidor do site liga esta regra, porque lá a resposta demora mais. */
+export const regrasReserva = { conviteSegura: false };
 export const reservasDe = (parceiroId: string, pedidos: Pedido[], atribuicoes: Record<string, Atribuicao>, menos?: string): Ocupacao[] =>
-  pedidos
-    .filter((p) => p.id !== menos && atribuicoes[p.id]?.parceiroId === parceiroId && !encerrados.includes(p.situacao))
-    .map((p) => comEstrada(ocupacaoDe(p.horario, p.duracaoMin)));
+  pedidos.flatMap((p) => {
+    const a = atribuicoes[p.id];
+    if (!a || p.id === menos || encerrados.includes(p.situacao)) return [];
+    const horarios = a.parceiroId === parceiroId ? [p.horario] : [];
+    if (regrasReserva.conviteSegura) horarios.push(...a.convites.filter((c) => c.estado === 'aberto' && c.parceiroId === parceiroId).map((c) => c.horario));
+    return horarios.map((h) => comEstrada(ocupacaoDe(h, p.duracaoMin)));
+  });
 
 const diaDaSemana = (data: string) => {
   const [a, m, d] = data.split('-').map(Number);
@@ -73,9 +78,13 @@ export function naoServePor(p: Pick<Parceiro, 'especialidades' | 'x' | 'y' | 'al
 export const notaDe = (p: Pick<Parceiro, 'resumo'>) => (p.resumo.total ? p.resumo.soma / p.resumo.total : null);
 export const textoDaNota = (n: number | null) => (n === null ? 'Novo' : n.toFixed(1).replace('.', ','));
 
+/** Cadastro feito por uma conta: quem decide são os donos, no painel do site. Os de exemplo são só deste aparelho. */
+export const doServidor = (p: Pick<Parceiro, 'id'>) => p.id.startsWith('novo-');
+
 /** O que falta para mandar o cadastro à gestão. */
-export type EtapaCadastro = 'perfil' | 'especialidades' | 'area' | 'agenda' | 'revisao';
-export function proximaDoCadastro(p: Pick<Parceiro, 'nome' | 'especialidades' | 'bairro' | 'disponibilidade'>): EtapaCadastro {
+export type EtapaDaFicha = 'perfil' | 'especialidades' | 'area' | 'agenda' | 'revisao';
+export type EtapaCadastro = EtapaDaFicha | 'dados' | 'documento' | 'equipamentos' | 'trabalhos';
+export function proximaDoCadastro(p: Pick<Parceiro, 'nome' | 'especialidades' | 'bairro' | 'disponibilidade'>): EtapaDaFicha {
   if (p.nome.trim().length < 3) return 'perfil';
   if (!p.especialidades.length) return 'especialidades';
   if (!p.bairro) return 'area';

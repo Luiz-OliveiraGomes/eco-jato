@@ -7,6 +7,7 @@ import { useValor } from '@/estado/dinheiro';
 import { porQueEspera } from '@/financeiro/saldos';
 import { somar, type EstadoGanho, type Ganho } from '@/parceiros/dominio/ganhos';
 import { nomeDoGanho } from '@/parceiros/dominio/nomes';
+import { doServidor } from '@/parceiros/dominio/regras';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
 import { Folha } from '@/parceiros/ui/Folha';
 import { Segmentos } from '@/parceiros/ui/Segmentos';
@@ -44,6 +45,7 @@ export default function Ganhos() {
   const lista = g.filter((x) => filtro === 'todos' || (filtro === 'feito') === x.feito);
   const emResgate = dados?.carteira.resgates.find((r) => r.estado === 'processando' || r.estado === 'verificar');
   const presos = motivosDe(g);
+  const conta = dados?.carteira.conta, daRede = !!dados && doServidor(dados.eu);
   const impede = antigo ? 'Sem conexão para conferir o saldo' : !dados?.carteira.conta?.verificada ? 'Falta uma conta verificada para receber' : !s || s.disponivel <= 0 ? 'Nada disponível ainda' : undefined;
   return (
     <Tela
@@ -63,7 +65,9 @@ export default function Ganhos() {
       {s && (
         <>
           <View style={{ gap: espaco.p }}>
-            <Botao testID="resgatar" titulo="Resgatar" icone="bank-transfer-out" desligado={!!impede} porque={impede} onPress={() => abrir('/parceiro/resgate')} />
+            {daRede && !conta
+              ? <Botao testID="cadastrar-pix" titulo="Cadastrar chave Pix" icone="bank-outline" desligado={antigo} porque="Sem conexão" onPress={() => abrir('/parceiro/receber')} />
+              : <Botao testID="resgatar" titulo="Resgatar" icone="bank-transfer-out" desligado={!!impede} porque={impede} onPress={() => abrir('/parceiro/resgate')} />}
             <Botao testID="extrato" tipo="contorno" titulo="Ver extrato" onPress={() => abrir('/parceiro/extrato')} />
           </View>
           <Cartao>
@@ -71,7 +75,8 @@ export default function Ganhos() {
             <Divisor />
             <LinhaDeValor nome="Previsto" valor={valor(s.previsto)} apoio="Visitas marcadas ou ainda não pagas" />
             {s.emAnalise > 0 && <><Divisor /><LinhaDeValor nome="Em análise" valor={valor(s.emAnalise)} cor="atencao" /></>}
-            {emResgate && <><Divisor /><Linha testID="em-resgate" titulo="Resgate em processamento" apoio={valor(s.emResgate)} onPress={() => abrir(`/parceiro/resgate/${emResgate.id}`)} /></>}
+            {emResgate && <><Divisor /><Linha testID="em-resgate" titulo="Resgate pedido" apoio={valor(s.emResgate)} onPress={() => abrir(`/parceiro/resgate/${emResgate.id}`)} /></>}
+            {daRede && conta && <><Divisor /><Linha testID="trocar-pix" titulo="Pix para receber" apoio={`${conta.instituicao}, ${conta.chave}`} onPress={() => abrir('/parceiro/receber')} /></>}
             {presos.length > 0 && <><Divisor /><Linha testID="por-que" titulo="Por que ainda não posso sacar?" onPress={() => setPorque(true)} /></>}
           </Cartao>
         </>

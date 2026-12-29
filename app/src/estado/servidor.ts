@@ -1,20 +1,24 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
 import { File } from 'expo-file-system';
+import { Platform } from 'react-native';
 import { juntarBancos, tudoEntrou } from '@/dados/migracao';
 import { bancoVazio, type Banco, type EstadoRede } from '@/dados/servidor-demo';
+import { criarServidorDaEmpresa } from '@/dados/servidor-empresa';
+import { configurarEmpresa, empresaDoSite } from '@/dominio/empresa';
 import { financeiroVazio } from '@/financeiro/tipos';
 import type * as Semente from '@/parceiros/dados/semente';
 import { criarMundoParceiros } from '@/parceiros/dados/servidor-parceiros';
 import type { Mundo } from '@/parceiros/dominio/tipos';
-import { aoLer, clienteAtual, useSessao } from './sessao';
+import { aoLer, clienteAtual, useSessao, vinculosAtuais } from './sessao';
+
+// Expediente e cidades de verdade, os mesmos do site.
+configurarEmpresa(empresaDoSite);
 
 export const novoId = () => Crypto.randomUUID();
 
 /** Pessoas, preços e contas de exemplo existem só em desenvolvimento: o pacote final não os leva. */
 const semente: typeof Semente | null = __DEV__ ? require('@/parceiros/dados/semente') : null;
-/** Sem servidor, uma versão distribuída não pode dizer que o pedido chegou à empresa. */
-export const enviaPedido = __DEV__;
 /** Mudada só por fora do app, para experimentar quedas. */
 export const conexao: { estado: EstadoRede } = { estado: 'normal' };
 
@@ -43,14 +47,28 @@ async function atualizar(b: Mundo): Promise<Mundo> {
   }
 }
 
-/** Único ponto de troca: o servidor real entra aqui, com o mesmo contrato. */
-export const servidor = criarMundoParceiros({
+/** Os pedidos de verdade, no servidor do site. A versão distribuída leva o endereço dele em EXPO_PUBLIC_SERVIDOR. */
+const empresa = criarServidorDaEmpresa({
+  base: __DEV__ ? require('@/dev/endereco').servidorLocal : (process.env.EXPO_PUBLIC_SERVIDOR ?? null),
+  lerArquivo,
+  apagar: apagarArquivos,
+  // A fila da equipe fica guardada em nome da pessoa e volta quando ela entrar de novo.
+  semSessao: () => useSessao.setState({ conta: null }),
+  areas: () => { const v = vinculosAtuais(); return v.gestao ? ['pedidos'] : [...(v.equipe ? (['equipe'] as const) : []), ...(v.parceiroId ? (['parceiro'] as const) : [])]; },
+});
+export const abrirFoto = empresa.foto;
+export const candidatura = empresa.candidatura;
+export const redeDaEmpresa = empresa.rede;
+
+/** Os parceiros de exemplo e o financeiro são deste aparelho. Quem foi aprovado pelos donos usa `redeDaEmpresa`. */
+export const doAparelho = criarMundoParceiros({
   ler: () => AsyncStorage.getItem(CHAVE),
   guardar: (v) => AsyncStorage.setItem(CHAVE, v),
   agora: () => new Date(),
   novoId,
   rede: () => conexao.estado,
-  espera: 450,
+  // Sem demora fingida: em segundo plano o Android pausa os cronômetros e ela nunca acabaria.
+  espera: 0,
   cliente: clienteAtual,
   preparar: atualizar,
   inicial: () =>
@@ -59,6 +77,19 @@ export const servidor = criarMundoParceiros({
   financeiro: () => semente?.financeiroDeExemplo() ?? financeiroVazio(),
 });
 
+/** Gestão e equipe usam os pedidos de verdade. */
+export const servidor = { ...doAparelho, gestao: empresa.gestao, equipe: empresa.equipe };
+
+export async function lerArquivo(uri: string): Promise<string> {
+  if (Platform.OS !== 'web') return new File(uri).base64();
+  const b = await (await fetch(uri)).blob();
+  return new Promise((ok, erro) => {
+    const l = new FileReader();
+    l.onload = () => ok(String(l.result).split(',')[1]);
+    l.onerror = () => erro(l.error);
+    l.readAsDataURL(b);
+  });
+}
 export function apagarArquivos(uris: string[]) {
   for (const uri of uris) {
     try {

@@ -1,7 +1,8 @@
+import { empresa } from './empresa';
 import type { Horario, Ocupacao } from './tipos';
 
-/** FICTÍCIO até a empresa definir expediente, janelas e antecedência. */
-const expediente = { inicios: [480, 600, 780, 900], janela: 60, fim: 1080, antecedencia: 120 };
+/** FICTÍCIO até a empresa definir janelas e antecedência. O expediente fica em `empresa`. */
+const expediente = { janela: 60, antecedencia: 120 };
 
 const dois = (n: number) => String(n).padStart(2, '0');
 export const dataLocal = (d: Date) => `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
@@ -21,15 +22,17 @@ export const ocupacaoDe = (h: Horario, duracaoMin: number): Ocupacao => ({
 
 export function janelasDoDia(data: string, ocupadas: Ocupacao[], duracaoMin: number, agora: Date): Horario[] {
   const hoje = dataLocal(agora);
-  if (data < hoje || lerData(data).getDay() === 0) return [];
+  const turno = empresa.turno(lerData(data).getDay());
+  if (data < hoje || !turno) return [];
+  const duracao = turno.diaInteiro ? Math.min(duracaoMin, turno.fim - turno.inicios[0] - expediente.janela) : duracaoMin;
   const minimo = data === hoje ? agora.getHours() * 60 + agora.getMinutes() + expediente.antecedencia : 0;
-  return expediente.inicios
+  return turno.inicios
     .map((inicio) => ({ data, inicio, fim: inicio + expediente.janela }))
     .filter((j) => {
-      const o = ocupacaoDe(j, duracaoMin);
+      const o = ocupacaoDe(j, duracao);
       return (
         j.inicio >= minimo &&
-        o.fim <= expediente.fim &&
+        o.fim <= turno.fim &&
         !ocupadas.some((x) => x.data === data && x.inicio < o.fim && o.inicio < x.fim)
       );
     });

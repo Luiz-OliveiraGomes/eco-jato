@@ -25,7 +25,8 @@ export function Pessoas({ onde, pecas, escolhida, aoEscolher, menos = [] }: { on
     { nome: 'Esta semana', sim: f.quando === 'semana', mudar: { quando: f.quando === 'semana' ? 'qualquer' : 'semana' } },
     { nome: 'De manhã', sim: f.turno === 'manha', mudar: { turno: f.turno === 'manha' ? 'qualquer' : 'manha' } },
     { nome: 'À tarde', sim: f.turno === 'tarde', mudar: { turno: f.turno === 'tarde' ? 'qualquer' : 'tarde' } },
-    { nome: 'Nota 4,5 ou mais', sim: f.notaMin === 4.5, mudar: { notaMin: f.notaMin === 4.5 ? null : 4.5 } },
+    // Enquanto ninguém tem nota, o filtro só esconderia todo mundo.
+    ...(lista.some((p) => p.resumo.total) || f.notaMin ? [{ nome: 'Nota 4,5 ou mais', sim: f.notaMin === 4.5, mudar: { notaMin: f.notaMin === 4.5 ? null : 4.5 } }] : []),
   ];
   return (
     <div className="pessoas">
@@ -44,7 +45,7 @@ export function Pessoas({ onde, pecas, escolhida, aoEscolher, menos = [] }: { on
           {lista.map((p) => (
             <li key={p.id}>
               <button id={`pessoa-${p.id}`} type="button" onClick={() => setVer(p)} data-sim={p.id === escolhida || undefined}>
-                <Monograma nome={p.nome} cor={p.cor} />
+                <Monograma nome={p.nome} cor={p.cor} foto={p.foto} />
                 <span><b>{p.nome}</b><span><Nota p={p} /><span className="km">{textoKm(p.km)}</span></span></span>
                 <span className="direita">{p.proxima && <span>{nomeDoDia(p.proxima.data, new Date()).split(',')[0]}, {horaCurta(p.proxima.inicio)}</span>}</span>
               </button>

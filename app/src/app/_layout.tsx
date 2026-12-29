@@ -11,6 +11,7 @@ import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'react-native-reanimated';
 import { apagarArquivos, servidor } from '@/estado/servidor';
 import '@/parceiros/estado/mundo';
+import { useAvisosDoCelular } from '@/parceiros/estado/avisos';
 import { Abertura } from '@/recursos/Abertura';
 import { useCores } from '@/ui';
 
@@ -22,6 +23,7 @@ export default function Raiz() {
   const [prontas, falha] = useFonts({ BricolageGrotesque_600SemiBold, BricolageGrotesque_700Bold, Figtree_400Regular, Figtree_600SemiBold });
   const pronto = prontas || !!falha;
   const [abrindo, setAbrindo] = useState(true);
+  useAvisosDoCelular();
 
   useEffect(() => {
     if (pronto) void SplashScreen.hideAsync();

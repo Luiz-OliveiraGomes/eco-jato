@@ -1,8 +1,9 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { diasDaAgenda, diasDisponiveis, horaCurta, nomeDoDia, type Dia } from '@/dominio/agenda';
+import { horaCurta, nomeDoDia, type Dia } from '@/dominio/agenda';
 import type { Horario } from '@/dominio/tipos';
+import { diasDeAtendimento } from '~/estado/pedido';
 import { useRascunho } from '~/estado/rascunho';
 import { Fita, Setas, useFita } from '../Fita';
 
@@ -13,7 +14,7 @@ export function Datas() {
   const [qual, setQual] = useState<string>();
   const [hora, setHora] = useState<Horario | null>(null);
   useEffect(() => {
-    const d = diasDisponiveis([], 60, new Date(), diasDaAgenda);
+    const d = diasDeAtendimento();
     setDias(d);
     setQual((d.find((x) => x.janelas.length) ?? d[0]).data);
   }, []);
@@ -36,7 +37,7 @@ export function Datas() {
             <button key={j.inicio} aria-pressed={hora?.inicio === j.inicio} onClick={() => setHora(j)}>{horaCurta(j.inicio)}</button>
           ))}
         </div>
-        <button className="botao" onClick={seguir}>Agendar visita</button>
+        <button className="botao orcar" onClick={seguir}>Solicitar orçamento</button>
       </div>
     </section>
   );

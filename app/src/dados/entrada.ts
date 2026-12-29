@@ -2,7 +2,8 @@ import { soNumeros } from '@/dominio/area';
 import type { Rede } from './redes';
 
 export type Vinculos = { gestao: boolean; equipe: boolean; parceiroId: string | null };
-export type PedidoDeCodigo = { id: string; celular: string; reenviarEm: string; venceEm: string };
+/** `canal`: por onde o código foi. */
+export type PedidoDeCodigo = { id: string; celular: string; reenviarEm: string; venceEm: string; canal?: 'whatsapp' | 'sms' };
 /** `nome` nulo: o celular foi confirmado, mas a conta ainda não existe. */
 export type ContaConfirmada = { id: string; celular: string; nome: string | null; vinculos: Vinculos };
 

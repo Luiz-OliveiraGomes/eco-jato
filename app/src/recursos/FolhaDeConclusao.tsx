@@ -11,6 +11,7 @@ import type { LojaDeVisitas } from '@/estado/equipe';
 import { servidor } from '@/estado/servidor';
 import { aoLer, parceiroAtual, useSessao, vinculosAtuais } from '@/estado/sessao';
 import { folhaDaConclusao, type FolhaDaConclusao, type Papel } from '@/financeiro/conclusao';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { Folha } from '@/parceiros/ui/Folha';
 import { Botao, Icone, Texto, espaco, useCores } from '@/ui';
 import { OlhoDosValores } from './OlhoDosValores';
@@ -23,7 +24,7 @@ async function montar(c: Conclusao, loja: LojaDeVisitas): Promise<Pronta | null>
   const { pedidoId, papel, situacao } = c;
   const comum = { papel, situacao, semRede: false };
   if (papel === 'parceiro') {
-    const { pedido, ganho } = await servidor.parceiro.conclusao(parceiroAtual(), pedidoId);
+    const { pedido, ganho } = await trabalho.conclusao(parceiroAtual(), pedidoId);
     return pedido.situacao === situacao ? { de: c, pedido: linhaDo(pedido), folha: folhaDaConclusao({ ...comum, ganho }) } : null;
   }
   const daGestao = vinculosAtuais().gestao ? (await servidor.gestao.pedidos()).find((p) => p.id === pedidoId) : undefined;

@@ -2,11 +2,12 @@
   "name": "eco-jato-site",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3100",
+    "dev": "node dev/ligar.mjs",
     "build": "next build",
     "servidor": "npx -y wrangler pages dev public --port 8788 --ip 0.0.0.0 --d1 BANCO=local --compatibility-date 2026-12-01",
+    "exemplos": "node dev/exemplos.mjs",
     "tipos": "tsc --noEmit",
-    "test": "node --test servidor/*.test.ts"
+    "test": "node --import ./servidor/apelidos.mjs --test servidor/*.test.ts"
   },
   "dependencies": {
     "next": "^16.5.3",

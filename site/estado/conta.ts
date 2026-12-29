@@ -1,14 +1,14 @@
 import { create } from 'zustand';
-import type { ContaConfirmada, PedidoDeCodigo, ProvedorDeEntrada } from '@/dados/entrada';
+import { lerCelular, type ContaConfirmada, type PedidoDeCodigo, type ProvedorDeEntrada } from '@/dados/entrada';
 import { criarEntradaDoServidor } from '@/dados/entrada-servidor';
 import { redes, type Rede } from '@/dados/redes';
 import { ErroApp } from '@/dominio/erro';
 import { useRascunho } from './rascunho';
-import { servidor } from './servidor';
+import { enderecoDoServidor } from './remoto';
 import { useSessao } from './sessao';
 
-/** Quem manda e confere o código. No site publicado é o servidor em `functions/api/entrada`. */
-const provedor: ProvedorDeEntrada = process.env.NODE_ENV === 'development' ? require('~/dev/entrada').entradaLocal : criarEntradaDoServidor('');
+/** Quem manda e confere o código é o servidor, em `functions/api/entrada`. */
+const provedor: ProvedorDeEntrada = criarEntradaDoServidor(enderecoDoServidor);
 
 type Entrada = { celular: string; pedido: PedidoDeCodigo | null; confirmada: ContaConfirmada | null };
 const vazia: Entrada = { celular: '', pedido: null, confirmada: null };
@@ -46,10 +46,10 @@ export async function voltarDaRede() {
 }
 /** O pedido montado continua como estava. Entrar nunca envia pedido. */
 async function entrar(c: ContaConfirmada & { nome: string }): Promise<true> {
-  await servidor.conta.juntarVisitante(c.id, c.celular);
   useSessao.setState({ conta: c });
   useRascunho.getState().alterar((r) => ({ ...r, contato: { nome: r.contato.nome || c.nome, celular: r.contato.celular || c.celular } }));
-  useEntrada.setState(vazia);
+  // Veio por uma rede, sem celular: a tela já traz o número que a pessoa escreveu no pedido.
+  useEntrada.setState({ ...vazia, celular: c.celular ? '' : lerCelular(useRascunho.getState().rascunho.contato.celular) });
   return true;
 }
 /** Tira deste navegador o que é da pessoa. */

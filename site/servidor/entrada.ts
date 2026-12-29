@@ -1,10 +1,11 @@
 import { desafioDe, type Ida, type Pessoa, type Rede } from './social.ts';
 
 /** O pedaço do D1 da Cloudflare que a entrada usa. */
-export type Banco = { prepare(sql: string): { bind(...v: unknown[]): { first<T>(): Promise<T | null>; run(): Promise<unknown> } } };
-/** Quem manda a mensagem e sabe o código certo. */
-export type EnvioDeCodigo = { enviar(celular: string): Promise<void>; conferir(celular: string, codigo: string): Promise<'certo' | 'errado' | 'vencido'> };
-type Dep = { banco: Banco; segredo: string; agora(): number; sms: EnvioDeCodigo };
+export type Comando = { first<T>(): Promise<T | null>; run(): Promise<unknown> };
+export type Banco = { prepare(sql: string): { bind(...v: unknown[]): Comando } };
+/** Quem manda a mensagem e sabe o código certo. `id`: o pedido de código. */
+export type EnvioDeCodigo = { enviar(celular: string, id: string): Promise<void>; conferir(celular: string, codigo: string, id: string): Promise<'certo' | 'errado' | 'vencido'> };
+type Dep = { banco: Banco; segredo: string; agora(): number; sms: EnvioDeCodigo; /** Celulares de dono e equipe, que nunca se juntam a uma conta de rede. */ reservado?(celular: string): boolean };
 
 export type MotivoDaRecusa = 'CELULAR_INVALIDO' | 'NOME_INVALIDO' | 'CODIGO_ERRADO' | 'CODIGO_VENCIDO' | 'MUITAS_TENTATIVAS' | 'ENVIO_FALHOU' | 'ENTRADA_INDISPONIVEL' | 'REDE_RECUSOU';
 export class Recusa extends Error {
@@ -21,7 +22,7 @@ type Linha = { id: string; celular: string | null; nome: string | null; gestao: 
 const publica = (l: Linha) => ({ id: l.id, celular: l.celular ?? '', nome: l.nome, vinculos: { gestao: !!l.gestao, equipe: !!l.equipe, parceiroId: l.parceiro } });
 
 /** Limita os pedidos de código, guarda a conta e abre a sessão, que no banco só existe como resumo. */
-export function criarEntrada({ banco, segredo, agora, sms }: Dep) {
+export function criarEntrada({ banco, segredo, agora, sms, reservado = () => false }: Dep) {
   const um = <T,>(sql: string, ...v: unknown[]) => banco.prepare(sql).bind(...v).first<T>();
   const fazer = (sql: string, ...v: unknown[]) => banco.prepare(sql).bind(...v).run();
   const chave = crypto.subtle.importKey('raw', new TextEncoder().encode(segredo), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
@@ -37,6 +38,27 @@ export function criarEntrada({ banco, segredo, agora, sms }: Dep) {
     const sessao = hex(aleatorio(32));
     await fazer('INSERT INTO sessoes (resumo, conta, vence) VALUES (?, ?, ?)', await resumir(`sessao:${sessao}`), conta, agora() + regras.sessao);
     return sessao;
+  };
+  /**
+   * Quem entrou por uma rede e agora confirmou o celular. Devolve a conta que fica: a mesma, com o número gravado, ou a que já era desse número.
+   * Dono, equipe e parceiro nunca se juntam: um código enganado não pode abrir a área deles para uma conta de fora.
+   */
+  const juntarCelular = async (sessao: string, celular: string): Promise<string | null> => {
+    const g = sessao ? await daSessao(sessao) : null;
+    if (!g || g.celular || reservado(celular) || (await um('SELECT id FROM parceiros WHERE celular = ?', celular))) return null;
+    const dona = await um<Linha>('SELECT * FROM contas WHERE celular = ?', celular);
+    if (!dona) return (await um<{ id: string }>('UPDATE contas SET celular = ? WHERE id = ? AND celular IS NULL AND NOT EXISTS (SELECT 1 FROM contas WHERE celular = ?) RETURNING id', celular, g.id, celular))?.id ?? null;
+    const comArea = (c: Linha) => !!(c.gestao || c.equipe || c.parceiro);
+    if (comArea(g) || comArea(dona) || (await um('SELECT id FROM candidaturas WHERE conta IN (?, ?)', g.id, dona.id))) return null;
+    // Conta que já tem pedido fica como está: o pedido guarda por dentro de quem ele é.
+    if (await um('SELECT id FROM pedidos WHERE conta = ? UNION ALL SELECT id FROM moveis WHERE conta = ? LIMIT 1', g.id, g.id)) return null;
+    // Nesta ordem, uma falha no meio não perde nada: a rede já leva à conta certa.
+    await fazer('UPDATE redes SET conta = ? WHERE conta = ?', dona.id, g.id);
+    await fazer('UPDATE fotos SET conta = ? WHERE conta = ?', dona.id, g.id);
+    if (!dona.nome && g.nome) await fazer('UPDATE contas SET nome = ? WHERE id = ? AND nome IS NULL', g.nome, dona.id);
+    for (const t of ['bilhetes', 'aparelhos', 'sessoes']) await fazer(`DELETE FROM ${t} WHERE conta = ?`, g.id);
+    await fazer('DELETE FROM contas WHERE id = ?', g.id);
+    return dona.id;
   };
   const pedido = (p: { id: string; celular: string; criado: number; vence: number }) => ({
     id: p.id, celular: p.celular, reenviarEm: new Date(p.criado + regras.reenvio).toISOString(), venceEm: new Date(p.vence).toISOString(),
@@ -65,7 +87,7 @@ export function criarEntrada({ banco, segredo, agora, sms }: Dep) {
       if (!gravou) throw new Recusa('MUITAS_TENTATIVAS');
       await fazer('UPDATE codigos SET vence = 0 WHERE celular = ? AND id <> ?', celular, novo.id);
       try {
-        await sms.enviar(celular);
+        await sms.enviar(celular, novo.id);
       } catch (e) {
         await fazer('UPDATE codigos SET vence = 0 WHERE id = ?', novo.id);
         throw e instanceof Recusa ? e : new Recusa('ENVIO_FALHOU');
@@ -73,16 +95,18 @@ export function criarEntrada({ banco, segredo, agora, sms }: Dep) {
       return pedido(novo);
     },
 
-    async confirmar(id: string, codigo: string) {
+    /** `sessao`: de quem já entrou por uma rede e só falta o celular. */
+    async confirmar(id: string, codigo: string, sessao = '') {
       const t = agora();
       // Conta a tentativa antes de conferir: várias ao mesmo tempo não passam do limite.
       const p = await um<{ celular: string }>(
         'UPDATE codigos SET tentativas = tentativas + 1 WHERE id = ? AND usado = 0 AND vence > ? AND tentativas < ? RETURNING celular', id, t, regras.tentativas);
       if (!p) throw new Recusa(await um('SELECT id FROM codigos WHERE id = ? AND usado = 0 AND vence > ?', id, t) ? 'MUITAS_TENTATIVAS' : 'CODIGO_VENCIDO');
-      const resposta = /^\d{6}$/.test(codigo) ? await sms.conferir(p.celular, codigo) : 'errado';
+      const resposta = /^\d{6}$/.test(codigo) ? await sms.conferir(p.celular, codigo, id) : 'errado';
       if (resposta === 'errado') throw new Recusa('CODIGO_ERRADO');
       if (resposta === 'vencido' || !(await um('UPDATE codigos SET usado = 1 WHERE id = ? AND usado = 0 RETURNING id', id))) throw new Recusa('CODIGO_VENCIDO');
-      await fazer('INSERT INTO contas (id, celular, criada) VALUES (?, ?, ?) ON CONFLICT (celular) DO NOTHING', crypto.randomUUID(), p.celular, t);
+      const junta = await juntarCelular(sessao, p.celular);
+      if (!junta) await fazer('INSERT INTO contas (id, celular, criada) VALUES (?, ?, ?) ON CONFLICT (celular) DO NOTHING', crypto.randomUUID(), p.celular, t);
       const conta = (await um<Linha>('SELECT * FROM contas WHERE celular = ?', p.celular))!;
       return { conta: publica(conta), sessao: await abrirSessao(conta.id) };
     },

@@ -40,6 +40,8 @@ export type Resgate = {
   estado: EstadoResgate;
   criadoEm: string;
   mudouEm: string;
+  /** Por que não saiu, nas palavras da empresa. */
+  motivo?: string;
 };
 /** Vêm do servidor. Sem elas, o resgate não abre. */
 export type RegrasDoResgate = { minimo: number; maximo: number | null; tarifa: number; tarifaPorFora: boolean };

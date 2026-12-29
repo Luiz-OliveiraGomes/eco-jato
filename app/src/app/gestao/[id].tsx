@@ -8,25 +8,25 @@ import { mensagemDe } from '@/dominio/erro';
 import { formatarReais, lerReais, textoDoValor } from '@/dominio/estimativa';
 import { valorDe } from '@/dominio/precos';
 import { podeMudar } from '@/dominio/situacao';
-import type { Pedido } from '@/dominio/tipos';
 import { useConsulta } from '@/estado/consulta';
 import { servidor } from '@/estado/servidor';
 import { ContaDoValor, FecharValor, useFecharValor } from '@/recursos/FecharValor';
 import { Miniaturas } from '@/recursos/Miniaturas';
 import { textoComParceiro as textos } from '@/parceiros/dominio/nomes';
 import { nomeDoAssunto } from '@/dominio/assuntos';
-import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, espaco } from '@/ui';
+import { Aviso, Botao, Campo, Cartao, DesenhoPeca, Divisor, Esqueleto, Linha, Tela, Texto, Vazio, espaco } from '@/ui';
 
 export default function PedidoNaGestao() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { dados: p, erro, recarregar } = useConsulta(async () => (await servidor.gestao.pedidos()).find((x) => x.id === id) ?? null, id);
+  const { dados, erro, carregando, recarregar } = useConsulta(async () => (await servidor.gestao.lista()).find((x) => x.pedido.id === id) ?? null, id);
+  const p = dados?.pedido ?? null;
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [falha, setFalha] = useState<unknown>(null);
   const [valor, setValor] = useState('');
   const fechar = useFecharValor(p);
-  if (!p) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : <Esqueleto altura={240} />}</Tela>;
+  if (!p) return <Tela voltar>{erro ? <Aviso tom="erro" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} /> : !carregando ? <Vazio titulo="Pedido não encontrado" apoio="Volte e atualize a lista." /> : <Esqueleto altura={240} />}</Tela>;
 
-  const agir = async (nome: string, acao: () => Promise<Pedido>) => {
+  const agir = async (nome: string, acao: () => Promise<unknown>) => {
     if (ocupado) return;
     setOcupado(nome);
     setFalha(null);
@@ -40,6 +40,9 @@ export default function PedidoNaGestao() {
     recarregar();
   };
   const centavos = lerReais(valor);
+  const analise = p.situacao === 'enviado' || p.situacao === 'em_analise';
+  const daTabela = p.valor.tipo === 'definido' && p.valor.origem === 'tabela';
+  const rede = dados?.rede ?? null;
   const d = p.divergencia;
   const diferente = d && p.pecas.find((x) => x.id === d.pecaId);
   const revisar = d?.estado === 'aguardando_gestao' && diferente;
@@ -63,9 +66,9 @@ export default function PedidoNaGestao() {
             <Botao testID="propor" titulo={centavos ? `Propor ${formatarReais(centavos)} ao cliente` : 'Propor novo total'} desligado={!centavos} ocupado={ocupado === 'propor'} onPress={() => centavos && void agir('propor', () => servidor.gestao.decidirDivergencia(id, { decisao: 'alterar', centavos }))} />
             <Botao testID="manter" tipo="contorno" titulo="Manter o combinado" ocupado={ocupado === 'manter'} onPress={() => void agir('manter', () => servidor.gestao.decidirDivergencia(id, { decisao: 'manter' }))} />
           </>
-        ) : p.situacao === 'enviado' ? (
-          <Botao testID="analisar" titulo="Começar análise" ocupado={ocupado === 'analisar'} onPress={() => void agir('analisar', () => servidor.gestao.analisar(id))} />
-        ) : p.situacao === 'em_analise' ? (
+        ) : analise && daTabela && (!rede || rede.vez === 'gestao_confirmar') ? (
+          <Botao testID="confirmar-visita" titulo="Confirmar visita" ocupado={ocupado === 'confirmar'} onPress={() => void agir('confirmar', () => servidor.gestao.confirmar(id))} />
+        ) : analise && !daTabela ? (
           <Botao testID="enviar-valor" titulo={fechar.valor ? `Enviar ${formatarReais(fechar.valor.centavos)}` : 'Enviar valor'} desligado={!fechar.valor} ocupado={ocupado === 'valor'} onPress={() => fechar.valor && void agir('valor', () => servidor.gestao.enviarOrcamento(id, fechar.dados, fechar.feito.combo))} />
         ) : undefined
       }>
@@ -77,7 +80,8 @@ export default function PedidoNaGestao() {
           {campoValor('Novo total, se mudar')}
         </>
       )}
-      {p.situacao === 'em_analise' && <FecharValor pecas={p.pecas} estado={fechar} />}
+      {rede?.parceiro && <Aviso icone="account-outline" texto={`Visita com ${rede.parceiro.nome}. A combinação com o parceiro é feita na página da empresa, no site.`} />}
+      {analise && !daTabela && <FecharValor pecas={p.pecas} estado={fechar} />}
       {p.situacao === 'orcamento_enviado' && <Aviso texto="Esperando o cliente aceitar." />}
       {p.ajudas.filter((a) => !a.respondida).map((a) => (
         <Cartao key={a.id}>

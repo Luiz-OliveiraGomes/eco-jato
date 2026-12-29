@@ -52,7 +52,8 @@ export function projetar(agenda: Pedido[], fila: AcaoEquipe[]): Pedido[] {
   );
 }
 
-const semResposta = (e: unknown) => !(e instanceof ErroApp) || e.codigo === 'SEM_CONEXAO' || e.codigo === 'SEM_RESPOSTA';
+/** O registro nem foi avaliado: espera a conexão ou a pessoa entrar de novo. */
+const semResposta = (e: unknown) => !(e instanceof ErroApp) || ['SEM_CONEXAO', 'SEM_RESPOSTA', 'SEM_SESSAO', 'SEM_SERVIDOR'].includes(e.codigo);
 
 export async function esvaziarFila(fila: AcaoEquipe[], registrar: (a: AcaoEquipe) => Promise<unknown>) {
   const recusadas: AcaoEquipe[] = [];

@@ -48,30 +48,56 @@ img, video, svg { display: block; max-width: 100%; }
 .redondo { display: grid; place-items: center; width: 46px; height: 46px; flex: none; border-radius: 50%; background: var(--preto); color: #fff; transition: transform 0.25s var(--sai), opacity 0.2s ease; }
 .redondo.claro { background: var(--cartao); color: var(--tinta); }
 .redondo:disabled { opacity: 0.35; }
+/* Pedir orçamento: a única ação em verde cheio. O flutuante sai de cena quando já há outro à vista. */
+.botao.orcar { background: var(--acao); }
+.flutuante { position: fixed; z-index: 25; right: 28px; bottom: 28px; box-shadow: 0 0 0 3px rgb(255 255 255 / 0.85), 0 14px 34px rgb(10 30 34 / 0.34); transition: transform 0.28s var(--sai), opacity 0.2s ease, background-color 0.2s ease; }
+.flutuante[data-some] { opacity: 0; transform: translateY(18px); pointer-events: none; }
 @media (hover: hover) and (pointer: fine) {
   .menu a:not([aria-current]):hover { background: var(--campo); }
   .botao:not(:disabled):not(.vazado):not(.claro):hover { background: #26292e; }
+  .botao.orcar:not(:disabled):hover { background: var(--petroleo); }
   .botao.vazado:hover { background: rgb(0 0 0 / 0.05); }
   a:hover > .redondo, a:hover .redondo.gira { transform: rotate(45deg); }
   .texto-botao:hover { text-decoration: underline; }
 }
 
-.rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; padding: 22px 26px 26px; color: #3d4048; font-size: 0.95rem; }
-.rodape nav { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.rodape a { padding: 8px 0; }
-.rodape a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.rodape { background: var(--preto); color: #fff; padding: 56px 40px 26px; font-size: 1rem; }
+.rodape-colunas { display: grid; grid-template-columns: 1.1fr 1.2fr 0.9fr; gap: 40px 48px; }
+.rodape-marca .marca { gap: 14px; font-size: 2rem; }
+.rodape-marca p { max-width: 17em; margin-top: 18px; color: #b9bcc4; }
+.rodape h2 { margin-bottom: 10px; font-size: 1.32rem; font-weight: 500; letter-spacing: -0.02em; }
+.rodape p + h2 { margin-top: 32px; }
+.rodape-colunas > div > p { max-width: 24em; }
+.rodape dl > div { display: flex; gap: 16px; padding: 4px 0; }
+.rodape dt { width: 8.200em; color: #b9bcc4; }
+.rodape dd { margin: 0; font-variant-numeric: tabular-nums; }
+.rodape p a, .rodape nav a { display: inline-flex; align-items: center; min-height: 40px; }
+.rodape p a:hover, .rodape nav a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.rodape-canais { display: flex; gap: 12px; margin-top: 16px; }
+.rodape-canais a { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--agua); color: var(--preto); transition: transform 0.16s var(--sai); }
+.rodape-canais .zap { background: #25d366; }
+.rodape-canais .insta { color: #fff; background: radial-gradient(circle at 28% 106%, #fdd86b 0 8%, #fa7e1e 30%, #d62976 56%, #962fbf 78%, #4f5bd5 100%); }
+.rodape-canais a:active { transform: scale(0.95); }
+.rodape-base { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; margin-top: 48px; padding-top: 18px; border-top: 1px solid #2b2e34; color: #b9bcc4; font-size: 0.95rem; }
+.rodape nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
 
 @media (max-width: 860px) {
   :root { --raio: 28px; --raio-m: 22px; }
   html { font-size: 16.5px; }
   body { padding: 8px 8px calc(96px + env(safe-area-inset-bottom)); }
   .moldura + .moldura, .rodape { margin-top: 8px; }
+  .rodape { padding: 36px 20px 18px; }
+  .rodape-colunas { grid-template-columns: 1fr; gap: 34px; }
+  .rodape-base { margin-top: 34px; }
   .topo { padding: 14px 16px; position: relative; }
   .menu { position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); justify-content: space-between; border-radius: 28px; box-shadow: 0 12px 34px rgb(20 22 30 / 0.22); }
-  .menu a { flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 0 2px; border-radius: 23px; font-size: 0.78rem; font-weight: 600; }
+  .menu a { flex: 1 1 auto; flex-direction: column; justify-content: center; gap: 2px; min-height: 58px; padding: 0 6px; border-radius: 23px; font-size: 0.78rem; font-weight: 600; }
   .menu a svg, .menu .curto { display: block; }
   .menu .nome { display: none; }
   .sem-menu .menu { display: none; }
+  /* No celular o menu de baixo já traz Orçamento em destaque. */
+  .flutuante { display: none; }
+  .menu a[data-principal]:not([aria-current]) { background: var(--acao); color: #fff; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

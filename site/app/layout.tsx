@@ -8,7 +8,7 @@ import './fluxo.css';
 const fonte = Urbanist({ subsets: ['latin'], variable: '--fonte', display: 'swap' });
 export const metadata: Metadata = {
   title: { default: 'Eco Jato, limpeza de estofados em Natal', template: '%s | Eco Jato' },
-  description: 'Agende pelo site a limpeza do seu sofá, colchão, poltrona, tapete e bancos do carro, em Natal, RN.',
+  description: 'Agende pelo site a limpeza do seu sofá, colchão, poltrona, tapete e bancos do carro, em casa. Natal, Parnamirim, São Gonçalo do Amarante e Extremoz.',
 };
 export const viewport: Viewport = { themeColor: '#ecebf0', viewportFit: 'cover' };
 

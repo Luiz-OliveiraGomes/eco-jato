@@ -7,7 +7,7 @@ import { mensagemDe } from '@/dominio/erro';
 import { useConsulta } from '@/estado/consulta';
 import { diasDaSemana, nomeDaSituacao } from '@/parceiros/dominio/nomes';
 import { porcento } from '@/parceiros/dominio/painel';
-import { reservasDe } from '@/parceiros/dominio/regras';
+import { doServidor, reservasDe } from '@/parceiros/dominio/regras';
 import { parceiros } from '@/parceiros/estado/mundo';
 import { Folha } from '@/parceiros/ui/Folha';
 import { curto } from '@/parceiros/ui/textos';
@@ -59,7 +59,7 @@ export default function RevisarCadastro() {
           </View>
         }
         rodape={
-          p.situacao === 'em_analise' ? (
+          doServidor(p) ? undefined : p.situacao === 'em_analise' ? (
             <>
               <Botao testID="aprovar" titulo="Aprovar" ocupado={ocupado === 'aprovado'} onPress={() => void agir('aprovado', () => parceiros.gestaoParceiros.decidirCadastro(id, 'aprovado'))} />
               <View style={{ flexDirection: 'row', gap: espaco.m }}>
@@ -88,7 +88,7 @@ export default function RevisarCadastro() {
           <Divisor />
           <Linha icone="clock-outline" titulo={`${horaCurta(p.disponibilidade.inicio)} às ${horaCurta(p.disponibilidade.fim)}`} apoio={p.disponibilidade.dias.map((x) => diasDaSemana[x]).join(', ')} />
         </Cartao>
-        {p.situacao === 'em_analise' && <Texto tipo="apoio" cor="atencao">Conferência de documentos e de identidade não faz parte deste teste.</Texto>}
+        {doServidor(p) && <Aviso texto="Documento, selfie, trabalhos e equipamentos são conferidos no painel do site, em Aprovações." />}
         {p.situacao === 'aprovado' && (
           <>
             <Cartao>

@@ -1,3 +1,4 @@
+import { empresa } from './empresa';
 import type { Endereco } from './tipos';
 
 export const soNumeros = (t: string, max = 99) => t.replace(/\D/g, '').slice(0, max);
@@ -19,16 +20,16 @@ export type RespostaCep =
   | { estado: 'fora' };
 
 /**
- * Faixas postais de Natal e do Rio Grande do Norte.
- * A área realmente atendida ainda depende da lista de bairros da empresa.
+ * As faixas postais ficam em `empresa`.
+ * A área realmente atendida ainda depende da lista de bairros.
  */
 export function consultarCep(cep: string): RespostaCep {
   const n = soNumeros(cep, 8);
   if (n.length < 8) return { estado: 'incompleto' };
   const prefixo = Number(n.slice(0, 5));
-  if (prefixo >= 59000 && prefixo <= 59139) return { estado: 'atende', cidade: 'Natal' };
-  if (prefixo >= 59140 && prefixo <= 59999) return { estado: 'confirmar' };
-  return { estado: 'fora' };
+  const faixa = empresa.faixas.find((f) => prefixo >= f.de && prefixo <= f.ate);
+  if (!faixa) return { estado: 'fora' };
+  return faixa.cidade ? { estado: 'atende', cidade: faixa.cidade } : { estado: 'confirmar' };
 }
 
 /** CEP novo é endereço novo: rua e número do CEP anterior não podem ficar para trás. */

@@ -5,14 +5,15 @@ import { dataLocal, horaCurta, nomeDoDia } from '@/dominio/agenda';
 import { resumirPecas } from '@/dominio/catalogo';
 import { mensagemDe } from '@/dominio/erro';
 import { encerrado } from '@/dominio/situacao';
-import { somar } from '@/parceiros/dominio/ganhos';
+import { semValor, somar } from '@/parceiros/dominio/ganhos';
 import { nomeDaSituacao, textoComParceiro } from '@/parceiros/dominio/nomes';
-import { textoKm } from '@/parceiros/dominio/regras';
+import { doServidor, textoKm } from '@/parceiros/dominio/regras';
 import type { SituacaoCadastro } from '@/parceiros/dominio/tipos';
-import { parceiros } from '@/parceiros/estado/mundo';
 import { useMeuTrabalho } from '@/parceiros/estado/parceiro';
+import { trabalho } from '@/parceiros/estado/trabalho';
 import { curto } from '@/parceiros/ui/textos';
 import { Monograma } from '@/parceiros/ui/Monograma';
+import { ConviteParaAvisos } from '@/recursos/AvisosNoCelular';
 import { BotaoConta } from '@/recursos/Areas';
 import { Aviso, Botao, Divisor, Entra, Esqueleto, Icone, Pressionavel, Quadro, Tela, Texto, Vazio, espaco, raio, sombra, useCores } from '@/ui';
 
@@ -33,7 +34,7 @@ export default function Hoje() {
   const previsto = somar(ganhos.filter((g) => g.estado === 'previsto'));
   const pausar = async (v: boolean) => {
     setPausando(true);
-    await parceiros.parceiro.pausar(id, v).catch(() => undefined);
+    await trabalho.pausar(id, v).catch(() => undefined);
     setPausando(false);
     recarregar();
   };
@@ -52,23 +53,24 @@ export default function Hoje() {
       )}>
       {!!erro && <Aviso tom="erro" icone="wifi-off" texto={mensagemDe(erro)} acao={{ titulo: 'Tentar de novo', onPress: recarregar }} />}
       {eu.situacao !== 'aprovado' && (
-        <Vazio titulo={nomeDaSituacao[eu.situacao]} apoio={eu.motivo ? `${eu.motivo}. ${recado[eu.situacao]}` : recado[eu.situacao]} acao={eu.situacao === 'rascunho' || eu.situacao === 'ajustes' ? { titulo: 'Abrir cadastro', onPress: () => router.push('/parceiro/cadastro' as Href) } : undefined}>
+        <Vazio titulo={nomeDaSituacao[eu.situacao]} apoio={eu.motivo ? `${eu.motivo.replace(/[.!?]?$/, '.')} ${recado[eu.situacao]}` : recado[eu.situacao]} acao={eu.situacao === 'rascunho' || eu.situacao === 'ajustes' ? { titulo: 'Abrir cadastro', onPress: () => router.push('/parceiro/cadastro' as Href) } : undefined}>
           <Icone nome={eu.situacao === 'em_analise' ? 'timer-sand' : 'clipboard-account-outline'} cor="acao" tamanho={52} />
         </Vazio>
       )}
 
+      {eu.situacao === 'aprovado' && <ConviteParaAvisos />}
       {convites.map(({ convite, pedido, conflito }, i) => (
         <Entra key={convite.id} ordem={i}>
           <Pressionavel
             testID={`convite-${pedido.numero}`} onPress={() => router.push(`/parceiro/convite/${pedido.id}` as Href)}
-            accessibilityLabel={`${convite.tipo === 'remarcacao' ? 'Novo horário' : 'Convite'}. Você fica com ${curto(convite.condicoes.liquido)}. ${resumirPecas(pedido.pecas)} em ${pedido.endereco.bairro}`}
+            accessibilityLabel={`${convite.tipo === 'remarcacao' ? 'Novo horário' : 'Convite'}. ${semValor(convite.condicoes) ? 'Valor a definir' : `Você fica com ${curto(convite.condicoes.liquido)}`}. ${resumirPecas(pedido.pecas)} em ${pedido.endereco.bairro}`}
             style={{ borderRadius: raio.cartao, backgroundColor: cores.superficie, boxShadow: sombra, padding: espaco.g, gap: espaco.m, borderLeftWidth: 6, borderLeftColor: conflito ? cores.atencao : cores.acao }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: espaco.m }}>
               <Quadro peca={pedido.pecas[0]} lado={62} />
               <View style={{ flex: 1 }}>
                 <Texto tipo="apoioForte" cor={conflito ? 'atencao' : 'acao'}>{conflito ? 'Bate com outra visita' : convite.tipo === 'remarcacao' ? 'Cliente pediu outro horário' : 'Convite'}</Texto>
-                <Texto tipo="titulo">{curto(convite.condicoes.liquido)}</Texto>
-                <Texto tipo="apoio" cor="suave">livre para você</Texto>
+                <Texto tipo="titulo">{semValor(convite.condicoes) ? 'Valor a definir' : curto(convite.condicoes.liquido)}</Texto>
+                <Texto tipo="apoio" cor="suave">{semValor(convite.condicoes) ? 'a Eco Jato passa o preço depois' : 'livre para você'}</Texto>
               </View>
               <Icone nome="arrow-right" cor="acao" />
             </View>
@@ -104,7 +106,7 @@ export default function Hoje() {
           <Texto tipo="secao" cor="acao">{curto(previsto.liquido)}</Texto>
         </Pressionavel>
       )}
-      {eu.situacao === 'aprovado' && !proximas.length && !convites.length && <Botao tipo="contorno" titulo="Ver como o cliente me vê" onPress={() => router.push(`/profissionais/${eu.id}` as Href)} />}
+      {eu.situacao === 'aprovado' && !doServidor(eu) && !proximas.length && !convites.length && <Botao tipo="contorno" titulo="Ver como o cliente me vê" onPress={() => router.push(`/profissionais/${eu.id}` as Href)} />}
     </Tela>
   );
 }

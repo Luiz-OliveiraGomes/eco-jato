@@ -22,15 +22,15 @@ export function Pedidos() {
   const temConta = useSessao((s) => !!s.conta);
   const abertos = dados?.filter((p) => !encerrado(p.situacao)) ?? [], antigos = dados?.filter((p) => encerrado(p.situacao)) ?? [];
   return (
-    <Pagina titulo="Pedidos" ao_lado={<Link href="/agendar" className="botao">Agendar visita</Link>}>
+    <Pagina titulo="Pedidos" ao_lado={<Link href="/agendar" className="botao orcar">Solicitar orçamento</Link>}>
       <Falha erro={erro} tentar={recarregar} />
       {r.pecas.length > 0 && (
         <Link className="continuar" href={`/agendar?etapa=${passoQueFalta(r, escolha)}`}><Icone nome="editar" /><span><b>Continuar pedido</b><span>{resumirPecas(r.pecas)}, ainda não enviado</span></span><span className="redondo gira"><Icone nome="seta" /></span></Link>
       )}
       {!dados && !erro && <Espera altura={300} />}
       {dados && !dados.length && (
-        <div className="vazio"><img src="/pecas/sofa-limpo.webp" alt="" width={1500} height={1000} /><h2>Nenhum pedido ainda</h2>
-          {temConta ? <Link href="/agendar" className="botao">Fazer um pedido</Link> : <Link href="/entrar" className="botao">Entrar para ver os seus</Link>}</div>
+        <div className="vazio"><img src="/pecas/sofa-limpo.webp" alt="" width={1500} height={1000} /><h2>{temConta ? 'Nenhum pedido ainda' : 'Entre para ver seus pedidos'}</h2>
+          {!temConta && <Link href="/entrar" className="botao">Entrar</Link>}</div>
       )}
       <div className="bilhetes">{abertos.map((p, i) => <Bilhete key={p.id} p={p} cor={cores[i % 4]} />)}</div>
       {antigos.length > 0 && (

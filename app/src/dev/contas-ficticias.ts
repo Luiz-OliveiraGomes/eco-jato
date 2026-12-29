@@ -1,10 +1,10 @@
 import type { ProvedorDeEntrada } from '@/dados/entrada';
 
-/** SÓ EM DESENVOLVIMENTO: os números fictícios (84 90000-00xx) não recebem SMS e ficam na entrada local. Qualquer outro usa o servidor. */
-export function comContasFicticias(local: ProvedorDeEntrada, real: ProvedorDeEntrada): ProvedorDeEntrada {
+/** SÓ EM DESENVOLVIMENTO: `soAqui` diz quem fica na entrada local. Os outros entram pelo servidor, que aceita os números fictícios com o código 123456. */
+export function comContasFicticias(local: ProvedorDeEntrada, real: ProvedorDeEntrada, soAqui: (celular: string) => boolean): ProvedorDeEntrada {
   let atual = real;
   return {
-    pedirCodigo: (celular) => (atual = /^849000000\d\d$/.test(celular) ? local : real).pedirCodigo(celular),
+    pedirCodigo: (celular) => (atual = soAqui(celular) ? local : real).pedirCodigo(celular),
     confirmar: (id, codigo) => atual.confirmar(id, codigo),
     criarConta: (id, nome) => atual.criarConta(id, nome),
     pedirExclusao: (id) => atual.pedirExclusao(id),

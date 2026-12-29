@@ -12,9 +12,15 @@ export type CodigoErro =
   | 'PARCEIRO_INDISPONIVEL'
   | 'CONVITE_ENCERRADO'
   | 'CADASTRO_INCOMPLETO'
+  | 'PIX_INVALIDO'
+  | 'JA_REPASSADO'
+  | 'FOTO_PERDIDA'
   | 'SEM_SERVIDOR'
+  | 'SEM_SESSAO'
+  | 'MUITOS_PEDIDOS'
   | 'ENTRADA_INDISPONIVEL'
   | 'CELULAR_INVALIDO'
+  | 'CELULAR_NAO_CONFIRMADO'
   | 'ENVIO_FALHOU'
   | 'REDE_RECUSOU'
   | 'REDE_DESLIGADA'
@@ -39,10 +45,16 @@ const mensagens: Record<CodigoErro, string> = {
   NAO_ENCONTRADO: 'Não encontramos este pedido.',
   PARCEIRO_INDISPONIVEL: 'Esse profissional não está disponível agora. Escolha outro.',
   CONVITE_ENCERRADO: 'Este convite não está mais aberto.',
+  PIX_INVALIDO: 'Confira a chave Pix, o titular e o banco.',
+  JA_REPASSADO: 'O parceiro já resgatou este valor. Não dá para desfazer.',
   CADASTRO_INCOMPLETO: 'Falta completar uma parte do cadastro.',
+  FOTO_PERDIDA: 'Uma das fotos não está mais neste aparelho. Volte e tire de novo.',
   SEM_SERVIDOR: 'O envio ainda não está ligado nesta versão. Seu pedido continua guardado aqui.',
+  SEM_SESSAO: 'Confirme seu celular de novo para continuar.',
+  MUITOS_PEDIDOS: 'Você já tem vários pedidos abertos. Fale com a gente pelo WhatsApp.',
   ENTRADA_INDISPONIVEL: 'A entrada por código ainda não está disponível. Seus pedidos continuam neste aparelho.',
   CELULAR_INVALIDO: 'Confira o número com DDD.',
+  CELULAR_NAO_CONFIRMADO: 'Falta confirmar seu celular para enviar o pedido.',
   ENVIO_FALHOU: 'O código não saiu. Tente de novo.',
   REDE_RECUSOU: 'A entrada não foi concluída. Tente de novo ou use o celular.',
   REDE_DESLIGADA: 'Esta forma de entrar ainda não está ligada. Use o celular.',
