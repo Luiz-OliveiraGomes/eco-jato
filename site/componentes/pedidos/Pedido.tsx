@@ -140,7 +140,7 @@ function Profissional({ a, p, ocupado, agir, abrir }: Agir & { a: Acompanhamento
   const prazo = min ? `A resposta aparece aqui até ${limite}, ${horaDe(a.convite!.venceEm)}.` : 'Prazo encerrado';
   const falas: Record<Acompanhamento['vez'], [string, string?]> = {
     parceiro: [`Falta a resposta de ${nome}`, prazo], cliente_escolher: ['Escolha outra pessoa', 'Esta visita ficou sem profissional. Seu pedido está guardado.'], cliente_aprovar: [`${nome} pode atender`, 'Aprove para a Eco Jato confirmar.'],
-    gestao_confirmar: [`${nome} aceitou`, p.situacao === 'orcamento_enviado' ? 'Aceite o valor para confirmar a visita.' : p.valor.tipo === 'definido' ? 'Falta a Eco Jato confirmar a visita.' : 'Falta a Eco Jato mandar o valor.'], gestao_distribuir: ['Procurando alguém para você', 'A Eco Jato está cuidando disso.'], confirmado: [q?.nome ?? ''], encerrado: [q?.nome ?? ''],
+    gestao_confirmar: [`${nome} aceitou`, p.situacao === 'orcamento_enviado' ? 'Aceite o valor para confirmar a visita.' : p.valor.tipo === 'definido' ? 'Falta a Eco Jato confirmar a visita.' : 'Falta a Eco Jato enviar o orçamento.'], gestao_distribuir: ['Procurando alguém para você', 'A Eco Jato está cuidando disso.'], confirmado: [q?.nome ?? ''], encerrado: [q?.nome ?? ''],
   };
   const [titulo, apoio] = falas[a.vez];
   const mudanca = a.convite?.tipo === 'remarcacao' ? a.convite : null;

@@ -1,4 +1,4 @@
-import type { Banco } from './entrada.ts';
+import type { Banco, Comando } from './entrada.ts';
 
 /** gestao, equipe e parceiro só mudam por quem administra o banco, nunca por pedido do site ou do app. */
 const tabelas = [
@@ -40,6 +40,9 @@ const tabelas = [
   `CREATE TABLE IF NOT EXISTS trava (id INTEGER PRIMARY KEY CHECK (id = 1), versao INTEGER NOT NULL)`,
   `INSERT OR IGNORE INTO trava (id, versao) VALUES (1, 0)`,
 ];
-export async function criarTabelas(banco: Banco) {
-  for (const t of tabelas) await banco.prepare(t).bind().run();
+/** Em uma ida só ao banco: publicado, isto roda a cada servidor novo, e uma por uma levava mais de 4 segundos. */
+export async function criarTabelas(banco: Banco & { batch?(c: Comando[]): Promise<unknown> }) {
+  const comandos = tabelas.map((t) => banco.prepare(t).bind());
+  if (banco.batch) await banco.batch(comandos);
+  else for (const c of comandos) await c.run();
 }

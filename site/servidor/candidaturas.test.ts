@@ -12,7 +12,7 @@ import type { BancoDePedidos } from './pedidos.ts';
 const db = new DatabaseSync(':memory:');
 type Pronto = { st: StatementSync; v: string[] };
 const BANCO = {
-  prepare: (sql: string) => ({ bind: (...v: unknown[]) => { const st = db.prepare(sql), a = v as string[]; return { st, v: a, first: async () => st.get(...a) ?? null, run: async () => st.run(...a) }; } }),
+  prepare: (sql: string) => ({ bind: (...v: unknown[]) => { const st = () => db.prepare(sql), a = v as string[]; return { get st() { return st(); }, v: a, first: async () => st().get(...a) ?? null, run: async () => st().run(...a) }; } }),
   batch: async (c: unknown[]) => {
     db.exec('BEGIN');
     try { const r = (c as Pronto[]).map(({ st, v }) => (st.columns().length ? { results: st.all(...v) } : (st.run(...v), { results: [] }))); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; }

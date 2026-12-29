@@ -318,3 +318,9 @@ test('código errado não mexe na conta do Google', async () => {
   await assert.rejects(m.e.confirmar(p.id, outro(m.ultimo()), g.sessao), recusa('CODIGO_ERRADO'));
   assert.equal((await m.e.quem(g.sessao))?.celular, '');
 });
+test('as tabelas são criadas em uma ida só ao banco', async () => {
+  let lotes = 0, soltos = 0;
+  const comando = { first: async () => null, run: async () => { soltos++; } };
+  await criarTabelas({ prepare: () => ({ bind: () => comando }), batch: async (c) => { lotes++; assert.ok(c.length > 30); } });
+  assert.deepEqual([lotes, soltos], [1, 0]);
+});

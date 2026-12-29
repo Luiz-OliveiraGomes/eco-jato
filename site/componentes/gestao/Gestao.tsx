@@ -171,7 +171,7 @@ function DaRede({ p, rede, ocupado, agir }: { p: Pedido; rede: RedeDoPedido; ocu
         {esperando && rede.venceEm && <><br />Responda até {nomeDoDia(dataLocal(new Date(rede.venceEm)), new Date()).toLowerCase()}, {horaDe(rede.venceEm)}.</>}
         {rede.vez === 'cliente_aprovar' && <><br />Falta o cliente aprovar, na página do pedido.</>}
         {rede.divisao && <><br />{nome} recebe {formatarReais(rede.divisao.parceiro)}. Fica com a Eco Jato: {formatarReais(rede.divisao.empresa)}.</>}
-        {esperando && p.valor.tipo !== 'definido' && <><br />Depois da resposta, você manda o valor ao cliente.</>}
+        {esperando && p.valor.tipo !== 'definido' && <><br />Depois da resposta, você envia o orçamento para o cliente aprovar.</>}
         <br /><a href={`https://wa.me/55${q.celular}${esperando ? `?text=${encodeURIComponent(pergunta)}` : ''}`} target="_blank" rel="noreferrer">{esperando ? `Perguntar a ${nome} pelo WhatsApp` : `WhatsApp de ${nome}`}</a></p>}
       {esperando && <div className="acoes"><button type="button" className="botao" disabled={ocupado} onClick={() => void agir(() => gestao.parceiroRespondeu(p.id, true))}>{nome} pode ir</button><button type="button" className="botao vazado" disabled={ocupado} onClick={() => void agir(() => gestao.parceiroRespondeu(p.id, false))}>{nome} não pode</button></div>}
       {rede.vez === 'cliente_escolher' && <p><b>Sem ninguém para esta visita</b><br />O cliente vai escolher outra pessoa. Se preferir, sua equipe assume.</p>}
@@ -202,9 +202,11 @@ function DarValor({ p, ocupado, mandar }: { p: Pedido; ocupado: boolean; mandar:
   const varias = p.pecas.reduce((s, x) => s + x.quantidade, 0) > 1;
   return (
     <fieldset className="valores">
+      <p><b>Confira o preço antes de enviar</b><br />Este pedido precisa da sua avaliação. Você pode mudar o valor.</p>
       {faltam.map((i) => { const peca = p.pecas.find((x) => x.id === i.pecaId)!; return <div key={i.pecaId}><Campo rotulo={`Preço de ${peca.quantidade > 1 ? `${peca.quantidade}× ` : ''}${descreverPeca(peca).toLowerCase()}`} inputMode="decimal" placeholder="R$ 0,00" value={t[i.pecaId] ?? ''} aoMudar={(v) => setT({ ...t, [i.pecaId]: v })} /><span className="motivo">{i.motivos.join(', ')}</span></div>; })}
       {varias && <label className="marcar"><input type="checkbox" checked={combo} onChange={(ev) => setCombo(ev.target.checked)} />Dar o combo de {descontoDoCombo}%</label>}
-      <button type="button" className="botao largo" disabled={!completo || ocupado} onClick={() => mandar(precos, combo ? p.pecas.map((x) => x.id) : [])}>{completo ? `Mandar ${formatarReais(combo ? soma - Math.round((soma * descontoDoCombo) / 100) : soma)} ao cliente` : 'Escreva o preço'}</button>
+      <button type="button" className="botao largo" disabled={!completo || ocupado} onClick={() => mandar(precos, combo ? p.pecas.map((x) => x.id) : [])}>{completo ? `Enviar orçamento de ${formatarReais(combo ? soma - Math.round((soma * descontoDoCombo) / 100) : soma)}` : 'Escreva o preço'}</button>
+      <p className="motivo">O cliente vê o valor na página do pedido e decide se aceita. Avise pelo WhatsApp.</p>
     </fieldset>
   );
 }

@@ -17,8 +17,9 @@ type Pronto = { st: StatementSync; v: string[] };
 const BANCO = {
   prepare: (sql: string) => ({
     bind: (...v: unknown[]) => {
-      const st = db.prepare(sql), a = v as string[];
-      return { st, v: a, first: async () => st.get(...a) ?? null, run: async () => st.run(...a) };
+      const st = () => db.prepare(sql), a = v as string[];
+      // Só prepara ao usar, como o D1: num lote, o índice vem depois da tabela dele.
+      return { get st() { return st(); }, v: a, first: async () => st().get(...a) ?? null, run: async () => st().run(...a) };
     },
   }),
   batch: async (c: unknown[]) => {

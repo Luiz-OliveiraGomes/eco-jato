@@ -63,7 +63,7 @@ export default function PedidoNaGestao() {
       rodape={
         revisar ? (
           <>
-            <Botao testID="propor" titulo={centavos ? `Propor ${formatarReais(centavos)} ao cliente` : 'Propor novo total'} desligado={!centavos} ocupado={ocupado === 'propor'} onPress={() => centavos && void agir('propor', () => servidor.gestao.decidirDivergencia(id, { decisao: 'alterar', centavos }))} />
+            <Botao testID="propor" titulo={centavos ? `Propor novo total: ${formatarReais(centavos)}` : 'Propor novo total'} desligado={!centavos} ocupado={ocupado === 'propor'} onPress={() => centavos && void agir('propor', () => servidor.gestao.decidirDivergencia(id, { decisao: 'alterar', centavos }))} />
             <Botao testID="manter" tipo="contorno" titulo="Manter o combinado" ocupado={ocupado === 'manter'} onPress={() => void agir('manter', () => servidor.gestao.decidirDivergencia(id, { decisao: 'manter' }))} />
           </>
         ) : analise && daTabela && (!rede || rede.vez === 'gestao_confirmar') ? (
